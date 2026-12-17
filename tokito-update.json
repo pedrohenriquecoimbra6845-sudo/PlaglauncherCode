@@ -1,17 +1,16 @@
 {
-  "_como_usar": "Modo manutencao: troque \"maintenance\" por true (liga) ou false (desliga). \"maintenanceUpToVersionCode\" diz ate qual versao vale (1 = so a r0.0.1; 0 ou sem a linha = todas as versoes). Da r0.0.2 em diante a manutencao mostra uma tela vermelha e o app fecha no botao Entendi; a r0.0.1 so mostra este aviso (uma vez para cada numero de id). Para avisar todos os jogadores sem manutencao: troque id por um numero MAIOR que o ultimo usado (1, 2, 3...), escreva title e message (texto simples ou um objeto com pt e en) e, se quiser, url (https) e, para versao nova, versionCode e versionName. Com id 0 e maintenance false nenhum aviso aparece. Veja o README.",
-  "id": 1,
-  "maintenance": true,
-  "maintenanceUpToVersionCode": 1,
+  "_como_usar": "Para avisar todos os jogadores: aumente id em relação ao último aviso publicado, escreva title e message (texto simples ou um objeto com pt e en) e, se quiser, url (https). Para avisos de versão, preencha versionCode e versionName. Com id 0 nenhum aviso aparece.",
+  "id": 2,
+  "maintenance": false,
   "versionCode": 0,
-  "versionName": "",
+  "versionName": "r0.1.5-OverFix",
   "title": {
-    "pt": "Plag Launcher em manutenção",
-    "en": "Plag Launcher is under maintenance"
+    "pt": "Atualização do Plag Launcher r0.1.5 OverFix",
+    "en": "Plag Launcher r0.1.5 OverFix Update"
   },
   "message": {
-    "pt": "Encontramos bugs e falhas e estamos corrigindo agora. Evite usar esta versão até sair a nova, que será lançada assim que tudo estiver certo. Obrigado pela paciência!",
-    "en": "We found bugs and failures and we are fixing them now. Please avoid using this version until the new one is out. It will be released as soon as everything is right. Thank you for your patience!"
+    "pt": "A atualização r0.1.5 OverFix está disponível. Abra a página oficial da Release para conferir as novidades e acessar os arquivos para download.",
+    "en": "The r0.1.5 OverFix update is available. Open the official release page to read the update notes and access the download files."
   },
-  "url": ""
+  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.1.5"
 }
