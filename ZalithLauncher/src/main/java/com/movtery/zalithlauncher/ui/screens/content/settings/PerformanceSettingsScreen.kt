@@ -319,7 +319,8 @@ fun PerformanceExperimentalCards() {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Top,
-            unit = AllSettings.perfSpeedCap,
+            checked = AllSettings.perfSpeedCap.state,
+            onCheckedChange = { TokitoPerf.setSpeedCap(it) },
             title = stringResource(R.string.perf_speedcap_title),
             summary = stringResource(R.string.perf_speedcap_summary)
         )

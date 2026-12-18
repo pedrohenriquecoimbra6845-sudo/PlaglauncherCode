@@ -1133,9 +1133,6 @@ object AllSettings : SettingsRegistry() {
      */
     val perfFpsCeiling = intSetting("perfFpsCeiling", 0, 0, 1000)
 
-    /** r0.1.8: uncapped high-refresh frame-fluidity mode. */
-    val perfSpeedCap = boolSetting("perfSpeedCap", false)
-
     /**
      * Plag Launcher (Performance): the refresh rate that the launcher asks the screen for, in Hz.
      * 0 = the launcher chooses (the highest the screen shows, or what the optimization mode needs).

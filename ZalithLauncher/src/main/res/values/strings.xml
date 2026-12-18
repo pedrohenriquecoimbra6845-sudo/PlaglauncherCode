@@ -3891,8 +3891,6 @@
     <string name="perf_super_summary">When the game starts, the video options that cost the most (particles, shadows, smooth lighting, mipmaps, clouds, fancy graphics) go to their lightest value. When you turn it off, they go back to what they were.</string>
     <string name="perf_battery_title">Battery Performance Mode</string>
     <string name="perf_battery_summary">Saves battery and heat: 60 FPS, vertical sync on and the screen at 60 Hz. It excludes the Max FPS Mode.</string>
-    <string name="perf_speedcap_title">SpeedCap — Uncapped Fluidity</string>
-    <string name="perf_speedcap_summary">No FPS ceiling. Prioritizes smooth frame delivery, disables VSync and requests the highest supported display refresh rate. Actual FPS depends on device performance and game workload.</string>
     <string name="perf_maxfps_title">Max FPS Mode</string>
     <string name="perf_maxfps_summary">No frame limit, vertical sync off and the highest refresh rate that the phone may ask for. More heat. It excludes the Battery Mode.</string>
     <string name="perf_touch_title">Zero-latency touch</string>

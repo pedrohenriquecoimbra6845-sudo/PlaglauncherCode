@@ -118,12 +118,26 @@ object TokitoPerf {
     /** The Battery and the Max FPS modes exclude each other */
     fun setBatteryMode(on: Boolean) {
         AllSettings.perfBatteryMode.save(on)
-        if (on) AllSettings.perfMaxFpsMode.save(false)
+        if (on) {
+            AllSettings.perfMaxFpsMode.save(false)
+            AllSettings.perfSpeedCap.save(false)
+        }
     }
 
     fun setMaxFpsMode(on: Boolean) {
         AllSettings.perfMaxFpsMode.save(on)
-        if (on) AllSettings.perfBatteryMode.save(false)
+        if (on) {
+            AllSettings.perfBatteryMode.save(false)
+            AllSettings.perfSpeedCap.save(false)
+        }
+    }
+
+    fun setSpeedCap(on: Boolean) {
+        AllSettings.perfSpeedCap.save(on)
+        if (on) {
+            AllSettings.perfBatteryMode.save(false)
+            AllSettings.perfMaxFpsMode.save(false)
+        }
     }
 
     /**
