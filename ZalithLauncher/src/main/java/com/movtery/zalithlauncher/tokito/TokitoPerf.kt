@@ -135,6 +135,7 @@ object TokitoPerf {
 
     /** Vertical sync that is really used */
     fun effectiveVsync(): Boolean = when {
+        AllSettings.perfSpeedCap.getValue() -> false
         maxFpsOn() -> false
         batteryOn() -> true
         else -> AllSettings.perfVsync.getValue()
@@ -142,6 +143,7 @@ object TokitoPerf {
 
     /** The refresh rate that the screen is asked for (0 = the launcher decides) */
     fun effectiveHz(): Int = when {
+        AllSettings.perfSpeedCap.getValue() -> maxSelectableHz()
         maxFpsOn() -> maxSelectableHz()
         batteryOn() -> BATTERY_FPS
         else -> AllSettings.perfDisplayHz.getValue().coerceAtMost(maxSelectableHz())

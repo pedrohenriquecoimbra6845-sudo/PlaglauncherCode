@@ -190,7 +190,7 @@ private fun GroupTitle(textRes: Int) {
 @Composable
 fun PerformanceGraphicsCards() {
     val context = LocalContext.current
-    val modeOn = AllSettings.perfBatteryMode.state || AllSettings.perfMaxFpsMode.state
+    val modeOn = AllSettings.perfBatteryMode.state || AllSettings.perfMaxFpsMode.state || AllSettings.perfSpeedCap.state
     val supportedRates = remember { TokitoPerf.supportedRates(context) }
 
     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
@@ -319,6 +319,13 @@ fun PerformanceExperimentalCards() {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Top,
+            unit = AllSettings.perfSpeedCap,
+            title = stringResource(R.string.perf_speedcap_title),
+            summary = stringResource(R.string.perf_speedcap_summary)
+        )
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Middle,
             unit = AllSettings.perfSuperMode,
             title = stringResource(R.string.perf_super_title),
             summary = stringResource(R.string.perf_super_summary)
@@ -334,6 +341,7 @@ fun PerformanceExperimentalCards() {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Bottom,
+            enabled = !AllSettings.perfSpeedCap.state,
             checked = AllSettings.perfMaxFpsMode.state,
             onCheckedChange = { TokitoPerf.setMaxFpsMode(it) },
             title = stringResource(R.string.perf_maxfps_title),
