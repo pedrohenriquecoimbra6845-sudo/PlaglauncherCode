@@ -304,7 +304,7 @@ fun MainScreen(
             TokitoBottomDock(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp),
+                    .height(48.dp),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,

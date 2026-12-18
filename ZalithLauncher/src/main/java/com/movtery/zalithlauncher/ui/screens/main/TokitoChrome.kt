@@ -225,7 +225,7 @@ private fun TokitoPill(
     val shape = MaterialTheme.shapes.medium
     Row(
         modifier = modifier
-            .height(36.dp)
+            .height(32.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .plagButtonSurface(shape)
@@ -310,7 +310,7 @@ internal fun TokitoBottomDock(
         ) {
             Image(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(30.dp)
                     .clip(RoundedCornerShape(PlagCorners.of(12.dp))),
                 painter = painterResource(R.drawable.tokito_logo),
                 contentDescription = BuildKeys.LAUNCHER_NAME
