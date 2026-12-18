@@ -229,7 +229,8 @@ private fun HomeBoardContent(
 
     BoxWithConstraints(modifier = modifier) {
         val chosen = with(LocalDensity.current) { AllSettings.homeHeroWidthPx.state.toDp() }
-        val compact = maxWidth < CompactBelow
+        val boardMaxWidth = maxWidth
+        val compact = boardMaxWidth < CompactBelow
         val heroLimit = if (compact) maxWidth else maxWidth * 0.34f
         val heroWidth = chosen.coerceAtLeast(MinHeroWidth).coerceAtMost(heroLimit)
 
@@ -307,9 +308,9 @@ private fun HomeBoardContent(
                 //narrow screen: everything stacked in one column
                 val stackedWidth = if (tallOn) {
                     //the tall frame and the PLAY card side by side: 0.625 + 1 PLAY widths of 1.45 heights
-                    minOf(heroWidth, (maxWidth - BoardGap) / (1f + HeroHeightRatio * 0.625f))
+                    minOf(heroWidth, (boardMaxWidth - BoardGap) / (1f + HeroHeightRatio * 0.625f))
                 } else {
-                    minOf(heroWidth, maxWidth)
+                    minOf(heroWidth, boardMaxWidth)
                 }
                 val stackedHeight = stackedWidth * HeroHeightRatio
                 Row(
@@ -349,7 +350,7 @@ private fun HomeBoardContent(
                     }
                 }
                 if (wideOn) {
-                    val wideWidth = minOf(maxWidth, 360.dp)
+                    val wideWidth = minOf(boardMaxWidth, 360.dp)
                     HomeBoardWallpaper(
                         tall = false,
                         frameWidth = wideWidth,
