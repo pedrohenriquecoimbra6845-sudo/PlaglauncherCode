@@ -31,6 +31,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,31 +118,47 @@ internal fun TokitoSideRail(
     modifier: Modifier = Modifier,
     onSelect: (TokitoDestination) -> Unit
 ) {
+    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     val style = AllSettings.launcherStyle.state
-
+    val panelShape = RoundedCornerShape(style.panelCornerDp.dp)
+    val panel = if (style.isFloating) {
+        Modifier.tokitoPanel(shape = panelShape, tint = MaterialTheme.colorScheme.surfaceContainerLow)
+    } else {
+        Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+    }
     Column(
-        modifier = modifier
-            .then(
-                if (style.isFloating) {
-                    //Liquid Glass, Transparent, Neon and Minecraft: the rail floats as its own panel
-                    Modifier.tokitoPanel(
-                        shape = RoundedCornerShape(style.panelCornerDp.dp),
-                        tint = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                } else {
-                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-                }
-            )
-            .padding(horizontal = 6.dp, vertical = 6.dp)
-            .verticalScroll(rememberScrollState()),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
-        TokitoDestination.entries.forEach { destination ->
-            TokitoRailEntry(
-                destination = destination,
-                selected = selected,
-                onSelect = onSelect
+        if (expanded) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .clip(panelShape)
+                    .then(panel)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TokitoDestination.entries.forEach { destination ->
+                    TokitoRailEntry(destination, selected, onSelect)
+                }
+            }
+            Text(
+                text = "Ocultar",
+                modifier = Modifier.clickable { expanded = false }.padding(horizontal = 10.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(
+                text = "Mostrar navegação",
+                modifier = Modifier.clip(panelShape).then(panel).clickable { expanded = true }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -169,61 +186,32 @@ private fun TokitoRailEntry(
         TokitoDestination.SETTINGS -> R.string.tokito_rail_settings
         TokitoDestination.IMPORT_JAR -> R.string.tokito_rail_import_jar
     }
-
-    val isSelected = destination == selected
-    val accent = MaterialTheme.colorScheme.primary
-    val contentColor = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+    val active = destination == selected
     val shape = MaterialTheme.shapes.small
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (isSelected) accent.copy(alpha = 0.18f) else Color.Transparent)
+    Row(
+        modifier = Modifier.clip(shape)
+            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
             .plagButtonSurface(shape)
             .clickable { onSelect(destination) }
-            .padding(vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(17.dp),
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = contentColor
+            tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = stringResource(labelRes),
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
-            lineHeight = 12.sp,
-            color = contentColor,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 1,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             overflow = TextOverflow.Ellipsis
         )
     }
-}
-
-@Composable
-private fun TokitoPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit
-) {
-    val shape = MaterialTheme.shapes.medium
-    Row(
-        modifier = modifier
-            .height(36.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .plagButtonSurface(shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content
-    )
 }
 
 /**

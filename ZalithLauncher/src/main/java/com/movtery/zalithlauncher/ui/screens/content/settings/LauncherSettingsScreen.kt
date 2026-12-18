@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -155,6 +156,7 @@ fun LauncherSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) {
+            Text("Estilos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
             //Tokito Launcher: estilos, mini wallpapers, Modo PVP e controles no estilo do launcher
             AnimatedItem { ctx ->
                 TokitoStyleSettings(
@@ -165,6 +167,7 @@ fun LauncherSettingsScreen(
                 )
             }
 
+            Text("Cores e Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             //Plag Launcher: Cores Plag (arco-íris, gradiente e grafite), o extra de R$ 1 que vale em todos os temas
             AnimatedItem { ctx ->
                 SettingsCard(
@@ -366,6 +369,7 @@ fun LauncherSettingsScreen(
                 }
             }
 
+            Text("Animações e Outros", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             //动画设置板块
             AnimatedItem { ctx ->
                 SettingsCardColumn(
