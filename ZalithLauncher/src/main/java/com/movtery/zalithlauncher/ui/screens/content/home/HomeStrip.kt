@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -99,10 +100,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Which window of the strip is open */
-private enum class StripDialog { NOTICES, UPDATES, STREAM, SKINS, NEWS, MUSIC, STATS, NUCLEO, TOKIAUTH, CHAT, ABOUT }
+internal enum class StripDialog { NOTICES, UPDATES, STREAM, SKINS, NEWS, MUSIC, STATS, NUCLEO, TOKIAUTH, CHAT, ABOUT }
 
 /** One tile of the strip */
-private class StripTile(
+internal class StripTile(
     val key: String,
     val iconRes: Int,
     val label: String,
@@ -145,6 +146,77 @@ fun HomeMainStrip(
     onOpenAllCards: () -> Unit,
     onCustomize: () -> Unit,
     modifier: Modifier = Modifier
+) {
+    HomeTilesHost(
+        onOpenLibrary = onOpenLibrary,
+        onOpenModpackPage = onOpenModpackPage,
+        onOpenWallpaperSettings = onOpenWallpaperSettings,
+        onOpenAllCards = onOpenAllCards,
+        onCustomize = onCustomize
+    ) { tiles, openPanel, _ ->
+        //one section for each run of tiles of the same category (the order that the player chose is kept)
+        val sections = sectionsOf(tiles)
+        val density = LocalDensity.current
+        Column(
+            modifier = modifier.pointerInput(Unit) {
+                //Plag Launcher: the strip is at the bottom now, so pulling it UP opens the Main Menu panel (a sideways drag still moves the strip)
+                val threshold = with(density) { 40.dp.toPx() }
+                var total = 0f
+                var opened = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        total = 0f
+                        opened = false
+                    },
+                    onVerticalDrag = { change, amount ->
+                        if (opened) return@detectVerticalDragGestures
+                        total += amount
+                        if (total < -threshold) {
+                            opened = true
+                            change.consume()
+                            openPanel()
+                        }
+                    }
+                )
+            },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            //the handle that tells the strip can be pulled up
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 4.dp)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            )
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                itemsIndexed(items = sections, key = { _, section -> section.tiles.first().key }) { index, section ->
+                    StripSectionView(section = section, showDivider = index > 0)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Plag OverFix: what is behind the tiles of the home screen, whatever way they are laid out (the strip or the new board):
+ * it builds the tiles (in the order that the player chose), looks for the new versions of the modpacks, hosts the windows
+ * that the tiles open and the Main Menu panel. The layout itself is the [content].
+ *
+ * @param content draws the tiles: gets them, a function that opens the Main Menu panel and one that opens a window
+ */
+@Composable
+internal fun HomeTilesHost(
+    onOpenLibrary: (HomeLibraryCategory) -> Unit,
+    onOpenModpackPage: (TokitoPackInfo) -> Unit,
+    onOpenWallpaperSettings: () -> Unit,
+    onOpenAllCards: () -> Unit,
+    onCustomize: () -> Unit,
+    content: @Composable (tiles: List<StripTile>, openPanel: () -> Unit, openDialog: (StripDialog) -> Unit) -> Unit
 ) {
     val openLink = LocalHomeLinkOpener.current
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
@@ -328,52 +400,8 @@ fun HomeMainStrip(
         )
     }
 
-    //one section for each run of tiles of the same category (the order that the player chose is kept)
-    val sections = sectionsOf(tiles)
     var panel by remember { mutableStateOf(false) }
-    val density = LocalDensity.current
-    Column(
-        modifier = modifier.pointerInput(Unit) {
-            //Plag Launcher: the strip is at the bottom now, so pulling it UP opens the Main Menu panel (a sideways drag still moves the strip)
-            val threshold = with(density) { 40.dp.toPx() }
-            var total = 0f
-            var opened = false
-            detectVerticalDragGestures(
-                onDragStart = {
-                    total = 0f
-                    opened = false
-                },
-                onVerticalDrag = { change, amount ->
-                    if (opened) return@detectVerticalDragGestures
-                    total += amount
-                    if (total < -threshold) {
-                        opened = true
-                        change.consume()
-                        panel = true
-                    }
-                }
-            )
-        },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        //the handle that tells the strip can be pulled up
-        Box(
-            modifier = Modifier
-                .padding(bottom = 4.dp)
-                .size(width = 40.dp, height = 4.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-        )
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            itemsIndexed(items = sections, key = { _, section -> section.tiles.first().key }) { index, section ->
-                StripSectionView(section = section, showDivider = index > 0)
-            }
-        }
-    }
+    content(tiles, { panel = true }, { dialog = it })
     if (panel) {
         HomeMainPanel(tiles = tiles, onDismiss = { panel = false })
     }
@@ -547,8 +575,10 @@ private fun StripSectionView(section: StripSection, showDivider: Boolean) {
 }
 
 @Composable
-private fun StripTileView(tile: StripTile) {
-    val shape = RoundedCornerShape(PlagCorners.of(16.dp))
+internal fun StripTileView(
+    tile: StripTile,
+    shape: Shape = RoundedCornerShape(PlagCorners.of(16.dp))
+) {
     Box(
         modifier = Modifier
             .size(width = TileWidth, height = TileHeight)

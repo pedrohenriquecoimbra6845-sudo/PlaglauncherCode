@@ -254,6 +254,35 @@ fun HomeMiniWallpapers(
     }
 }
 
+/** Plag OverFix: the frame of the vertical (tall = true) or of the horizontal Mini Wallpaper is on, for the new home board */
+fun homeBoardWallpaperOn(tall: Boolean): Boolean = (if (tall) WallSlot.TALL else WallSlot.WIDE).shown
+
+/** Plag OverFix: the width of a frame of the Mini Wallpaper for a height (the two frames are the same one turned around) */
+fun homeBoardWallpaperWidth(tall: Boolean, height: Dp): Dp = height * (if (tall) ASPECT_TALL else ASPECT_WIDE)
+
+/**
+ * Plag OverFix: one frame of the Mini Wallpaper, to be placed by the new home board (the vertical one at the left of the PLAY card,
+ * the horizontal one, with the title and the warrior phrases, right below it).
+ */
+@Composable
+fun HomeBoardWallpaper(
+    tall: Boolean,
+    frameWidth: Dp,
+    frameHeight: Dp,
+    visible: Boolean,
+    onClick: () -> Unit
+) {
+    val slot = if (tall) WallSlot.TALL else WallSlot.WIDE
+    if (!slot.shown) return
+    MiniWallpaperCard(
+        slot = slot,
+        frameWidth = frameWidth,
+        frameHeight = frameHeight,
+        visible = visible,
+        onClick = onClick
+    )
+}
+
 /** One frame: the photo (with the flower animation), the GIF or the video, and the greeting in the horizontal one */
 @Composable
 private fun MiniWallpaperCard(

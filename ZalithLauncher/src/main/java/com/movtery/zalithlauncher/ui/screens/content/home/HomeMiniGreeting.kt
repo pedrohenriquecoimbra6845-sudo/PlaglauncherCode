@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content.home
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -29,6 +30,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +55,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
@@ -63,20 +68,17 @@ import com.movtery.zalithlauncher.ui.components.TokitoEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-/** How long each letter of the speech takes to show up */
-private const val LETTER_MS = 32L
-
-/** How long the speech stays on the screen after it was written */
-private const val STAY_MS = 9_000L
+/** How long a warrior phrase stays under the title before the next one comes */
+private const val PHRASE_MS = 10_000L
 
 /** How often the part of the day is checked while the home screen is open */
 private const val PERIOD_CHECK_MS = 30_000L
 
 /**
- * Tokito Launcher: the speech of the Mini Wallpaper. A bubble over the bottom of the picture that talks to the player:
- * "Welcome, <name>! Good night!" and a warrior phrase, written letter by letter. It shows up when the launcher opens
- * (after the entry screen), stays a few seconds and fades away. When the part of the day changes while the launcher is
- * open (morning, afternoon, night) it speaks again with the new greeting and a new phrase.
+ * Plag OverFix: the text of the horizontal Mini Wallpaper. The title "Seu Minecraft, Seu Jogo" is always there, over the bottom of
+ * the picture, and under it a warrior phrase that changes by itself every few seconds (it fades into the next one). With the
+ * voice greeting turned on in the settings it still says "Welcome, <name>! Good night!" and the phrase once, when the launcher
+ * opens (after the entry screen) and when the part of the day changes.
  *
  * @param visible whether the home screen is the one that the player is looking at
  */
@@ -89,12 +91,10 @@ internal fun MiniWallpaperGreeting(visible: Boolean, modifier: Modifier = Modifi
 
     var period by remember { mutableStateOf(TokitoGreeting.periodNow()) }
     var firstTime by remember { mutableStateOf(true) }
-    var show by remember { mutableStateOf(false) }
-    var typed by remember { mutableIntStateOf(0) }
-    val phraseRes = remember(period) { TokitoGreeting.randomPhrase() }
+    var phraseRes by remember { mutableIntStateOf(TokitoGreeting.randomPhrase()) }
 
     val word = stringResource(period.wordRes)
-    val title = if (firstTime) {
+    val greeting = if (firstTime) {
         stringResource(R.string.home_greet_welcome, name, word)
     } else {
         stringResource(R.string.home_greet_period, name, word)
@@ -109,98 +109,69 @@ internal fun MiniWallpaperGreeting(visible: Boolean, modifier: Modifier = Modifi
         onDispose { created?.release() }
     }
 
-    //the part of the day is checked now and then while the home screen is open
+    //a new warrior phrase every few seconds, and the part of the day is checked now and then (only while the home screen is open)
     LaunchedEffect(visible) {
+        var elapsed = 0L
         while (visible) {
-            delay(PERIOD_CHECK_MS)
-            val now = TokitoGreeting.periodNow()
-            if (now != period) period = now
+            delay(PHRASE_MS)
+            elapsed += PHRASE_MS
+            phraseRes = TokitoGreeting.randomPhrase()
+            if (elapsed >= PERIOD_CHECK_MS) {
+                elapsed = 0L
+                val now = TokitoGreeting.periodNow()
+                if (now != period) period = now
+            }
         }
     }
 
-    //the speech: it waits for the entry screen, is written letter by letter, stays and fades away
-    LaunchedEffect(visible, period) {
-        if (!visible) {
-            show = false
-            return@LaunchedEffect
-        }
+    //the voice speaks once after the entry screen and again when the part of the day changes
+    LaunchedEffect(visible, period, voice) {
+        if (!visible) return@LaunchedEffect
+        val speaker = voice ?: return@LaunchedEffect
         TokitoEntry.finished.first { it }
         delay(700)
-        typed = 0
-        show = true
-        voice?.speak("$title. $phrase")
-        val total = title.length + phrase.length
-        while (typed < total) {
-            delay(LETTER_MS)
-            typed++
-        }
-        delay(STAY_MS)
-        show = false
+        speaker.speak("$greeting. $phrase")
         firstTime = false
     }
 
-    val bubble = Color.Black.copy(alpha = 0.58f)
-    AnimatedVisibility(
-        modifier = modifier.padding(10.dp),
-        visible = show && visible,
-        enter = fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 2 },
-        exit = fadeOut(tween(500))
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.40f), Color.Black.copy(alpha = 0.72f))
+                )
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Column(horizontalAlignment = Alignment.Start) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(PlagCorners.of(14.dp)))
-                    .background(bubble)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                TypedText(
-                    full = title,
-                    count = typed,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 2
-                )
-                TypedText(
-                    full = phrase,
-                    count = typed - title.length,
-                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.home_board_title),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Crossfade(
+                targetState = phraseRes,
+                animationSpec = tween(durationMillis = 700),
+                label = "board_phrase"
+            ) { res ->
+                Text(
+                    text = stringResource(res),
+                    style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
                     color = Color.White.copy(alpha = 0.92f),
-                    maxLines = 5
+                    textAlign = TextAlign.Center,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-            }
-            //the small tail of the speech bubble
-            Canvas(
-                modifier = Modifier
-                    .padding(start = 20.dp)
-                    .size(width = 14.dp, height = 8.dp)
-            ) {
-                val tail = Path().apply {
-                    moveTo(0f, 0f)
-                    lineTo(size.width, 0f)
-                    lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(tail, bubble)
             }
         }
-    }
-}
-
-/**
- * A text that is written letter by letter. The full text is measured (invisible) so the bubble keeps its size
- * while the letters appear, instead of growing all the time.
- */
-@Composable
-private fun TypedText(
-    full: String,
-    count: Int,
-    style: TextStyle,
-    color: Color,
-    maxLines: Int
-) {
-    Box {
-        Text(text = full, style = style, color = Color.Transparent, maxLines = maxLines)
-        Text(text = full.take(count.coerceAtLeast(0)), style = style, color = color, maxLines = maxLines)
     }
 }
