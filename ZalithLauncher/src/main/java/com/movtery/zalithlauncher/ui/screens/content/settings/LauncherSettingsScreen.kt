@@ -180,6 +180,21 @@ fun LauncherSettingsScreen(
             }
 
 
+            AnimatedItem { ctx ->
+                ListSettingsCard(
+                    modifier = Modifier.fillMaxWidth().animated(ctx),
+                    position = CardPosition.Single,
+                    unit = AllSettings.launcherLanguage,
+                    items = AppLanguage.entries,
+                    title = systemLocaleStringResource(R.string.settings_launcher_language),
+                    getItemText = {
+                        if (it == AppLanguage.FOLLOW_SYSTEM) systemLocaleStringResource(it.textRes)
+                        else stringResource(it.textRes)
+                    },
+                    onValueChange = { applyLanguage(it) }
+                )
+            }
+
             Text("Cores e Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             //Plag Launcher: Cores Plag (arco-íris, gradiente e grafite), o extra de R$ 1 que vale em todos os temas
             AnimatedItem { ctx ->
@@ -918,21 +933,3 @@ private fun BackgroundOperation(
             }
         }
     }
-
-
-            AnimatedItem { ctx ->
-                ListSettingsCard(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        position = CardPosition.Middle,
-                                        unit = AllSettings.launcherLanguage,
-                                        items = AppLanguage.entries,
-                                        title = systemLocaleStringResource(R.string.settings_launcher_language),
-                                        getItemText = {
-                                            if (it == AppLanguage.FOLLOW_SYSTEM) systemLocaleStringResource(it.textRes)
-                                            else stringResource(it.textRes)
-                                        },
-                                        onValueChange = {
-                                            applyLanguage(it)
-                                        }
-                                    )
-            }}
