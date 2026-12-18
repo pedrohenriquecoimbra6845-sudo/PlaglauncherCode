@@ -237,7 +237,7 @@ private fun HomeBoardContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(), overscrollEffect = null),
             verticalArrangement = Arrangement.spacedBy(BoardGap)
         ) {
             if (!compact) {

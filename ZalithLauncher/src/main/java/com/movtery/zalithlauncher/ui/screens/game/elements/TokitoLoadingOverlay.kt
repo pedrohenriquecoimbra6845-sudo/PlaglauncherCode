@@ -44,6 +44,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +62,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -79,6 +83,7 @@ import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
 import com.movtery.zalithlauncher.ui.components.FpsGreen
 import com.movtery.zalithlauncher.ui.components.FpsRed
 import com.movtery.zalithlauncher.ui.components.FpsYellow
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeHeroBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -256,7 +261,31 @@ private fun LoadingContent(
                 }
             )
     ) {
-        LoadingBackdrop(theme, palette, clock)
+        // Reuse the launcher's selected backdrop. Keep videos paused so startup does not
+        // compete with Minecraft's renderer for decoding resources.
+        HomeHeroBackdrop(
+            style = AllSettings.launcherStyle.state,
+            backgroundShown = true,
+            playVideo = false,
+            modifier = Modifier.fillMaxSize()
+        )
+        LoadingBackdrop(
+            theme = theme,
+            palette = palette,
+            clock = clock,
+            modifier = Modifier.fillMaxSize().alpha(0.52f)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.58f to Color.Transparent,
+                        1f to palette.bottom.copy(alpha = 0.82f)
+                    )
+                )
+        )
 
         BoxWithConstraints(
             modifier = Modifier
@@ -281,14 +310,14 @@ private fun LoadingContent(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         contentAlignment = Alignment.Center
                     ) {
-                        cards(Modifier.verticalScroll(rememberScrollState()))
+                        cards(Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null))
                     }
                 }
             } else {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState(), overscrollEffect = null),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -564,8 +593,28 @@ private fun InfoCard(
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold
         )
-        rows.forEach { row ->
-            Row(verticalAlignment = Alignment.Top) {
+        rows.forEachIndexed { index, row ->
+            val markerShape = when (index % 3) {
+                0 -> CircleShape
+                1 -> RoundedCornerShape(2.dp)
+                else -> CutCornerShape(2.dp)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(palette.card.copy(alpha = 0.58f))
+                    .border(1.dp, palette.cardBorder.copy(alpha = 0.65f), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(markerShape)
+                        .background(if (index % 2 == 0) palette.accentA else palette.accentB)
+                )
                 Text(
                     modifier = Modifier.width(88.dp),
                     text = row.label,

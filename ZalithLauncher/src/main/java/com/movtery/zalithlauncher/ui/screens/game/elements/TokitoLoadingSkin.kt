@@ -244,11 +244,11 @@ private fun DrawScope.drawSkinModel(skin: LoadedSkin, parts: List<SkinPart>, tim
     val ground = size.height - unit * 1.5f
     val seconds = timeMs / 1000f
     //one turn in about 8.5 seconds, and the steps at the speed of a walk
-    val bodyTurn = ((seconds * 42f) % 360f) * (PI.toFloat() / 180f)
+    val bodyTurn = 0f //Keep the player facing forward; only the limbs animate.
     val walk = seconds * 5.4f
     val swing = sin(walk) * 0.55f
     val lift = abs(cos(walk)) * 0.55f * unit
-    val headTurn = sin(seconds * 1.4f) * 0.35f
+    val headTurn = 0f //No idle rotation: the skin stays centered and front-facing.
 
     //far parts first: the depth of a part is its position along the line of sight
     val sinBody = sin(bodyTurn)
