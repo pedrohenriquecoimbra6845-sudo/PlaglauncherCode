@@ -996,6 +996,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     AllSettings.perfDisplayHz.state,
                     AllSettings.perfBatteryMode.state,
                     AllSettings.perfMaxFpsMode.state,
+                    AllSettings.perfSpeedCap.state,
                     AllSettings.requestMaxRefreshRate.state
                 )
             }
