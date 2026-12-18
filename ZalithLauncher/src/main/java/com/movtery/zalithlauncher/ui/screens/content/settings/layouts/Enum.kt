@@ -55,7 +55,7 @@ fun <E: Enum<E>> EnumSettingsCard(
     summary: String? = null,
     getRadioText: @Composable (E) -> String,
     getRadioEnable: (E) -> Boolean,
-    maxItemsInEachRow: Int = Int.MAX_VALUE,
+    maxItemsInEachRow: Int = 2,
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
     summaryStyle: TextStyle = MaterialTheme.typography.labelSmall,
     onRadioClick: (E) -> Unit = {},
@@ -69,7 +69,7 @@ fun <E: Enum<E>> EnumSettingsCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(all = 16.dp),
+                .padding(all = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TitleAndSummary(

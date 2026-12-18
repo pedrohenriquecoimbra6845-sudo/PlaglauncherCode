@@ -118,12 +118,26 @@ object TokitoPerf {
     /** The Battery and the Max FPS modes exclude each other */
     fun setBatteryMode(on: Boolean) {
         AllSettings.perfBatteryMode.save(on)
-        if (on) AllSettings.perfMaxFpsMode.save(false)
+        if (on) {
+            AllSettings.perfMaxFpsMode.save(false)
+            AllSettings.perfSpeedCap.save(false)
+        }
     }
 
     fun setMaxFpsMode(on: Boolean) {
         AllSettings.perfMaxFpsMode.save(on)
-        if (on) AllSettings.perfBatteryMode.save(false)
+        if (on) {
+            AllSettings.perfBatteryMode.save(false)
+            AllSettings.perfSpeedCap.save(false)
+        }
+    }
+
+    fun setSpeedCap(on: Boolean) {
+        AllSettings.perfSpeedCap.save(on)
+        if (on) {
+            AllSettings.perfBatteryMode.save(false)
+            AllSettings.perfMaxFpsMode.save(false)
+        }
     }
 
     /**
@@ -135,6 +149,7 @@ object TokitoPerf {
 
     /** Vertical sync that is really used */
     fun effectiveVsync(): Boolean = when {
+        AllSettings.perfSpeedCap.getValue() -> false
         maxFpsOn() -> false
         batteryOn() -> true
         else -> AllSettings.perfVsync.getValue()
@@ -142,6 +157,7 @@ object TokitoPerf {
 
     /** The refresh rate that the screen is asked for (0 = the launcher decides) */
     fun effectiveHz(): Int = when {
+        AllSettings.perfSpeedCap.getValue() -> maxSelectableHz()
         maxFpsOn() -> maxSelectableHz()
         batteryOn() -> BATTERY_FPS
         else -> AllSettings.perfDisplayHz.getValue().coerceAtMost(maxSelectableHz())

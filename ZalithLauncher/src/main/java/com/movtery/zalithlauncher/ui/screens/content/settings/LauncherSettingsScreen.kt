@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -155,6 +156,7 @@ fun LauncherSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) {
+            Text("Estilos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
             //Tokito Launcher: estilos, mini wallpapers, Modo PVP e controles no estilo do launcher
             AnimatedItem { ctx ->
                 TokitoStyleSettings(
@@ -163,18 +165,6 @@ fun LauncherSettingsScreen(
                         .animated(ctx),
                     backgroundViewModel = LocalBackgroundViewModel.current
                 )
-            }
-
-            //Plag Launcher: Cores Plag (arco-íris, gradiente e grafite), o extra de R$ 1 que vale em todos os temas
-            AnimatedItem { ctx ->
-                SettingsCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx),
-                    position = CardPosition.Single
-                ) {
-                    PlagColorsContent(modifier = Modifier.padding(all = 16.dp))
-                }
             }
 
             //Plag Launcher: a fonte do launcher (Sistema, Launcher, Sans, Minecraft, Lilita One ou uma importada)
@@ -188,6 +178,36 @@ fun LauncherSettingsScreen(
                     FontSettingsContent(modifier = Modifier.padding(all = 16.dp))
                 }
             }
+
+
+            AnimatedItem { ctx ->
+                ListSettingsCard(
+                    modifier = Modifier.fillMaxWidth().animated(ctx),
+                    position = CardPosition.Single,
+                    unit = AllSettings.launcherLanguage,
+                    items = AppLanguage.entries,
+                    title = systemLocaleStringResource(R.string.settings_launcher_language),
+                    getItemText = {
+                        if (it == AppLanguage.FOLLOW_SYSTEM) systemLocaleStringResource(it.textRes)
+                        else stringResource(it.textRes)
+                    },
+                    onValueChange = { applyLanguage(it) }
+                )
+            }
+
+            Text("Cores e Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+            //Plag Launcher: Cores Plag (arco-íris, gradiente e grafite), o extra de R$ 1 que vale em todos os temas
+            AnimatedItem { ctx ->
+                SettingsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animated(ctx),
+                    position = CardPosition.Single
+                ) {
+                    PlagColorsContent(modifier = Modifier.padding(all = 16.dp))
+                }
+            }
+
 
             AnimatedItem { ctx ->
                 SettingsCardColumn(
@@ -206,20 +226,7 @@ fun LauncherSettingsScreen(
                         getItemText = { stringResource(it.textRes) }
                     )
 
-                    ListSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.launcherLanguage,
-                        items = AppLanguage.entries,
-                        title = systemLocaleStringResource(R.string.settings_launcher_language),
-                        getItemText = {
-                            if (it == AppLanguage.FOLLOW_SYSTEM) systemLocaleStringResource(it.textRes)
-                            else stringResource(it.textRes)
-                        },
-                        onValueChange = {
-                            applyLanguage(it)
-                        }
-                    )
+
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -366,6 +373,7 @@ fun LauncherSettingsScreen(
                 }
             }
 
+            Text("Animações e Outros", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             //动画设置板块
             AnimatedItem { ctx ->
                 SettingsCardColumn(

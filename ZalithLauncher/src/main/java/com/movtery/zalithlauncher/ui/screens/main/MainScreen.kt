@@ -225,72 +225,40 @@ fun MainScreen(
                 .fillMaxSize()
                 .then(if (floatingPanels) Modifier.padding(8.dp) else Modifier)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                //left rail: only the buttons, always on top (home, download, version, folder, settings, import jar)
-                TokitoSideRail(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(76.dp),
-                    selected = selectedDestination,
-                    onSelect = { destination ->
-                        when (destination) {
-                            TokitoDestination.HOME -> {
-                                if (!inLauncherScreen) toMainScreen()
-                            }
-                            TokitoDestination.VERSIONS -> {
-                                if (selectedDestination != TokitoDestination.VERSIONS) {
-                                    val removes: List<KClass<*>> =
-                                        screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class
-                                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                                        removes = removes,
-                                        screenKey = NormalNavKey.VersionsManager
-                                    )
-                                }
-                            }
-                            TokitoDestination.DOWNLOAD -> {
-                                if (selectedDestination != TokitoDestination.DOWNLOAD) {
-                                    screenBackStackModel.navigateToDownload()
-                                }
-                            }
-                            TokitoDestination.FOLDER -> {
-                                //the files of the launcher
-                                eventViewModel.sendEvent(
-                                    EventViewModel.Event.OpenFileManager(
-                                        rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                                    )
-                                )
-                            }
-                            TokitoDestination.SETTINGS -> {
-                                if (selectedDestination != TokitoDestination.SETTINGS) {
-                                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                                        removes = screenBackStackModel.clearBeforeNavKeys,
-                                        screenKey = screenBackStackModel.settingsScreen
-                                    )
-                                }
-                            }
-                            TokitoDestination.IMPORT_JAR -> {
-                                //pick a .jar and run it (an installer of Forge, for example)
-                                jarPicker.launch(arrayOf("*/*"))
-                            }
+            TokitoSideRail(
+                modifier = Modifier.fillMaxWidth(),
+                selected = selectedDestination,
+                onSelect = { destination ->
+                    when (destination) {
+                        TokitoDestination.HOME -> if (!inLauncherScreen) toMainScreen()
+                        TokitoDestination.VERSIONS -> if (selectedDestination != TokitoDestination.VERSIONS) {
+                            val removes: List<KClass<*>> =
+                                screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = removes,
+                                screenKey = NormalNavKey.VersionsManager
+                            )
                         }
+                        TokitoDestination.DOWNLOAD -> if (selectedDestination != TokitoDestination.DOWNLOAD) {
+                            screenBackStackModel.navigateToDownload()
+                        }
+                        TokitoDestination.FOLDER -> eventViewModel.sendEvent(
+                            EventViewModel.Event.OpenFileManager(rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath)
+                        )
+                        TokitoDestination.SETTINGS -> if (selectedDestination != TokitoDestination.SETTINGS) {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.settingsScreen
+                            )
+                        }
+                        TokitoDestination.IMPORT_JAR -> jarPicker.launch(arrayOf("*/*"))
                     }
-                )
-
-                if (floatingPanels) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant)
-                    )
                 }
+            )
 
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -336,7 +304,7 @@ fun MainScreen(
             TokitoBottomDock(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp),
+                    .height(48.dp),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,
