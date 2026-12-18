@@ -2364,6 +2364,8 @@
     <string name="perf_super_summary">Quando o jogo abre, as opções de vídeo que mais custam (partículas, sombras, iluminação suave, mipmaps, nuvens, gráficos detalhados) vão para o valor mais leve. Ao desligar, voltam ao que eram.</string>
     <string name="perf_battery_title">Modo Performance de Bateria</string>
     <string name="perf_battery_summary">Economiza bateria e esquenta menos: 60 FPS, VSync ligado e tela em 60 Hz. Exclui o Modo FPS Máximo.</string>
+    <string name="perf_speedcap_title">SpeedCap — Fluidez sem Limite</string>
+    <string name="perf_speedcap_summary">Sem limite de FPS. Prioriza a entrega fluida dos quadros, desativa o VSync e solicita a maior taxa de atualização suportada pela tela. O FPS real depende do desempenho do aparelho e da carga do jogo.</string>
     <string name="perf_maxfps_title">Modo FPS Máximo</string>
     <string name="perf_maxfps_summary">Sem limite de quadros, VSync desligado e a maior taxa de atualização que o celular pode pedir. Esquenta mais. Exclui o Modo de Bateria.</string>
     <string name="perf_touch_title">Toque sem atraso</string>
@@ -2573,5 +2575,16 @@
     <string name="plag_anim_style_preview_title">Prévia</string>
     <string name="plag_anim_style_preview_summary">Toca de novo quando você troca o estilo</string>
     <string name="plag_anim_style_preview_play">Ver animação</string>
+    <string name="home_board_title">Seu Minecraft, Seu Jogo</string>
+    <string name="home_board_music">Músicas recomendadas</string>
+    <string name="home_board_music_sub">Músicas do seu aparelho e da sua playlist</string>
+    <string name="home_board_updates_some">%1$d com versão nova</string>
+    <string name="home_board_updates_none">Tudo em dia</string>
+    <string name="home_board_news">Notícias</string>
+    <string name="home_board_news_sub">Avisos dos criadores e novidades</string>
+    <string name="home_board_phone">Características do celular</string>
+    <string name="home_board_time">Tempo de jogo</string>
+    <string name="home_board_time_value">%1$d h %2$d min</string>
+    <string name="home_stream_settings_summary">Dicas e ferramentas para stream e chat de voz</string>
     <!-- ==== Plag p3 end ==== -->
 </resources>

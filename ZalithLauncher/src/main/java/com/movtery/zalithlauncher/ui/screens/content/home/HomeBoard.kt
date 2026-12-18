@@ -1,0 +1,501 @@
+/*
+ * Tokito Launcher
+ * Copyright (C) 2025-2026 MovTery <movtery228@qq.com>, the Tokito Launcher creators and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ */
+
+
+package com.movtery.zalithlauncher.ui.screens.content.home
+
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.tokito.TokitoNotices
+import com.movtery.zalithlauncher.tokito.TokitoPackInfo
+import com.movtery.zalithlauncher.tokito.TokitoUpdates
+import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import com.movtery.zalithlauncher.ui.theme.tokitoPanel
+
+/** The space between the pieces of the board */
+private val BoardGap = 10.dp
+
+/** The PLAY card never gets narrower than this */
+private val MinHeroWidth = 168.dp
+
+/** Height of the PLAY card, in widths (3D character, name and the PLAY button fit in it) */
+private const val HeroHeightRatio = 1.45f
+
+/** Width / height of the horizontal Mini Wallpaper */
+private const val WideAspect = 1.6f
+
+/** Below this width the board is stacked (a phone held in portrait) */
+private val CompactBelow = 600.dp
+
+/** Height of a big tile when the board is stacked */
+private val CompactBigTileHeight = 96.dp
+
+/** The tiles that the board shows as big ones (the strip does not repeat them) */
+private val BigKeys = setOf("notices", "updates", "music", "stats")
+
+/** Different geometric shapes for the big tiles (a leaf, two cut corners, the other cut corners, the leaf turned around) */
+private val BigShapes: List<Shape> = listOf(
+    RoundedCornerShape(topStart = 28.dp, topEnd = 8.dp, bottomEnd = 28.dp, bottomStart = 8.dp),
+    CutCornerShape(topStart = 20.dp, bottomEnd = 20.dp),
+    CutCornerShape(topEnd = 20.dp, bottomStart = 20.dp),
+    RoundedCornerShape(topStart = 8.dp, topEnd = 28.dp, bottomEnd = 8.dp, bottomStart = 28.dp)
+)
+
+/** And for the small ones */
+private val SmallShapes: List<Shape> = listOf(
+    RoundedCornerShape(PlagCorners.of(16.dp)),
+    CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp),
+    RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomEnd = 18.dp, bottomStart = 4.dp),
+    CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)
+)
+
+/** One big tile of the board */
+private class BigTile(
+    val iconRes: Int,
+    val title: String,
+    val subtitle: String,
+    val onClick: () -> Unit,
+    val badge: Int = 0,
+    val dot: Boolean = false
+)
+
+/**
+ * Plag OverFix: the new home screen. Everything is in one column that the player scrolls up and down.
+ *
+ * - First row: the vertical Mini Wallpaper (left), four big tiles (music, updated modpacks, news and the phone specs) and
+ *   the PLAY card (right).
+ * - Second row: the play time and the other tiles of the player (library, skins, chat, Discord, cards...), and the horizontal
+ *   Mini Wallpaper, with the title and the warrior phrases, right below the PLAY card with the same width.
+ * - On a narrow screen (a phone in portrait) the pieces are stacked in one column.
+ *
+ * The tiles are the same ones of the strip, in the order that the player chose, and open the same windows.
+ *
+ * @param hero draws the PLAY card with the given size
+ * @param tilesModifier goes on the area of the small tiles (the guide points at it)
+ */
+@Composable
+fun HomeBoard(
+    isVisible: Boolean,
+    onOpenLibrary: (HomeLibraryCategory) -> Unit,
+    onOpenModpackPage: (TokitoPackInfo) -> Unit,
+    onOpenWallpaperSettings: () -> Unit,
+    onOpenAllCards: () -> Unit,
+    onCustomize: () -> Unit,
+    hero: @Composable (width: Dp, height: Dp) -> Unit,
+    modifier: Modifier = Modifier,
+    tilesModifier: Modifier = Modifier
+) {
+    HomeTilesHost(
+        onOpenLibrary = onOpenLibrary,
+        onOpenModpackPage = onOpenModpackPage,
+        onOpenWallpaperSettings = onOpenWallpaperSettings,
+        onOpenAllCards = onOpenAllCards,
+        onCustomize = onCustomize
+    ) { tiles, _, openDialog ->
+        HomeBoardContent(
+            tiles = tiles,
+            openDialog = openDialog,
+            isVisible = isVisible,
+            onOpenWallpaperSettings = onOpenWallpaperSettings,
+            hero = hero,
+            modifier = modifier,
+            tilesModifier = tilesModifier
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeBoardContent(
+    tiles: List<StripTile>,
+    openDialog: (StripDialog) -> Unit,
+    isVisible: Boolean,
+    onOpenWallpaperSettings: () -> Unit,
+    hero: @Composable (Dp, Dp) -> Unit,
+    modifier: Modifier,
+    tilesModifier: Modifier
+) {
+    val updates by TokitoUpdates.state.collectAsStateWithLifecycle()
+    val latestNotice by TokitoNotices.latest.collectAsStateWithLifecycle()
+    val lastSeenNotice = AllSettings.tokitoLastNoticeId.state
+    val playedMs = AllSettings.statsPlayedMs.state
+    val noticeIsNew = latestNotice?.let { it.id > lastSeenNotice } == true
+    val tallOn = homeBoardWallpaperOn(tall = true)
+    val wideOn = homeBoardWallpaperOn(tall = false)
+
+    val phoneName = remember {
+        val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
+        "$maker ${Build.MODEL.orEmpty()}".trim()
+    }
+    val hours = (playedMs / 3_600_000L).toInt()
+    val minutes = ((playedMs / 60_000L) % 60L).toInt()
+
+    val big = listOf(
+        BigTile(
+            iconRes = R.drawable.ic_tk_music_note,
+            title = stringResource(R.string.home_board_music),
+            subtitle = stringResource(R.string.home_board_music_sub),
+            onClick = { openDialog(StripDialog.MUSIC) }
+        ),
+        BigTile(
+            iconRes = R.drawable.ic_update,
+            title = stringResource(R.string.home_modpacks_updated),
+            subtitle = if (updates.updateCount > 0) {
+                stringResource(R.string.home_board_updates_some, updates.updateCount)
+            } else {
+                stringResource(R.string.home_board_updates_none)
+            },
+            onClick = { openDialog(StripDialog.UPDATES) },
+            badge = updates.updateCount
+        ),
+        BigTile(
+            iconRes = R.drawable.ic_chat_info,
+            title = stringResource(R.string.home_board_news),
+            subtitle = stringResource(R.string.home_board_news_sub),
+            onClick = { openDialog(StripDialog.NOTICES) },
+            dot = noticeIsNew
+        ),
+        BigTile(
+            iconRes = R.drawable.ic_tk_speed,
+            title = stringResource(R.string.home_board_phone),
+            subtitle = phoneName,
+            onClick = { openDialog(StripDialog.NUCLEO) }
+        )
+    )
+    val timeTile = BigTile(
+        iconRes = R.drawable.ic_tk_speed,
+        title = stringResource(R.string.home_board_time),
+        subtitle = stringResource(R.string.home_board_time_value, hours, minutes),
+        onClick = { openDialog(StripDialog.STATS) }
+    )
+    //the stream moved to the settings of the launcher; the tiles of the big ones are not repeated
+    val restTiles = remember(tiles) { tiles.filter { it.key !in BigKeys && it.key != "stream" } }
+
+    BoxWithConstraints(modifier = modifier) {
+        val chosen = with(LocalDensity.current) { AllSettings.homeHeroWidthPx.state.toDp() }
+        val compact = maxWidth < CompactBelow
+        val heroLimit = if (compact) maxWidth else maxWidth * 0.34f
+        val heroWidth = chosen.coerceAtLeast(MinHeroWidth).coerceAtMost(heroLimit)
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(BoardGap)
+        ) {
+            if (!compact) {
+                val heroHeight = heroWidth * HeroHeightRatio
+
+                //first row: vertical wallpaper | four big tiles | PLAY card
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(heroHeight),
+                    horizontalArrangement = Arrangement.spacedBy(BoardGap)
+                ) {
+                    if (tallOn) {
+                        HomeBoardWallpaper(
+                            tall = true,
+                            frameWidth = homeBoardWallpaperWidth(tall = true, height = heroHeight),
+                            frameHeight = heroHeight,
+                            visible = isVisible,
+                            onClick = onOpenWallpaperSettings
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(BoardGap)
+                    ) {
+                        BigRow(big[0], BigShapes[0], big[1], BigShapes[1], Modifier.weight(1f))
+                        BigRow(big[2], BigShapes[2], big[3], BigShapes[3], Modifier.weight(1f))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(heroWidth)
+                            .fillMaxHeight()
+                    ) {
+                        hero(heroWidth, heroHeight)
+                    }
+                }
+
+                //second row: the small tiles | horizontal wallpaper right below the PLAY card
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BoardGap)
+                ) {
+                    FlowRow(
+                        modifier = tilesModifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TimeTile(timeTile, BigShapes[1])
+                        restTiles.forEachIndexed { index, tile ->
+                            StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                        }
+                    }
+                    if (wideOn) {
+                        Box(modifier = Modifier.width(heroWidth)) {
+                            HomeBoardWallpaper(
+                                tall = false,
+                                frameWidth = heroWidth,
+                                frameHeight = heroWidth / WideAspect,
+                                visible = isVisible,
+                                onClick = onOpenWallpaperSettings
+                            )
+                        }
+                    }
+                }
+            } else {
+                //narrow screen: everything stacked in one column
+                val stackedWidth = if (tallOn) {
+                    //the tall frame and the PLAY card side by side: 0.625 + 1 PLAY widths of 1.45 heights
+                    minOf(heroWidth, (maxWidth - BoardGap) / (1f + HeroHeightRatio * 0.625f))
+                } else {
+                    minOf(heroWidth, maxWidth)
+                }
+                val stackedHeight = stackedWidth * HeroHeightRatio
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(stackedHeight),
+                    horizontalArrangement = Arrangement.spacedBy(BoardGap)
+                ) {
+                    if (tallOn) {
+                        HomeBoardWallpaper(
+                            tall = true,
+                            frameWidth = homeBoardWallpaperWidth(tall = true, height = stackedHeight),
+                            frameHeight = stackedHeight,
+                            visible = isVisible,
+                            onClick = onOpenWallpaperSettings
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.BottomEnd
+                    ) {
+                        hero(stackedWidth, stackedHeight)
+                    }
+                }
+                BigRow(big[0], BigShapes[0], big[1], BigShapes[1], Modifier.height(CompactBigTileHeight))
+                BigRow(big[2], BigShapes[2], big[3], BigShapes[3], Modifier.height(CompactBigTileHeight))
+                FlowRow(
+                    modifier = tilesModifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TimeTile(timeTile, BigShapes[1])
+                    restTiles.forEachIndexed { index, tile ->
+                        StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                    }
+                }
+                if (wideOn) {
+                    val wideWidth = minOf(maxWidth, 360.dp)
+                    HomeBoardWallpaper(
+                        tall = false,
+                        frameWidth = wideWidth,
+                        frameHeight = wideWidth / WideAspect,
+                        visible = isVisible,
+                        onClick = onOpenWallpaperSettings
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Two big tiles side by side that share the width */
+@Composable
+private fun BigRow(
+    first: BigTile,
+    firstShape: Shape,
+    second: BigTile,
+    secondShape: Shape,
+    modifier: Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BoardGap)
+    ) {
+        BoardBigTile(first, firstShape, Modifier.weight(1f).fillMaxHeight())
+        BoardBigTile(second, secondShape, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+@Composable
+private fun BoardBigTile(tile: BigTile, shape: Shape, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val lit = tile.badge > 0 || tile.dot
+    Box(
+        modifier = modifier
+            .tokitoPanel(shape = shape, tint = scheme.surfaceContainerLow)
+            .clip(shape)
+            .clickable(onClick = tile.onClick)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Icon(
+                modifier = Modifier.size(26.dp),
+                painter = painterResource(tile.iconRes),
+                contentDescription = null,
+                tint = if (lit) scheme.primary else scheme.onSurface
+            )
+            Column {
+                Text(
+                    text = tile.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (lit) scheme.primary else scheme.onSurface
+                )
+                Text(
+                    text = tile.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+        }
+        BoardBadge(badge = tile.badge, dot = tile.dot, modifier = Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** The play time: a medium tile (two small ones wide) at the start of the small tiles */
+@Composable
+private fun TimeTile(tile: BigTile, shape: Shape) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(width = 184.dp, height = 66.dp)
+            .tokitoPanel(shape = shape, tint = scheme.surfaceContainerLow)
+            .clip(shape)
+            .clickable(onClick = tile.onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                painter = painterResource(tile.iconRes),
+                contentDescription = null,
+                tint = scheme.onSurface
+            )
+            Column {
+                Text(
+                    text = tile.title,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = scheme.onSurfaceVariant
+                )
+                Text(
+                    text = tile.subtitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = scheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+/** A number or a dot in the corner of a tile */
+@Composable
+private fun BoardBadge(badge: Int, dot: Boolean, modifier: Modifier) {
+    if (badge > 0) {
+        Box(
+            modifier = modifier
+                .padding(8.dp)
+                .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                text = if (badge > 99) "99+" else badge.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    } else if (dot) {
+        Box(
+            modifier = modifier
+                .padding(10.dp)
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+        )
+    }
+}

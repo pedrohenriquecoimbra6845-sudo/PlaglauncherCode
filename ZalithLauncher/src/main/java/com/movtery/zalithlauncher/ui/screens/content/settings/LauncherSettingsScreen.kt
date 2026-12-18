@@ -95,6 +95,8 @@ import com.movtery.zalithlauncher.ui.components.RadioCard
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
 import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
 import com.movtery.zalithlauncher.ui.components.TitleAndSummary
+import com.movtery.zalithlauncher.ui.components.TokitoStreamDialog
+import com.movtery.zalithlauncher.tokito.TokitoLinks
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.rememberDialogMaxHeight
@@ -177,6 +179,15 @@ fun LauncherSettingsScreen(
                 ) {
                     FontSettingsContent(modifier = Modifier.padding(all = 16.dp))
                 }
+            }
+
+            //Plag Launcher r0.1.8: o Stream saiu da tela inicial e agora fica aqui
+            AnimatedItem { ctx ->
+                StreamSettingsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animated(ctx)
+                )
             }
 
 
@@ -932,5 +943,52 @@ private fun BackgroundOperation(
                 changeOperation(BackgroundOperation.None)
             }
         }
+    }
+}
+
+/**
+ * Plag Launcher r0.1.8: the Stream panel (light live mode, platform shortcuts, voice) moved from the home screen to
+ * the settings. It opens the same dialog; the voice mod shortcut opens the Modrinth search in the browser.
+ */
+@Composable
+private fun StreamSettingsCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var show by remember { mutableStateOf(false) }
+
+    SettingsCard(
+        modifier = modifier,
+        position = CardPosition.Single
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { show = true }
+                .padding(all = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                painter = painterResource(R.drawable.ic_video_settings),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            TitleAndSummary(
+                modifier = Modifier.weight(1f),
+                title = stringResource(R.string.stream_title),
+                summary = stringResource(R.string.home_stream_settings_summary)
+            )
+        }
+    }
+
+    if (show) {
+        TokitoStreamDialog(
+            onOpenLibrary = {
+                //the mods screen belongs to the home navigation: here the voice mods are opened on the web
+                TokitoLinks.open(context, "https://modrinth.com/mods?q=voice%20chat")
+            },
+            onOpenLink = { TokitoLinks.open(context, it) },
+            onDismiss = { show = false }
+        )
     }
 }

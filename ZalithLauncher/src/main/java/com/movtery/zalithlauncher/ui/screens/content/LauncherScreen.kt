@@ -71,6 +71,7 @@ import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeBoard
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeGrid
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeLibraryCategory
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeMainStrip
@@ -184,67 +185,33 @@ fun LauncherScreen(
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    BoxWithConstraints(
+                    //Plag OverFix: the new board (everything scrolls up and down together). The notice of the license below it stays still.
+                    HomeBoard(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                    ) {
-                        //the size that the player chose (in pixels of the screen), kept inside what fits
-                        val chosen = with(LocalDensity.current) { AllSettings.homeHeroWidthPx.state.toDp() }
-                        val heroWidth = chosen.coerceAtLeast(MinHeroWidth).coerceAtMost(maxWidth * 0.6f)
-                        val heroHeight = minOf(heroWidth * HeroHeightRatio, maxHeight)
-
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            //the two Mini Wallpapers (vertical and horizontal): near the middle, in the space that the PLAY card leaves
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            ) {
-                                HomeMiniWallpapers(
-                                    visible = isVisible,
-                                    onClick = { showWallpaper = true }
-                                )
-                            }
-
-                            //the small PLAY card, at the bottom right
-                            Box(
-                                modifier = Modifier
-                                    .width(heroWidth)
-                                    .fillMaxHeight(),
-                                contentAlignment = Alignment.BottomEnd
-                            ) {
-                                TokitoHero(
-                                    modifier = Modifier
-                                        .width(heroWidth)
-                                        .height(heroHeight),
-                                    onLaunchGame = onLaunchGame,
-                                    toAccountManageScreen = toAccountManageScreen,
-                                    toVersionManageScreen = toVersionManageScreen,
-                                    toVersionSettingsScreen = toVersionSettingsScreen,
-                                    isVisible = isVisible
-                                )
-                            }
-                        }
-                    }
-
-                    //"Principais coisas": one strip at the bottom (just above the dock with the name of the launcher), dragged sideways;
-                    //pull it up to open the whole panel
-                    HomeMainStrip(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .guideNode(
-                                key = GuideKeys.Main.Step.CardTip,
-                                holeRadius = 0.dp
-                            ),
+                            .fillMaxWidth(),
+                        tilesModifier = Modifier.guideNode(
+                            key = GuideKeys.Main.Step.CardTip,
+                            holeRadius = 0.dp
+                        ),
+                        isVisible = isVisible,
                         onOpenLibrary = openLibrary,
                         onOpenModpackPage = openModpackPage,
                         onOpenWallpaperSettings = { showWallpaper = true },
                         onOpenAllCards = { showCards = true },
-                        onCustomize = { showCustomize = true }
+                        onCustomize = { showCustomize = true },
+                        hero = { heroWidth, heroHeight ->
+                            TokitoHero(
+                                modifier = Modifier
+                                    .width(heroWidth)
+                                    .height(heroHeight),
+                                onLaunchGame = onLaunchGame,
+                                toAccountManageScreen = toAccountManageScreen,
+                                toVersionManageScreen = toVersionManageScreen,
+                                toVersionSettingsScreen = toVersionSettingsScreen,
+                                isVisible = isVisible
+                            )
+                        }
                     )
 
                     //the license asks for this notice to stay visible
