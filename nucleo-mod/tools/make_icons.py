@@ -8,7 +8,11 @@ What it does (run it again whenever a picture changes):
        assets/plag_nucleo/textures/font/<id>.png        18 x 18  (beside the names: tab list, chat, name tag)
   2. Draws the three creator badges (crown, shield with star, play button on a circle) with the code below. They are original
      pictures, not the logo of anybody.
-  3. Writes assets/plag_nucleo/font/icons.json with one letter of the private-use area for every picture that exists.
+  3. Writes assets/plag_nucleo/font/icons.json with one letter of the private-use area for every picture that exists
+     (the newer versions of the game).
+  4. For Minecraft 1.8.9 (no custom fonts) writes the picture sheet of the game's unicode page E0
+     (forge-1.8.9/.../assets/minecraft/textures/font/unicode_page_e0.png): 16 x 16 cells, the letter E000 + n is
+     the cell n. The mod tells the font that those letters are 8 pixels wide.
 
 The ids and their order come from NucleoIcons.java (between the ICON-IDS markers), so the letters in the font are
 always the same as the ones that the Java code asks for.
@@ -27,8 +31,11 @@ SOURCE = os.path.join(ROOT, "common", "icons")
 ASSETS = os.path.join(ROOT, "common", "resources", "assets", "plag_nucleo")
 JAVA = os.path.join(ROOT, "common", "java", "com", "plag", "nucleo", "NucleoIcons.java")
 
+FORGE_SHEET = os.path.join(ROOT, "forge-1.8.9", "src", "main", "resources", "assets", "minecraft", "textures",
+                           "font", "unicode_page_e0.png")
 PANEL = 24
 FONT = 18
+CELL = 16
 BADGES = ("badge_plag", "badge_baw", "badge_creator")
 
 
@@ -83,6 +90,7 @@ def main():
     for folder in ("textures/launchers", "textures/font", "font"):
         os.makedirs(os.path.join(ASSETS, folder), exist_ok=True)
     made = []
+    sheet = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     for ident in ids:
         if ident in BADGES:
             source = badge(ident)
@@ -97,7 +105,11 @@ def main():
             continue
         fit(source, PANEL).save(os.path.join(ASSETS, "textures", "launchers", ident + ".png"), optimize=True)
         fit(source, FONT).save(os.path.join(ASSETS, "textures", "font", ident + ".png"), optimize=True)
+        index = ids.index(ident)
+        sheet.paste(fit(source, CELL), ((index % 16) * CELL, (index // 16) * CELL))
         made.append(ident)
+    os.makedirs(os.path.dirname(FORGE_SHEET), exist_ok=True)
+    sheet.save(FORGE_SHEET, optimize=True)
     providers = []
     for ident in made:
         providers.append({

@@ -30,6 +30,10 @@ loom {
 sourceSets.main {
     // Code shared by every version of the mod: plain Java 8, no game classes.
     java.srcDir("../common/java")
+    // The pictures of the mod (launchers, badges): the same for every version.
+    resources.srcDir("../common/resources")
+    // The intro video and the font of the newer versions are not used by this old version of the game.
+    resources.exclude("**/textures/intro/**", "**/font/icons.json")
     output.setResourcesDir(sourceSets.main.flatMap { it.java.classesDirectory })
 }
 
