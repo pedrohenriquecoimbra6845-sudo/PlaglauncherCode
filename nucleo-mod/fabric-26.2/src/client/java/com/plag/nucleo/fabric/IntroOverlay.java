@@ -31,9 +31,9 @@ final class IntroOverlay extends Overlay {
 	/** Wraps the overlay that the game shows while it starts. Called once, when the client has started. */
 	static void install(Minecraft client) {
 		try {
-			Overlay current = client.getOverlay();
+			Overlay current = client.gui.overlay();
 			if (current != null && NucleoLoading.enabled()) {
-				client.setOverlay(new IntroOverlay(client, current));
+				client.gui.setOverlay(new IntroOverlay(client, current));
 			}
 		} catch (RuntimeException | LinkageError e) {
 			System.err.println("[Nucleo] loading screen stopped: " + e);
@@ -89,7 +89,7 @@ final class IntroOverlay extends Overlay {
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return inner.isPauseScreen();
+	public boolean isPausing() {
+		return inner.isPausing();
 	}
 }

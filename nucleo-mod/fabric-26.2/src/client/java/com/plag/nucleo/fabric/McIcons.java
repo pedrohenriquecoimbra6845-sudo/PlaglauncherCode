@@ -24,6 +24,7 @@ final class McIcons {
 	private static final Style FONT_STYLE = Style.EMPTY.withFont(
 			new FontDescription.Resource(Identifier.fromNamespaceAndPath(NucleoIcons.NAMESPACE, "icons")));
 	private static final long KEEP_NO_MS = 5000L;
+	private static final Component EMPTY_PREFIX = Component.empty();
 
 	/** id -> 0 when the file exists, otherwise the time when it was found missing (looked at again later). */
 	private static final Map<Identifier, Long> CHECKED = new HashMap<>();
@@ -76,7 +77,7 @@ final class McIcons {
 		}
 		NucleoResult result = NucleoPanel.result();
 		List<String> ids = NucleoBadges.iconsFor(player, own, result);
-		Component built = Component.EMPTY;
+		Component built = EMPTY_PREFIX;
 		if (!ids.isEmpty()) {
 			MutableComponent all = Component.empty();
 			for (String id : ids) {
@@ -88,7 +89,7 @@ final class McIcons {
 			PREFIXES.clear();
 		}
 		PREFIXES.put(key, built);
-		return built == Component.EMPTY ? null : built;
+		return built == EMPTY_PREFIX ? null : built;
 	}
 
 	/** Forget what was learned (the pictures may have changed after a resource reload). */
