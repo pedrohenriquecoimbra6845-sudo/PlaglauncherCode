@@ -647,6 +647,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     override fun onResume() {
         super.onResume()
         fpsGovernor?.setBackground(false)
+        TokitoThreadBoost.setForeground(true)
         TokitoStats.setForeground(true)
         //the microphone permission may have been given while the game was paused
         voiceBridge?.update()
@@ -658,6 +659,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     override fun onPause() {
         super.onPause()
         fpsGovernor?.setBackground(true)
+        TokitoThreadBoost.setForeground(false)
         TokitoStats.setForeground(false)
         withHandler { onPause() }
         CallbackBridge.resetInputState()

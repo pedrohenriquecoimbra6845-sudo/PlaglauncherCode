@@ -30,7 +30,6 @@ import android.os.PowerManager
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -133,7 +132,7 @@ object PlagBooster {
 
         AllSettings.plagBoosterUndo.save(undo.entries.joinToString("\n") { (key, value) -> "$key=$value" })
 
-        delay(900)
+        // Cache trimming and app-scoped hints are applied synchronously; avoid an artificial wait.
         val after = snapshot(app)
         val report = Report(focus, before, after, 0, applied, notes)
         AllSettings.plagBoosterLast.save(System.currentTimeMillis())

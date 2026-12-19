@@ -54,7 +54,7 @@ object TokitoThreadBoost {
     private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
     private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
     private const val WORKER_PRIORITY = 1
-    private const val SCAN_EVERY_MS = 3000L
+    private const val SCAN_EVERY_MS = 1500L
 
     private data class PriorityChange(
         val original: Int,
@@ -62,13 +62,20 @@ object TokitoThreadBoost {
     )
 
     private val lock = Any()
+    @Volatile
+    private var foreground = true
     /** TID -> exact priority before this helper changed it. */
     private val changed = HashMap<Int, PriorityChange>()
+
+    fun setForeground(value: Boolean) {
+        foreground = value
+        if (!value) restore()
+    }
 
     fun launchIn(scope: CoroutineScope): Job = scope.launch(Dispatchers.Default) {
         try {
             while (isActive) {
-                if (OptimizationProfile.lightChunks()) scan() else restore()
+                if (foreground && OptimizationProfile.lightChunks()) scan() else restore()
                 delay(SCAN_EVERY_MS)
             }
         } finally {
@@ -82,7 +89,10 @@ object TokitoThreadBoost {
         name.startsWith("Worker-Main") ||
             name.startsWith("Chunk Batcher") ||
             name.contains("Chunk Build", ignoreCase = true) ||
-            name.contains("Chunk Render", ignoreCase = true) -> WORKER_PRIORITY
+            name.contains("Chunk Render", ignoreCase = true) ||
+            name.contains("Chunk Worker", ignoreCase = true) ||
+            name.contains("Chunk-Worker", ignoreCase = true) ||
+            name.contains("Chunk Builder", ignoreCase = true) -> WORKER_PRIORITY
         else -> null
     }
 
