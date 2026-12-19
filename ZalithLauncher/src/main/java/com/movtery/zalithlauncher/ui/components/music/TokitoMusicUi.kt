@@ -20,6 +20,9 @@ package com.movtery.zalithlauncher.ui.components.music
 
 import android.Manifest
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -30,8 +33,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -60,6 +67,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -267,18 +275,40 @@ fun TrackCover(
     badgeSize: TextUnit = 11.sp,
     corner: Dp = 8.dp
 ) {
+    val context = LocalContext.current
+    var albumArt by remember(track.id) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(track.id, track.uri) {
+        albumArt = if (track.uri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+            runCatching {
+                MediaMetadataRetriever().use { retriever ->
+                    retriever.setDataSource(context, Uri.parse(track.uri))
+                    retriever.embeddedPicture?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                }
+            }.getOrNull()
+        }
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
             .background(Brush.linearGradient(listOf(track.colorA, track.colorB))),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            modifier = Modifier.fillMaxSize(0.52f),
-            painter = painterResource(R.drawable.ic_tk_music_note),
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.42f)
-        )
+        val art = albumArt
+        if (art != null) {
+            Image(
+                bitmap = art.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                modifier = Modifier.fillMaxSize(0.52f),
+                painter = painterResource(R.drawable.ic_tk_music_note),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.42f)
+            )
+        }
         if (track.badge.isNotEmpty()) {
             Text(
                 modifier = Modifier
