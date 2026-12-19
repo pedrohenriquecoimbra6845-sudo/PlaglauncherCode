@@ -1,16 +1,16 @@
 {
-  "_como_usar": "Para avisar todos os jogadores: aumente id em relação ao último aviso publicado, escreva title e message (texto simples ou um objeto com pt e en) e, se quiser, url (https). Para avisos de versão, preencha versionCode e versionName. Com id 0 nenhum aviso aparece.",
-  "id": 2,
+  "_como_usar": "Aviso remoto do Plag Launcher. Aumente id para cada novo aviso. versionCode 0 mostra para todas as versões compatíveis; maintenance false mantém o launcher liberado.",
+  "id": 3,
   "maintenance": false,
   "versionCode": 0,
-  "versionName": "r0.1.5-OverFix",
+  "versionName": "",
   "title": {
-    "pt": "Atualização do Plag Launcher r0.1.5 OverFix",
-    "en": "Plag Launcher r0.1.5 OverFix Update"
+    "pt": "Plag Launcher r0.1.8 OverFix — melhorias de desempenho",
+    "en": "Plag Launcher r0.1.8 OverFix — performance improvements"
   },
   "message": {
-    "pt": "A atualização r0.1.5 OverFix está disponível. Abra a página oficial da Release para conferir as novidades e acessar os arquivos para download.",
-    "en": "The r0.1.5 OverFix update is available. Open the official release page to read the update notes and access the download files."
+    "pt": "A r0.1.8 OverFix traz ajustes no gerenciamento de prioridades das threads para equilibrar renderização e tarefas do jogo, buscando um frame pacing mais estável e menos oscilações de FPS. O SpeedCap não impõe limite artificial de FPS: o jogo continua livre para alcançar o máximo que o aparelho conseguir. O resultado depende do dispositivo, da versão do Minecraft e dos mods. Acompanhe o andamento da compilação e os arquivos na página oficial do GitHub Actions.",
+    "en": "Version r0.1.8 OverFix adjusts thread-priority management to better balance rendering and game tasks, aiming for steadier frame pacing and fewer FPS fluctuations. SpeedCap does not impose an artificial FPS cap: the game remains free to reach the maximum the device can handle. Results depend on the device, Minecraft version, and mods. Follow the build status and files on the official GitHub Actions page."
   },
-  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.1.5"
+  "url": "https://github.com/pedrohenriquecoimbra6845-sudo/PlaglauncherCode/actions/runs/50439557855"
 }
