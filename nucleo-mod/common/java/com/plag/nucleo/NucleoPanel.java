@@ -2,15 +2,16 @@
 package com.plag.nucleo;
 
 /**
- * The Nucleo panel: the Plag Launcher logo, the tags of the other launchers (phone and computer) and the one
- * that seems to be in use. It is drawn on the left side of the title screen, only with the five small methods
- * of {@link NucleoPainter}, so the code is the same for every version of the game.
+ * The Nucleo panel: the Plag Launcher logo, the pictures of the launchers (phone and computer) and the one that
+ * seems to be in use. It is drawn on the left side of the title screen, only with the small methods of
+ * {@link NucleoPainter}, so the code is the same for every version of the game.
  */
 public final class NucleoPanel {
     private NucleoPanel() {
     }
 
-    private static final int BADGE = 11;
+    private static final int BADGE = 12;
+    private static final int COLUMNS = 4;
     private static final int GAP = 3;
     private static final int PAD = 3;
     private static final int INNER = 58;
@@ -23,16 +24,18 @@ public final class NucleoPanel {
     private static final int DIM = 0xFFAAAAAA;
     private static final int WHITE = 0xFFFFFFFF;
 
-    /** The other launchers for phones (the Plag Launcher is the big logo). */
+    /** The launchers for phones. */
     private static final NucleoLauncher[] PHONE = {
-            NucleoLauncher.TOKITO, NucleoLauncher.ZALITH, NucleoLauncher.POJAV, NucleoLauncher.FCL,
-            NucleoLauncher.MOJO
+            NucleoLauncher.AMETHYST, NucleoLauncher.CRYOGENIC, NucleoLauncher.PLAG, NucleoLauncher.CUBIC,
+            NucleoLauncher.AMBER, NucleoLauncher.THORIUM, NucleoLauncher.MOJO, NucleoLauncher.ZALITH1,
+            NucleoLauncher.ZALITH2, NucleoLauncher.FCL
     };
 
-    /** The launchers for computers that most people use. */
+    /** The launchers and clients for computers. */
     private static final NucleoLauncher[] COMPUTER = {
-            NucleoLauncher.VANILLA, NucleoLauncher.PRISM, NucleoLauncher.MULTIMC, NucleoLauncher.HMCL,
-            NucleoLauncher.PCL, NucleoLauncher.MODRINTH, NucleoLauncher.CURSEFORGE, NucleoLauncher.ATLAUNCHER
+            NucleoLauncher.VANILLA, NucleoLauncher.LUNAR, NucleoLauncher.BADLION, NucleoLauncher.HORIZON,
+            NucleoLauncher.CMCLIENT, NucleoLauncher.SKLAUNCHER, NucleoLauncher.TLAUNCHER, NucleoLauncher.ONECLIENT,
+            NucleoLauncher.FLICK, NucleoLauncher.DAWN, NucleoLauncher.CURSEFORGE, NucleoLauncher.MODRINTH
     };
 
     private static NucleoResult result;
@@ -107,11 +110,11 @@ public final class NucleoPanel {
             if (mode == FULL) {
                 h += 10;
             }
-            h += gridHeight(PHONE.length, 3) + 4;
+            h += gridHeight(PHONE.length, COLUMNS) + 4;
             if (mode == FULL) {
                 h += 10;
             }
-            h += gridHeight(COMPUTER.length, 4) + 4;
+            h += gridHeight(COMPUTER.length, COLUMNS) + 4;
             h += 1 + 3;
         }
         h += 9 + 10;
@@ -153,14 +156,14 @@ public final class NucleoPanel {
                 p.text(NucleoText.androidGroup(), x0 + PAD, y, DIM);
                 y += 10;
             }
-            grid(p, PHONE, 3, cx, y, r, ring);
-            y += gridHeight(PHONE.length, 3) + 4;
+            grid(p, PHONE, COLUMNS, cx, y, r, ring);
+            y += gridHeight(PHONE.length, COLUMNS) + 4;
             if (mode == FULL) {
                 p.text(NucleoText.computerGroup(), x0 + PAD, y, DIM);
                 y += 10;
             }
-            grid(p, COMPUTER, 4, cx, y, r, ring);
-            y += gridHeight(COMPUTER.length, 4) + 4;
+            grid(p, COMPUTER, COLUMNS, cx, y, r, ring);
+            y += gridHeight(COMPUTER.length, COLUMNS) + 4;
             p.rect(x0 + PAD, y, x0 + WIDTH - PAD, y + 1, 0x40FFFFFF);
             y += 1 + 3;
         }
@@ -188,10 +191,13 @@ public final class NucleoPanel {
         }
     }
 
-    /** A small colored tag with the letters of the launcher (NOT the official logo of that launcher). */
+    /** The picture of the launcher, or (when the mod has no picture for it) a small colored tag with its letters. */
     private static void badge(NucleoPainter p, NucleoLauncher launcher, int x, int y, boolean active, int ring) {
         if (active) {
             outline(p, x - 2, y - 2, BADGE + 4, BADGE + 4, ring, 1);
+        }
+        if (p.icon(launcher.id, x, y, BADGE)) {
+            return;
         }
         p.rect(x, y, x + BADGE, y + BADGE, launcher.color);
         p.rect(x, y, x + BADGE, y + 1, 0x55FFFFFF);

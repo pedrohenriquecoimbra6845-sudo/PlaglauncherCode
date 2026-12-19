@@ -33,6 +33,11 @@ final class NucleoText {
         return pt ? "Em uso:" : "In use:";
     }
 
+    /** The line of the loading screen (the dots are added by the screen). */
+    static String loading(boolean pt) {
+        return pt ? "Carregando o Minecraft" : "Loading Minecraft";
+    }
+
     static String androidGroup() {
         return "Android";
     }

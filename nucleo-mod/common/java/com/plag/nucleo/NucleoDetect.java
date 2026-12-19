@@ -68,24 +68,32 @@ public final class NucleoDetect {
     /** Package names of the launchers for phones: the game files live inside their folders. */
     private static final String[][] PACKAGES = {
             {"com.plag.launcher", "plag"},
-            {"com.tokito.laucher", "tokito"},
+            {"com.tokito.laucher", "plag"},
+            {"org.angelauramc.amethyst", "amethyst"},
             {"com.movtery.zalithlauncher", "zalith"},
-            {"net.kdt.pojavlaunch", "pojav"},
             {"com.tungsten.fcl", "fcl"},
             {"git.artdeell.mojo", "mojo"}
     };
 
-    /** Names that show up in the folders of the launchers for computers. */
-    private static final String[][] PC_WORDS = {
-            {"prismlauncher", "prism"}, {"prism launcher", "prism"},
-            {"polymc", "polymc"}, {"multimc", "multimc"},
-            {"atlauncher", "atlauncher"}, {"gdlauncher", "gdlauncher"},
+    /**
+     * Names that show up in the folders of the launchers (phone and computer). The most specific names come first;
+     * the generic one of the official launcher is the last.
+     */
+    private static final String[][] FOLDER_WORDS = {
+            {"cryogenic", "cryogenic"},
+            {"cubiclauncher", "cubic"}, {"cubic launcher", "cubic"}, {"cubic-launcher", "cubic"},
+            {"amberlauncher", "amber"}, {"amber launcher", "amber"}, {"amber-launcher", "amber"},
+            {"thorium", "thorium"},
             {"curseforge", "curseforge"},
             {"modrinthapp", "modrinth"}, {"modrinth app", "modrinth"}, {"com.modrinth", "modrinth"},
-            {"tlauncher", "tlauncher"}, {"sklauncher", "sklauncher"},
-            {"hmcl", "hmcl"},
-            {"plain craft launcher", "pcl"}, {"pcl2", "pcl"}, {"\\pcl\\", "pcl"}, {"/pcl/", "pcl"},
-            {"lunarclient", "lunar"}, {"badlion", "badlion"}, {".feather", "feather"},
+            {"theseus", "modrinth"},
+            {"tlauncher", "tlauncher"}, {"sklauncher", "sklauncher"}, {"skmedix", "sklauncher"},
+            {"oneclient", "oneclient"}, {"polyfrost", "oneclient"},
+            {"flickclient", "flick"}, {"flick client", "flick"}, {"flick-client", "flick"},
+            {"dawnclient", "dawn"}, {"dawn client", "dawn"}, {"dawn-client", "dawn"},
+            {"cmclient", "cmclient"}, {"cm client", "cmclient"}, {"cm-client", "cmclient"},
+            {"horizonlauncher", "horizon"}, {"horizon launcher", "horizon"}, {"horizon-launcher", "horizon"},
+            {"lunarclient", "lunar"}, {"badlion", "badlion"},
             {"minecraft\\runtime", "vanilla"}, {"minecraft/runtime", "vanilla"}, {"minecraft launcher", "vanilla"}
     };
 
@@ -127,14 +135,18 @@ public final class NucleoDetect {
         String brand = lower(s.prop("minecraft.launcher.brand"));
         NucleoLauncher fromBrand = NucleoLauncher.byWords(brand);
         if (fromBrand != null) {
-            boolean generic = fromBrand == NucleoLauncher.VANILLA || fromBrand == NucleoLauncher.MULTIMC;
+            boolean generic = fromBrand == NucleoLauncher.VANILLA;
             if (generic) {
-                // Many launchers copy these two names, so the folders may say more.
-                NucleoLauncher better = fromPc(pcText);
+                // Many launchers copy the name of the official launcher, so the folders may say more.
+                NucleoLauncher better = fromFolder(pcText);
                 if (better != null && better != fromBrand) {
-                    return new NucleoResult(better, NucleoResult.LIKELY, false, null,
+                    return new NucleoResult(better, NucleoResult.LIKELY, better.android, null,
                             "brand=" + brand + " + folder");
                 }
+            }
+            boolean zalith = fromBrand == NucleoLauncher.ZALITH1 || fromBrand == NucleoLauncher.ZALITH2;
+            if (zalith) {
+                return new NucleoResult(zalithVersion(s), NucleoResult.LIKELY, true, null, "brand=" + brand);
             }
             return new NucleoResult(fromBrand, generic ? NucleoResult.LIKELY : NucleoResult.SURE,
                     fromBrand.android || android, null, "brand=" + brand);
@@ -143,24 +155,19 @@ public final class NucleoDetect {
         // 3. Where the game lives: the launchers for phones keep it inside their own app folder.
         for (String[] pack : PACKAGES) {
             if (everything.contains(pack[0])) {
-                NucleoLauncher found = NucleoLauncher.byId(pack[1]);
+                NucleoLauncher found = "zalith".equals(pack[1]) ? zalithVersion(s) : NucleoLauncher.byId(pack[1]);
                 return new NucleoResult(found, NucleoResult.LIKELY, true, null, "folder " + pack[0]);
             }
         }
-        NucleoLauncher pc = fromPc(pcText);
+        NucleoLauncher pc = fromFolder(pcText);
         if (pc != null) {
-            return new NucleoResult(pc, NucleoResult.LIKELY, false, null, "folder of " + pc.id);
+            return new NucleoResult(pc, NucleoResult.LIKELY, pc.android, null, "folder of " + pc.id);
         }
 
         // 4. Variables that a family of launchers leaves in the environment.
         Map<String, String> env = s.env();
         if (hasPrefix(env, "FCL_")) {
             return new NucleoResult(NucleoLauncher.FCL, NucleoResult.GUESS, true, null, "env FCL_*");
-        }
-        if (env.containsKey("INST_ID") || env.containsKey("INST_NAME") || env.containsKey("INST_DIR")) {
-            NucleoLauncher guess = pcText.contains("polymc") ? NucleoLauncher.POLYMC
-                    : pcText.contains("multimc") ? NucleoLauncher.MULTIMC : NucleoLauncher.PRISM;
-            return new NucleoResult(guess, NucleoResult.GUESS, false, null, "env INST_*");
         }
         if (hasPrefix(env, "POJAV_") || env.containsKey("LIBGL_ES")) {
             return new NucleoResult(null, NucleoResult.GUESS, true, "pojav", "env POJAV_*");
@@ -171,14 +178,26 @@ public final class NucleoDetect {
                 android ? "looks like a phone" : "nothing found");
     }
 
-    /** Finds a launcher for computers by the words in its folders. */
-    private static NucleoLauncher fromPc(String text) {
-        for (String[] word : PC_WORDS) {
+    /** Finds a launcher by the words in its folders. */
+    private static NucleoLauncher fromFolder(String text) {
+        for (String[] word : FOLDER_WORDS) {
             if (text.contains(word[0])) {
                 return NucleoLauncher.byId(word[1]);
             }
         }
         return null;
+    }
+
+    /**
+     * Zalith 1 and Zalith 2 share the same app folder and the same brand. The launcher version tells them apart
+     * (1.x is the first one); without a version the second one is the guess, because it is the one that is updated.
+     */
+    private static NucleoLauncher zalithVersion(Source s) {
+        String version = lower(s.prop("minecraft.launcher.version"));
+        if (version != null && version.startsWith("1.")) {
+            return NucleoLauncher.ZALITH1;
+        }
+        return NucleoLauncher.ZALITH2;
     }
 
     private static boolean looksAndroid(Source s, String everything) {

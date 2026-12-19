@@ -10,14 +10,14 @@ final class NucleoFont {
     }
 
     /**
-     * Five rows per glyph, one octal digit per row (bit 2 = left column). First A to Z, then 0 to 9.
+     * Five rows per glyph, one octal digit per row (bit 2 = left column). First A to Z, then 0 to 9, then "." and "-".
      */
     private static final String GLYPHS =
             "25755" + "65656" + "34443" + "65556" + "74647" + "74644" + "34553" + "55755" + "72227" + "11152"
                     + "55655" + "44447" + "57755" + "65555" + "25552" + "65644" + "25573" + "65655" + "34216"
                     + "72222" + "55557" + "55552" + "55775" + "55255" + "55222" + "71247"
                     + "75557" + "26227" + "61247" + "61216" + "55711" + "74616" + "34757" + "71222" + "75757"
-                    + "75716";
+                    + "75716" + "00002" + "00700";
 
     /** Width in pixels of the text (one pixel between letters). */
     static int width(String text) {
@@ -38,6 +38,10 @@ final class NucleoFont {
             index = c - 'A';
         } else if (c >= '0' && c <= '9') {
             index = 26 + (c - '0');
+        } else if (c == '.') {
+            index = 36;
+        } else if (c == '-') {
+            index = 37;
         } else {
             return;
         }
