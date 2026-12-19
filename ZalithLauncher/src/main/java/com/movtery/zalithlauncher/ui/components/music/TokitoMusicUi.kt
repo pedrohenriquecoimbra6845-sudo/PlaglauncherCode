@@ -404,6 +404,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
         val needle = query.trim().lowercase()
         val source = if (showPlaylist) TokitoMusic.playlistTracks() else onDevice
         source.filter { track ->
+            track.category == MusicCategory.DEVICE &&
             needle.isEmpty() ||
                 (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
                 track.artist.lowercase().contains(needle)
@@ -425,16 +426,6 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) scan() else note = context.getString(R.string.music_permission_denied)
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
-        if (uris.isNotEmpty()) {
-            scope.launch {
-                val added = TokitoMusic.importSongs(context, uris)
-                category = MusicCategory.IMPORTED
-                note = context.getString(R.string.music_imported_label) + ": " + added
-            }
-        }
-    }
-
     LaunchedEffect(Unit) {
         TokitoMusic.loadPlaylist()
         //when the phone already allowed it, the songs are found without asking again
