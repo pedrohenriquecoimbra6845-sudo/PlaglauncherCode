@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.tokito.music
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
@@ -31,6 +33,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.os.HandlerThread
 import android.os.Process
+import android.util.LruCache
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.annotation.RawRes
@@ -47,6 +50,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val TAG = "TokitoMusic"
+
+// Album art is decoded off the UI/game thread and kept in a bounded cache.
+private val musicCoverCache = object : LruCache<String, Bitmap>(12 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+}
 
 /** The shelves of the music tab */
 enum class MusicCategory(@StringRes val nameRes: Int, @StringRes val descRes: Int) {
@@ -122,6 +130,66 @@ object TokitoMusic {
 
     /** The original songs, the imported ones and the ones of the phone */
     fun allTracks(): List<MusicTrack> = tracks + importedTracks + deviceTracks
+
+    /**
+     * Loads album art on Dispatchers.IO, downsizes it before caching, and shares the result
+     * between every cover instance. Metadata extraction and bitmap decoding never run on
+     * the Compose, audio, or Minecraft render thread.
+     */
+    suspend fun coverBitmap(context: Context, track: MusicTrack): Bitmap? {
+        val address = track.uri?.takeIf { it.isNotBlank() } ?: return null
+        musicCoverCache.get(address)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            musicCoverCache.get(address) ?: runCatching {
+                MediaMetadataRetriever().use { retriever ->
+                    retriever.setDataSource(context.applicationContext, Uri.parse(address))
+                    val bytes = retriever.embeddedPicture ?: return@use null
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
+                    BitmapFactory.decodeByteArray(
+                        bytes, 0, bytes.size,
+                        BitmapFactory.Options().apply {
+                            inSampleSize = sample
+                            inPreferredConfig = Bitmap.Config.RGB_565
+                        }
+                    )
+                }
+            }.getOrNull()?.also { musicCoverCache.put(address, it) }
+        }
+    }
+
+    /** Preload a bounded batch of covers even when their rows are not currently visible. */
+    suspend fun preloadCovers(context: Context, limit: Int = 64) {
+        val snapshot = allTracks().asSequence()
+            .filter { !it.uri.isNullOrBlank() }
+            .take(limit.coerceIn(1, 128))
+            .toList()
+        withContext(Dispatchers.IO) {
+            snapshot.forEach { track ->
+                val address = track.uri ?: return@forEach
+                if (musicCoverCache.get(address) != null) return@forEach
+                runCatching {
+                    MediaMetadataRetriever().use { retriever ->
+                        retriever.setDataSource(context.applicationContext, Uri.parse(address))
+                        val bytes = retriever.embeddedPicture ?: return@use null
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                        var sample = 1
+                        while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
+                        BitmapFactory.decodeByteArray(
+                            bytes, 0, bytes.size,
+                            BitmapFactory.Options().apply {
+                                inSampleSize = sample
+                                inPreferredConfig = Bitmap.Config.RGB_565
+                            }
+                        )
+                    }
+                }.getOrNull()?.let { musicCoverCache.put(address, it) }
+            }
+        }
+    }
 
     /** Plag Launcher r0.1.8: "My Music": what the player has (imported and found on the phone) first, the original songs last */
     fun myTracks(): List<MusicTrack> = importedTracks + deviceTracks + tracks
