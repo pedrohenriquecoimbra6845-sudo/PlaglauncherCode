@@ -22,18 +22,16 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
-import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-
-private const val TAG = "PlagBooster"
 
 /**
  * Plag Launcher: the Plag Booster.
@@ -45,19 +43,17 @@ private const val TAG = "PlagBooster"
 object PlagBooster {
     enum class Focus { PERFORMANCE, COOLING }
 
-    /** How the phone is at one moment */
+    /** A point-in-time view of system memory, battery and thermal telemetry. */
     data class Snapshot(
         val availMb: Int,
         val totalMb: Int,
-        /** `PowerManager.THERMAL_STATUS_*` (0 = none ... 6 = shutdown), -1 when the phone does not say (Android 9 or older) */
         val thermalStatus: Int,
-        /** battery temperature in degrees, null when unknown */
         val batteryTempC: Float?,
         val batteryPercent: Int,
         val charging: Boolean
     ) {
-        val usedPercent: Int get() = if (totalMb <= 0) 0 else (100 - availMb * 100 / totalMb).coerceIn(0, 100)
-
+        val usedPercent: Int
+            get() = if (totalMb <= 0) 0 else (100 - availMb * 100 / totalMb).coerceIn(0, 100)
     }
 
     /** What a run did. [applied] and [notes] are string resources. */
@@ -108,11 +104,10 @@ object PlagBooster {
         val notes = mutableListOf<Int>()
         val undo = linkedMapOf<String, String>()
 
-        // ---- 1. memory
-        val trimmed = trimLauncher(app)
-        if (trimmed) applied.add(R.string.plag_booster_did_cache)
+        // Release launcher-owned caches through Android's normal trim callback.
+        if (trimLauncher(app)) applied.add(R.string.plag_booster_did_cache)
 
-        // ---- 2. CPU / GPU asks
+        // Request only supported, app-scoped performance features.
         val power = app.getSystemService(PowerManager::class.java)
         val sustainedOk = runCatching { power?.isSustainedPerformanceModeSupported == true }.getOrDefault(false)
         if (sustainedOk) {
@@ -128,7 +123,9 @@ object PlagBooster {
         }
         applied.add(R.string.plag_booster_did_touch)
         if (TokitoAdpf.supported()) {
-            changeBool(undo, "perfAdpf", AllSettings.perfAdpf.getValue(), true) { AllSettings.perfAdpf.save(it) }
+            changeBool(undo, "perfAdpf", AllSettings.perfAdpf.getValue(), true) {
+                AllSettings.perfAdpf.save(it)
+            }
             applied.add(R.string.plag_booster_did_adpf)
         } else {
             notes.add(R.string.plag_booster_note_no_adpf)
@@ -136,17 +133,15 @@ object PlagBooster {
 
         AllSettings.plagBoosterUndo.save(undo.entries.joinToString("\n") { (key, value) -> "$key=$value" })
 
-        // Android needs a moment to count the memory that was given back
         delay(900)
         val after = snapshot(app)
-
         val report = Report(focus, before, after, 0, applied, notes)
         AllSettings.plagBoosterLast.save(System.currentTimeMillis())
         AllSettings.plagBoosterFreedMb.save(report.freedMb.coerceAtMost(100000))
         report
     }
 
-    /** Puts back the settings that the last run changed */
+    /** Restores settings changed by the last Booster run. */
     fun undo() {
         val lines = AllSettings.plagBoosterUndo.getValue().lines().filter { it.contains('=') }
         lines.forEach { line ->
@@ -161,7 +156,6 @@ object PlagBooster {
         AllSettings.plagBoosterUndo.save("")
     }
 
-    /** true when the last run changed something that [undo] can put back */
     fun canUndo(): Boolean = AllSettings.plagBoosterUndo.getValue().isNotBlank()
 
     private inline fun changeBool(
@@ -177,12 +171,9 @@ object PlagBooster {
         }
     }
 
-    /** The launcher gives back what it keeps for speed (picture caches) */
-    private fun trimLauncher(app: Context): Boolean {
-        return runCatching {
-            (app as? Application)?.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
-            true
-        }.getOrDefault(false)
-    }
-
+    /** Requests release of memory caches owned by this launcher process. */
+    private fun trimLauncher(app: Context): Boolean = runCatching {
+        (app as? Application)?.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+        true
+    }.getOrDefault(false)
 }

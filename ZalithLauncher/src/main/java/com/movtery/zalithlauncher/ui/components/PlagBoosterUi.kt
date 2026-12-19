@@ -255,7 +255,7 @@ private fun SnapshotRows(snapshot: PlagBooster.Snapshot) {
     InfoRow(
         label = stringResource(R.string.plag_booster_focus),
         value = stringResource(
-            if (snapshot.hot) R.string.plag_booster_focus_cool else R.string.plag_booster_focus_perf
+            R.string.plag_booster_focus_perf
         )
     )
 }
