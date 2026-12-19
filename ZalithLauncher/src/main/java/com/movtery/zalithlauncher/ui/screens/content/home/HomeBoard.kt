@@ -19,7 +19,6 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
-import android.os.Build
 import android.app.ActivityManager
 import android.content.Intent
 import android.content.IntentFilter
@@ -27,20 +26,8 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import com.movtery.zalithlauncher.tokito.music.TokitoMusic
-import com.movtery.zalithlauncher.ui.components.music.TrackCover
-import com.movtery.zalithlauncher.ui.components.music.trackTitleText
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,15 +50,21 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,10 +76,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoNotices
-import com.movtery.zalithlauncher.tokito.TokitoPackInfo
 import com.movtery.zalithlauncher.tokito.TokitoUpdates
+import com.movtery.zalithlauncher.tokito.music.TokitoMusic
+import com.movtery.zalithlauncher.ui.components.music.TrackCover
+import com.movtery.zalithlauncher.ui.components.music.trackTitleText
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import com.movtery.zalithlauncher.ui.theme.tokitoPanel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /** The space between the pieces of the board */
 private val BoardGap = 10.dp
@@ -494,7 +491,7 @@ private fun DeviceSpecsTileContent(phoneName: String) {
     }
     val storageText = storage?.let { "${(it.first - it.second) / 1_073_741_824L} / ${it.first / 1_073_741_824L} GB" } ?: "—"
     val cpu = Build.SUPPORTED_ABIS.firstOrNull() ?: Build.HARDWARE
-    val gpu = Build.HARDWARE.ifBlank { "Não identificado" }
+    val gpu = "Informação não disponibilizada pelo Android"
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("Tela: ${hz} Hz  •  Bateria: ${if (battery >= 0) "$battery%" else "—"}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text("RAM: %.1f GB  •  Memória: %s".format(totalRamGb, storageText), style = MaterialTheme.typography.labelSmall, maxLines = 1)
