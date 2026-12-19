@@ -29,6 +29,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.HandlerThread
+import android.os.Process
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.annotation.RawRes
@@ -192,7 +194,11 @@ object TokitoMusic {
         private set
 
     private var settingsRead = false
-    private var player: MediaPlayer? = null
+    @Volatile private var player: MediaPlayer? = null
+    @Volatile private var trackRequest = 0L
+    private val audioThread = HandlerThread("PlagMusicAudio", Process.THREAD_PRIORITY_AUDIO).apply { start() }
+    private val audioHandler = Handler(audioThread.looper)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var appContext: Context? = null
     private var queue: List<MusicTrack> = tracks
 
@@ -293,7 +299,8 @@ object TokitoMusic {
     fun seekTo(fraction: Float) {
         val duration = durationMs
         if (duration <= 0L) return
-        runCatching { player?.seekTo((duration * fraction.coerceIn(0f, 1f)).toInt()) }
+        val position = (duration * fraction.coerceIn(0f, 1f)).toInt()
+        audioHandler.post { runCatching { player?.seekTo(position) } }
     }
 
     fun positionMs(): Long = runCatching { player?.currentPosition?.toLong() }.getOrNull() ?: 0L
@@ -310,14 +317,15 @@ object TokitoMusic {
             MusicRepeat.ONE -> MusicRepeat.OFF
         }
         AllSettings.menuMusicRepeat.save(repeat.ordinal)
-        runCatching { player?.isLooping = repeat == MusicRepeat.ONE }
+        val looping = repeat == MusicRepeat.ONE
+        audioHandler.post { runCatching { player?.isLooping = looping } }
     }
 
     /** The volume of the settings (or the value of the slider that is being moved) */
     fun applyVolume(percent: Int? = null) {
         val level = (percent ?: AllSettings.menuMusicVolume.getValue()).coerceIn(0, 100) / 100f
         val v = fade * level * level
-        runCatching { player?.setVolume(v, v) }
+        audioHandler.post { runCatching { player?.setVolume(v, v) } }
     }
 
     /** Everything stops and the memory of the player is released */
@@ -578,64 +586,102 @@ object TokitoMusic {
 
     private fun startTrack(track: MusicTrack) {
         val ctx = appContext ?: return
-        release()
+        val request = ++trackRequest
+        cancelFade()
         current = track
         durationMs = 0L
         wantPlaying = true
         preparing = true
         playing = false
-        val mp = MediaPlayer()
-        try {
-            val custom = track.uri
-            if (custom != null) {
-                //a song of the phone or imported by the player
-                mp.setDataSource(ctx, Uri.parse(custom))
-            } else {
-                ctx.resources.openRawResourceFd(track.raw).use { afd ->
-                    mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                }
-            }
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            mp.isLooping = repeat == MusicRepeat.ONE
-            mp.setOnPreparedListener { p ->
-                if (player !== p) return@setOnPreparedListener
-                preparing = false
-                durationMs = p.duration.toLong()
-                //Plag Launcher: the equalizer and the rhythm animation work on the audio session of this song
-                runCatching { TokitoMusicFx.attach(ctx, p.audioSessionId) }
-                if (wantPlaying) {
-                    fade = 0f
-                    applyVolume()
-                    p.start()
-                    playing = true
-                    fadeTo(1f, 600L)
-                }
-            }
-            mp.setOnCompletionListener { p ->
-                if (player === p) onCompleted()
-            }
-            mp.setOnErrorListener { p, what, extra ->
-                Logger.warning(TAG, "Player error $what/$extra")
-                if (player === p) {
-                    playing = false
-                    preparing = false
-                }
-                true
-            }
-            player = mp
-            mp.prepareAsync()
-        } catch (t: Throwable) {
-            Logger.warning(TAG, "Could not open the song ${track.id}", t)
-            runCatching { mp.release() }
+        fade = 0f
+        TokitoMusicFx.detach()
+
+        // File/content-provider access and MediaPlayer setup must not block the game/UI thread.
+        audioHandler.post {
+            val old = player
             player = null
-            preparing = false
-            playing = false
+            old?.let { releasePlayer(it) }
+            if (request != trackRequest) return@post
+
+            val mp = MediaPlayer()
+            player = mp
+            try {
+                val custom = track.uri
+                if (custom != null) {
+                    mp.setDataSource(ctx, Uri.parse(custom))
+                } else {
+                    ctx.resources.openRawResourceFd(track.raw).use { afd ->
+                        mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    }
+                }
+                mp.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                mp.isLooping = repeat == MusicRepeat.ONE
+                mp.setOnPreparedListener { p ->
+                    if (player !== p || request != trackRequest) return@setOnPreparedListener
+                    mainHandler.post {
+                        if (player !== p || request != trackRequest) return@post
+                        preparing = false
+                        durationMs = p.duration.toLong()
+                        runCatching { TokitoMusicFx.attach(ctx, p.audioSessionId) }
+                        if (wantPlaying) {
+                            fade = 0f
+                            applyVolume()
+                            audioHandler.post {
+                                if (player === p && request == trackRequest && wantPlaying) {
+                                    runCatching { p.start() }
+                                    mainHandler.post {
+                                        if (player === p && request == trackRequest) {
+                                            playing = true
+                                            fadeTo(1f, 600L)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                mp.setOnCompletionListener { p ->
+                    if (player === p && request == trackRequest) {
+                        mainHandler.post {
+                            if (player === p && request == trackRequest) onCompleted()
+                        }
+                    }
+                }
+                mp.setOnErrorListener { p, what, extra ->
+                    Logger.warning(TAG, "Player error $what/$extra")
+                    mainHandler.post {
+                        if (player === p && request == trackRequest) {
+                            playing = false
+                            preparing = false
+                        }
+                    }
+                    true
+                }
+                mp.prepareAsync()
+            } catch (t: Throwable) {
+                Logger.warning(TAG, "Could not open the song ${track.id}", t)
+                if (player === mp) player = null
+                releasePlayer(mp)
+                mainHandler.post {
+                    if (request == trackRequest) {
+                        preparing = false
+                        playing = false
+                    }
+                }
+            }
         }
+    }
+
+    private fun releasePlayer(p: MediaPlayer) {
+        runCatching { p.setOnCompletionListener(null) }
+        runCatching { p.setOnPreparedListener(null) }
+        runCatching { p.setOnErrorListener(null) }
+        runCatching { p.release() }
     }
 
     private fun onCompleted() {
@@ -653,7 +699,8 @@ object TokitoMusic {
     private fun pauseSoft(ms: Long = 350L) {
         wantPlaying = false
         fadeTo(0f, ms) {
-            runCatching { player?.pause() }
+            val p = player
+            audioHandler.post { if (player === p) runCatching { p?.pause() } }
             playing = false
         }
     }
@@ -661,16 +708,16 @@ object TokitoMusic {
     private fun resumeSoft() {
         val p = player ?: return
         wantPlaying = true
-        if (p.isPlaying && playing) {
-            fadeTo(1f, 350L)
-            return
+        audioHandler.post {
+            if (player !== p) return@post
+            val alreadyPlaying = runCatching { p.isPlaying }.getOrDefault(false)
+            if (!alreadyPlaying) runCatching { p.start() }
+            mainHandler.post {
+                if (player !== p || !wantPlaying) return@post
+                playing = true
+                fadeTo(1f, if (alreadyPlaying) 350L else 450L)
+            }
         }
-        runCatching {
-            applyVolume()
-            p.start()
-            playing = true
-        }
-        fadeTo(1f, 450L)
     }
 
     private fun fadeTo(target: Float, ms: Long, onEnd: () -> Unit = {}) {
@@ -707,13 +754,10 @@ object TokitoMusic {
 
     private fun release() {
         cancelFade()
+        trackRequest += 1
         val p = player
         player = null
         TokitoMusicFx.detach()
-        if (p != null) {
-            runCatching { p.setOnCompletionListener(null) }
-            runCatching { p.setOnPreparedListener(null) }
-            runCatching { p.release() }
-        }
+        if (p != null) audioHandler.post { releasePlayer(p) }
     }
 }
