@@ -191,12 +191,11 @@ private fun IslandBody(
     val mode = AllSettings.musicIslandMode.state.coerceIn(0, 2)
     val sizePercent = AllSettings.musicIslandSize.state.coerceIn(70, 150)
     val sizeScale = sizePercent / 100f
-    val shapeMode = AllSettings.musicIslandShape.state.coerceIn(0, 3)
+    val shapeMode = AllSettings.musicIslandShape.state.coerceIn(0, 2)
     val islandShape = when (shapeMode) {
         0 -> RoundedCornerShape(22.dp)
         1 -> CircleShape
-        2 -> CutCornerShape(topStart = 18.dp, topEnd = 5.dp, bottomEnd = 18.dp, bottomStart = 5.dp)
-        else -> CutCornerShape(topStart = 24.dp, topEnd = 4.dp, bottomEnd = 24.dp, bottomStart = 4.dp)
+        else -> CutCornerShape(topStart = 18.dp, topEnd = 5.dp, bottomEnd = 18.dp, bottomStart = 5.dp)
     }
     val pillWidth = when (mode) {
         MODE_RHYTHM -> 176.dp
@@ -796,7 +795,6 @@ private fun IslandSettingsTab(track: MusicTrack, inGame: Boolean) {
             ChoiceButton("Ilha", AllSettings.musicIslandShape.state == 0) { AllSettings.musicIslandShape.save(0) }
             ChoiceButton("Círculo", AllSettings.musicIslandShape.state == 1) { AllSettings.musicIslandShape.save(1) }
             ChoiceButton("Geométrica", AllSettings.musicIslandShape.state == 2) { AllSettings.musicIslandShape.save(2) }
-            ChoiceButton("Diagonal", AllSettings.musicIslandShape.state == 3) { AllSettings.musicIslandShape.save(3) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             NeonText(modifier = Modifier.weight(1f), text = "Barra de progresso na Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
