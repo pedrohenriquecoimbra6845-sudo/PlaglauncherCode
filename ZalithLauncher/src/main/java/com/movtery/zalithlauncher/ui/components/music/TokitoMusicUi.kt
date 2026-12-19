@@ -618,9 +618,11 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 SongsPane(Modifier.weight(1.25f).fillMaxHeight())
-                androidx.compose.foundation.layout.VerticalDivider(
-                    modifier = Modifier.fillMaxHeight(),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(1.dp)
+                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                 )
                 PlaylistsPane(Modifier.weight(0.9f).fillMaxHeight())
             }
