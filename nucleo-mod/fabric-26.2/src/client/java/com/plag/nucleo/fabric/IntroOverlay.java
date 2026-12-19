@@ -70,7 +70,9 @@ final class IntroOverlay extends Overlay {
 
         long elapsed = now - start;
         float alpha = 1f;
-        if (innerDone && elapsed >= NucleoIntro.DURATION_MS) {
+        // The client-started callback means the title screen is ready. Never let a
+        // stale vanilla loading overlay keep the player away from the game menu.
+        if (elapsed >= NucleoIntro.DURATION_MS) {
             if (fadeStart < 0L) {
                 fadeStart = now;
             }
@@ -90,7 +92,9 @@ final class IntroOverlay extends Overlay {
     }
 
     private void finish() {
-        if (client.gui.overlay() == this) {
+        // This wrapper owns the active loading overlay; clear it so Minecraft can
+        // reveal the already-created TitleScreen even if vanilla failed to finish.
+        if (client.gui.overlay() == this || client.gui.overlay() == inner) {
             client.gui.setOverlay(null);
         }
         if (!released) {
