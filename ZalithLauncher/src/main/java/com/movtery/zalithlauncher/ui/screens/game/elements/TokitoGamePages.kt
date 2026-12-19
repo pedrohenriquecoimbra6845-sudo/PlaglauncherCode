@@ -260,40 +260,19 @@ internal fun TokitoGamePage(
                 )
                 ActionTile(R.drawable.ic_tk_power, stringResource(R.string.game_button_force_close), danger = true, onClick = onForceClose)
             }
-            SectionTitle(stringResource(R.string.game_section_ball))
-            //开启菜单悬浮窗
+            SectionTitle(stringResource(R.string.plag_keyboard_shortcuts))
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.game_menu_option_show_menu),
-                switch = AllSettings.showMenuBall.state,
-                onSwitch = { value ->
-                    AllSettings.showMenuBall.save(value)
-                    if (!value) {
-                        onShowToast(
-                            androidText(R.string.game_menu_option_show_menu_hided),
-                            Toast.LENGTH_LONG
-                        )
-                    }
-                },
+                text = stringResource(R.string.plag_keyboard_shortcuts_enabled),
+                switch = AllSettings.gameMenuKeyboardShortcuts.state,
+                onSwitch = { AllSettings.gameMenuKeyboardShortcuts.save(it) },
                 color = color,
-                contentColor = contentColor,
+                contentColor = contentColor
             )
-            //菜单悬浮窗不透明度
-            MenuSliderLayout(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(R.string.game_menu_option_menu_ball_opacity),
-                value = AllSettings.menuBallOpacity.state,
-                valueRange = AllSettings.menuBallOpacity.floatRange,
-                onValueChange = { value ->
-                    AllSettings.menuBallOpacity.updateState(value)
-                },
-                onValueChangeFinished = { value ->
-                    AllSettings.menuBallOpacity.save(value)
-                },
-                suffix = "%",
-                color = color,
-                contentColor = contentColor,
-                enabled = AllSettings.showMenuBall.state
+            Text(
+                text = stringResource(R.string.plag_keyboard_shortcuts_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = contentColor.copy(alpha = 0.7f)
             )
             //Plag Launcher: how much of the screen the menu takes (smaller shows more of the game around it)
             MenuSliderLayout(

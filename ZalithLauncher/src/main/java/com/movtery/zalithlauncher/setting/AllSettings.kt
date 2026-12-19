@@ -885,7 +885,8 @@ object AllSettings : SettingsRegistry() {
     /**
      * 在游戏画面上展示菜单悬浮窗
      */
-    val showMenuBall = boolSetting("showMenuBall", true)
+    val showMenuBall = boolSetting("showMenuBall", false)
+    val gameMenuKeyboardShortcuts = boolSetting("gameMenuKeyboardShortcuts", true)
 
     /**
      * 游戏菜单悬浮窗位置

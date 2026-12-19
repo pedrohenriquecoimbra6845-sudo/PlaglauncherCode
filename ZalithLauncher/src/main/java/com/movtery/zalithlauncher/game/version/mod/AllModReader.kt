@@ -36,7 +36,8 @@ import java.util.Locale
 
 private const val TAG = "AllModReader"
 
-const val READER_PARALLELISM = 8
+// Bound concurrent archive parsing to reduce transient heap usage on mobile devices.
+const val READER_PARALLELISM = 4
 
 class AllModReader(val modsDir: File) {
     val resultsMutex = Mutex()
@@ -78,7 +79,7 @@ class AllModReader(val modsDir: File) {
         val tasks = scanFiles(pack)
 
         buildList {
-            val taskChannel = Channel<ReadTask<T>>(Channel.UNLIMITED)
+            val taskChannel = Channel<ReadTask<T>>(READER_PARALLELISM)
 
             val workers = List(READER_PARALLELISM) {
                 launch(Dispatchers.IO) {

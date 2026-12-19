@@ -1,5 +1,9 @@
 name: Build CI
 
+concurrency:
+  group: plaglauncher-android-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches:

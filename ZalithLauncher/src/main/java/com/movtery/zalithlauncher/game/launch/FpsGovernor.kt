@@ -93,162 +93,28 @@ object FpsGovernorState {
  * @param currentDisplayHz reads the refresh rate that the screen has now
  */
 class FpsGovernor(
-    private val context: Context,
-    private val scope: CoroutineScope,
+    private val context: android.content.Context,
+    private val scope: kotlinx.coroutines.CoroutineScope,
     private val currentDisplayHz: () -> Int,
     private val applyRefresh: (fps: Int) -> Unit,
     private val onDanger: () -> Unit = {}
 ) {
-    private var job: Job? = null
-    private var mode = OptimizationMode.OFF
-
-    /** Mode-level cap only; the removed manual FPS setting never contributes (0 = no cap). */
-    private var ceiling = 0
-
-    /** The limit that is in the native limiter now (0 = none) */
-    private var limit = 0
-    private var braking = false
-    private var lastDangerWarning = 0L
-
-    @Volatile
-    private var inBackground = false
-
+    // FPS and thermal policy belong to Minecraft, Android and device firmware.
+    // This compatibility wrapper never applies foreground/background FPS caps.
     fun start() {
-        if (job?.isActive == true) return
-        mode = OptimizationProfile.currentMode()
-        ceiling = computeCeiling()
-        braking = false
-        if (!mode.limitsFps) {
-            //the strong optimization is off: only what the player chose in the Performance category
-            ZLBridge.setFpsLimit(ceiling)
-            FpsGovernorState.reset()
-            return
-        }
-        apply(ceiling)
-        Logger.info(TAG, "Strong optimization started, no FPS lock (ceiling=${if (ceiling > 0) ceiling else "none"})")
-
-        job = scope.launch {
-            while (isActive) {
-                delay(1000L)
-                runCatching { tick() }.onFailure { Logger.warning(TAG, "Governor tick failed", it) }
-            }
-        }
+        ZLBridge.setFpsLimit(0)
+        FpsGovernorState.reset()
+        FpsGovernorState.displayHz = runCatching { currentDisplayHz() }.getOrDefault(0)
     }
 
-    /** The optimization or an option of the Performance category was changed while the game runs: start again */
-    fun restart() {
-        stop()
-        start()
-    }
+    fun restart() = start()
 
     fun stop() {
-        job?.cancel()
-        job = null
         ZLBridge.setFpsLimit(0)
         FpsGovernorState.reset()
     }
 
-    /** The game went to the background (true) or came back (false) */
     fun setBackground(background: Boolean) {
-        if (job?.isActive != true) return
-        inBackground = background
-        if (!mode.quietBackground) return
-        if (background) {
-            ZLBridge.setFpsLimit(BACKGROUND_FPS)
-            FpsGovernorState.targetFps = BACKGROUND_FPS
-        } else {
-            apply(limit)
-        }
-    }
-
-    /** Manual FPS cap is disabled; only legacy Battery/Survival/Live profile behavior can contribute. */
-    private fun computeCeiling(): Int {
-        val manual = TokitoPerf.effectiveCeiling()
-        val byMode = mode.fpsCeilingCap
-        return when {
-            byMode == Int.MAX_VALUE -> manual
-            manual > 0 -> minOf(manual, byMode)
-            else -> byMode
-        }
-    }
-
-    /** The limit of the safety brake: 60 FPS, or the ceiling of the player when it is lower */
-    private fun brakeLimit(): Int = if (ceiling in 1 until BRAKE_FPS) ceiling else BRAKE_FPS
-
-    /** An old phone that is very hot: warn the player (at most once in a while) */
-    private fun updateDanger(heat: Int, now: Long) {
-        val danger = DeviceProfile.isOldPhone && heat >= 3
-        if (danger != FpsGovernorState.danger) FpsGovernorState.danger = danger
-        if (danger && now - lastDangerWarning > DANGER_WARNING_GAP_MS) {
-            lastDangerWarning = now
-            onDanger()
-        }
-    }
-
-    private fun tick() {
-        val now = SystemClock.elapsedRealtime()
-        val heat = readHeat()
-        FpsGovernorState.heat = heat
-        FpsGovernorState.currentFps = CallbackBridge.getCurrentFps()
-        FpsGovernorState.displayHz = currentDisplayHz()
-        updateDanger(heat, now)
-        if (inBackground) return
-
-        //the safety brake is the only thing that moves the limit
-        if (!braking && heat >= BRAKE_HEAT) {
-            braking = true
-            apply(brakeLimit())
-            Logger.warning(TAG, "Critical heat: the limit is $limit FPS until the phone cools down")
-        } else if (braking && heat <= RELEASE_HEAT) {
-            braking = false
-            apply(ceiling)
-            Logger.info(TAG, "The phone cooled down: the limit is back to " + if (ceiling > 0) "$ceiling FPS" else "none")
-        }
-    }
-
-    private fun apply(fps: Int) {
-        limit = fps
-        if (inBackground && mode.quietBackground) return
-        ZLBridge.setFpsLimit(fps)
-        FpsGovernorState.targetFps = fps
-        applyRefresh(fps)
-    }
-
-    /**
-     * Heat of the phone from 0 (cool) to 4 (critical): the thermal state that Android reports (Android 10+) or
-     * the temperature of the battery, whichever is higher.
-     */
-    private fun readHeat(): Int {
-        var heat = 0
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val status = context.getSystemService(PowerManager::class.java)?.currentThermalStatus ?: 0
-            heat = when {
-                status <= PowerManager.THERMAL_STATUS_NONE -> 0
-                status == PowerManager.THERMAL_STATUS_LIGHT -> 1
-                status == PowerManager.THERMAL_STATUS_MODERATE -> 2
-                status == PowerManager.THERMAL_STATUS_SEVERE -> 3
-                else -> 4
-            }
-        }
-        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val tenths = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
-        val byBattery = when {
-            tenths >= 500 -> 4
-            tenths >= 470 -> 3
-            tenths >= 440 -> 2
-            tenths >= 410 -> 1
-            else -> 0
-        }
-        return maxOf(heat, byBattery)
-    }
-
-    companion object {
-        private const val BACKGROUND_FPS = 10
-
-        /** The safety brake: 60 FPS while the heat is [BRAKE_HEAT] or more, until it falls to [RELEASE_HEAT] */
-        private const val BRAKE_FPS = 60
-        private const val BRAKE_HEAT = 4
-        private const val RELEASE_HEAT = 2
-        private const val DANGER_WARNING_GAP_MS = 3 * 60_000L
+        // Intentionally no launcher-imposed background FPS cap.
     }
 }

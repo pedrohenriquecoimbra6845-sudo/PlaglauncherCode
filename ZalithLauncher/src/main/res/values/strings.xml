@@ -4136,4 +4136,21 @@
     <string name="perf_stall_title">Record freezes in the game log</string>
     <string name="perf_stall_summary">Writes in the game log every moment the game stayed 0.4 s or more without showing a frame, and every pause of the Java garbage collector, with the time of day. Open the log in the game menu (or share it) to see what caused a freeze. Applies at the next game start.</string>
     <!-- ==== Plag p3 end ==== -->
+
+    <string name="settings_tab_mobilador">Mobilador</string>
+    <string name="mobilador_group_input">Input and response</string>
+    <string name="mobilador_zero_latency_title">Fast controls (low touch latency)</string>
+    <string name="mobilador_zero_latency_summary">Send touch input to the game without waiting for the next screen frame. Helps reduce touch response delay.</string>
+    <string name="mobilador_adpf_title">Adaptive CPU scheduling</string>
+    <string name="mobilador_adpf_summary">Use Android’s performance scheduler while the game is rendering, when supported by the device.</string>
+    <string name="mobilador_hide_ball_title">Hide the floating game-menu button</string>
+    <string name="mobilador_hide_ball_summary">Turn off the on-screen menu bubble. You can enable it again in this section.</string>
+    <string name="mobilador_camera_smoothing_title">Smooth camera sensor input</string>
+    <string name="mobilador_camera_smoothing_summary">Apply the existing gyroscope smoothing filter to reduce abrupt camera movement when gyro control is enabled.</string>
+    <string name="mobilador_fps_title">High-refresh frame mode</string>
+    <string name="mobilador_fps_summary">Allow the game to use the display’s higher refresh rate without the launcher’s optional frame cap.</string>
+
+    <string name="plag_keyboard_shortcuts">Keyboard shortcuts</string>
+    <string name="plag_keyboard_shortcuts_enabled">Enable game menu keyboard shortcuts</string>
+    <string name="plag_keyboard_shortcuts_hint">F6 opens or closes the game menu. Ctrl+1 through Ctrl+0 opens the first ten tabs.</string>
 </resources>
