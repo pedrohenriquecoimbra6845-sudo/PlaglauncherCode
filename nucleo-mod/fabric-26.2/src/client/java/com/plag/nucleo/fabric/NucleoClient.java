@@ -3,7 +3,6 @@ package com.plag.nucleo.fabric;
 
 import com.plag.nucleo.NucleoPanel;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -15,7 +14,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class NucleoClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		ClientTickEvents.END_CLIENT_TICK.register(NucleoNames::tick);
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			if (screen instanceof TitleScreen) {
 				McIcons.reset();
