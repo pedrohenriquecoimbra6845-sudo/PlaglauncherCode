@@ -20,6 +20,26 @@
 package com.movtery.zalithlauncher.ui.screens.content.home
 
 import android.os.Build
+import android.app.ActivityManager
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.movtery.zalithlauncher.tokito.music.TokitoMusic
+import com.movtery.zalithlauncher.ui.components.music.TrackCover
+import com.movtery.zalithlauncher.ui.components.music.trackTitleText
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +132,8 @@ private class BigTile(
     val subtitle: String,
     val onClick: () -> Unit,
     val badge: Int = 0,
-    val dot: Boolean = false
+    val dot: Boolean = false,
+    val content: @Composable () -> Unit = {}
 )
 
 /**
@@ -191,7 +212,8 @@ private fun HomeBoardContent(
             iconRes = R.drawable.ic_tk_music_note,
             title = stringResource(R.string.home_board_music),
             subtitle = stringResource(R.string.home_board_music_sub),
-            onClick = { openDialog(StripDialog.MUSIC) }
+            onClick = { openDialog(StripDialog.MUSIC) },
+            content = { MusicTileContent() }
         ),
         BigTile(
             iconRes = R.drawable.ic_update,
@@ -202,20 +224,45 @@ private fun HomeBoardContent(
                 stringResource(R.string.home_board_updates_none)
             },
             onClick = { openDialog(StripDialog.UPDATES) },
-            badge = updates.updateCount
+            badge = updates.updateCount,
+            content = {
+                val visiblePacks = updates.mine.filter { it.hasUpdate }.take(2)
+                if (visiblePacks.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        visiblePacks.forEach { pack ->
+                            Text("• ${pack.installedName}", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                } else {
+                    updates.recent.take(2).forEach { pack ->
+                        Text("• ${pack.title}", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         ),
         BigTile(
             iconRes = R.drawable.ic_chat_info,
             title = stringResource(R.string.home_board_news),
             subtitle = stringResource(R.string.home_board_news_sub),
             onClick = { openDialog(StripDialog.NOTICES) },
-            dot = noticeIsNew
+            dot = noticeIsNew,
+            content = {
+                val message = latestNotice?.message ?: stringResource(R.string.home_board_news_sub)
+                Text(
+                    modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
+                    text = message.replace('\\n', ' '),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         ),
         BigTile(
             iconRes = R.drawable.ic_tk_speed,
             title = stringResource(R.string.home_board_phone),
             subtitle = phoneName,
-            onClick = { openDialog(StripDialog.NUCLEO) }
+            onClick = {},
+            content = { DeviceSpecsTileContent(phoneName) }
         )
     )
     val timeTile = BigTile(
@@ -364,6 +411,99 @@ private fun HomeBoardContent(
     }
 }
 
+@Composable
+private fun MusicTileContent() {
+    val context = LocalContext.current
+    val track = TokitoMusic.current
+    var position by remember(track?.id) { mutableLongStateOf(0L) }
+    LaunchedEffect(track?.id, TokitoMusic.playing) {
+        while (isActive) {
+            position = TokitoMusic.positionMs()
+            delay(350L)
+        }
+    }
+    val duration = TokitoMusic.durationMs
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (track != null) TrackCover(track, Modifier.size(34.dp), corner = 7.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = track?.let { trackTitleText(it) } ?: "Nenhuma música tocando",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = track?.artist?.ifBlank { "Músicas do dispositivo" } ?: "Escolha uma música",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        LinearProgressIndicator(
+            progress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { TokitoMusic.previous(context) }, modifier = Modifier.size(30.dp)) {
+                Icon(painterResource(R.drawable.ic_tk_skip_previous), contentDescription = "Anterior", modifier = Modifier.size(17.dp))
+            }
+            IconButton(onClick = { TokitoMusic.toggle(context) }, modifier = Modifier.size(30.dp)) {
+                Icon(painterResource(if (TokitoMusic.playing || TokitoMusic.preparing) R.drawable.ic_tk_pause else R.drawable.ic_tk_play), contentDescription = "Reproduzir ou pausar", modifier = Modifier.size(17.dp))
+            }
+            IconButton(onClick = { TokitoMusic.next(context) }, modifier = Modifier.size(30.dp)) {
+                Icon(painterResource(R.drawable.ic_tk_skip_next), contentDescription = "Próxima", modifier = Modifier.size(17.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceSpecsTileContent(phoneName: String) {
+    val context = LocalContext.current
+    val batteryIntent = remember { context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }
+    val battery = batteryIntent?.let {
+        val level = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+    } ?: -1
+    val memory = remember {
+        val manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as ActivityManager
+        ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+    }
+    val totalRamGb = (memory.totalMem / (1024.0 * 1024.0 * 1024.0))
+    val storage = remember {
+        runCatching {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            stat.totalBytes to stat.availableBytes
+        }.getOrNull()
+    }
+    val hz = remember {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 30) context.display?.refreshRate else @Suppress("DEPRECATION") (context.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.refreshRate
+        }.getOrNull()?.toInt() ?: 0
+    }
+    val shizuku = remember {
+        runCatching { Class.forName("rikka.shizuku.Shizuku").getMethod("pingBinder").invoke(null) as Boolean }.getOrDefault(false)
+    }
+    val storageText = storage?.let { "${(it.first - it.second) / 1_073_741_824L} / ${it.first / 1_073_741_824L} GB" } ?: "—"
+    val cpu = Build.SUPPORTED_ABIS.firstOrNull() ?: Build.HARDWARE
+    val gpu = Build.HARDWARE.ifBlank { "Não identificado" }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Tela: ${hz} Hz  •  Bateria: ${if (battery >= 0) "$battery%" else "—"}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text("RAM: %.1f GB  •  Memória: %s".format(totalRamGb, storageText), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text("CPU: $cpu", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("GPU: $gpu", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("Shizuku: ${if (shizuku) "Ligado" else "Desligado"}", style = MaterialTheme.typography.labelSmall, color = if (shizuku) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** Two big tiles side by side that share the width */
 @Composable
 private fun BigRow(
@@ -420,6 +560,7 @@ private fun BoardBigTile(tile: BigTile, shape: Shape, modifier: Modifier) {
                     overflow = TextOverflow.Ellipsis,
                     color = scheme.onSurfaceVariant
                 )
+                tile.content()
             }
         }
         BoardBadge(badge = tile.badge, dot = tile.dot, modifier = Modifier.align(Alignment.TopEnd))
