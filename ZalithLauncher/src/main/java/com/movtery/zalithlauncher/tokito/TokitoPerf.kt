@@ -25,12 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.movtery.zalithlauncher.game.launch.DeviceProfile
-import com.movtery.zalithlauncher.game.launch.MCOptions
 import com.movtery.zalithlauncher.game.version.installed.Version
-import com.movtery.zalithlauncher.game.version.installed.utils.isLowerVer
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
-import java.io.File
 import kotlin.math.roundToInt
 
 private const val TAG = "TokitoPerf"
@@ -174,145 +171,15 @@ object TokitoPerf {
     }
 
     /**
-     * The options of the game that this category changes. Called before [MCOptions.save] when the game starts.
-     * It never throws: a failure here must not stop the game from opening.
+     * Performance tuning must not rewrite Minecraft's own video/gameplay options.
+     * Chunk distance, simulation distance, particles, clouds, graphics and VSync remain
+     * exactly as the player configured them. Runtime optimizations belong in the
+     * launcher/game bridge and input/render scheduling code, not options.txt.
+     *
+     * Kept as a no-op for existing GameHandler call sites and backward compatibility.
      */
     fun applyGameOptions(version: Version) {
-        runCatching { applyUncapOptions(version) }
-            .onFailure { Logger.warning(TAG, "Could not lift the frame limits of the game", it) }
-        runCatching { applyVsyncOption() }
-            .onFailure { Logger.warning(TAG, "Could not write the vertical sync option", it) }
-        runCatching { applyClouds(version) }
-            .onFailure { Logger.warning(TAG, "Could not write the cloud option", it) }
-        runCatching { applyRenderDistance() }
-            .onFailure { Logger.warning(TAG, "Could not write the render distance", it) }
-        runCatching { applySuperMode(version) }
-            .onFailure { Logger.warning(TAG, "Could not apply the Super Performance Mode", it) }
+        // Intentionally do not modify Minecraft options.
     }
 
-    /**
-     * Plag Launcher r0.1.8: SpeedCap and Max FPS are the "no ceiling" modes, so the two limits that Minecraft itself has are
-     * lifted too: its own vertical sync (it ties the FPS to the refresh rate of the screen) and its "Max Framerate" slider
-     * (the game default is 120; 260 is "Unlimited"). What was there before is saved and put back when the mode is turned off,
-     * as long as the player did not change the option in the game after that.
-     */
-    private fun applyUncapOptions(version: Version) {
-        val gameDir = runCatching { version.getGameDir() }.getOrNull() ?: return
-        val backupFile = File(gameDir, UNCAP_BACKUP)
-        val saved = readBackup(backupFile)
-
-        // Remove o limite padrão de 120 FPS do Minecraft sem alterar a escolha de VSync.
-        val originalMaxFps = saved["maxFps"]?.first ?: MCOptions.get("maxFps") ?: ABSENT
-        saved["enableVsync"]?.let { (original, applied) ->
-            if (MCOptions.get("enableVsync") == applied) {
-                if (original == ABSENT) MCOptions.remove("enableVsync") else MCOptions.set("enableVsync", original)
-            }
-        }
-        MCOptions.set("maxFps", "260")
-        writeBackup(backupFile, mapOf("maxFps" to (originalMaxFps to "260")))
-    }
-
-    private fun applyVsyncOption() {
-        if (effectiveVsync()) {
-            MCOptions.set("enableVsync", "true")
-            AllSettings.perfVsyncApplied.save(true)
-        } else if (AllSettings.perfVsyncApplied.getValue()) {
-            //the launcher turned it on at the last start: put it back
-            MCOptions.set("enableVsync", "false")
-            AllSettings.perfVsyncApplied.save(false)
-        }
-    }
-
-    /** Render distance in chunks (0 = the game decides). The same key is used by every version of the game. */
-    private fun applyRenderDistance() {
-        val chunks = AllSettings.perfRenderDistance.getValue()
-        if (chunks <= 0) return
-        MCOptions.set("renderDistance", chunks.coerceIn(2, 32).toString())
-    }
-
-    /** Cloud rendering: 0 = the game decides, 1 = off, 2 = fast, 3 = fancy */
-    private fun applyClouds(version: Version) {
-        val choice = AllSettings.perfClouds.getValue()
-        if (choice == 0) return
-        val mc = version.getVersionInfo()?.minecraftVersion.orEmpty()
-        val veryOld = mc.isNotEmpty() && mc.isLowerVer("1.9")
-        val oldFormat = mc.isNotEmpty() && mc.isLowerVer("1.16")
-        if (veryOld) {
-            MCOptions.set("clouds", if (choice == 1) "false" else "true")
-        } else {
-            val word = when (choice) {
-                1 -> "false"
-                2 -> "fast"
-                else -> "true"
-            }
-            MCOptions.set("renderClouds", if (oldFormat) word else "\"$word\"")
-        }
-    }
-
-    // ------------------------------------------------------------------------------------ Super Performance Mode
-
-    /** The lightest value of the video options that cost the most. Unknown keys are ignored by the game. */
-    private fun superValues(version: Version): Map<String, String> {
-        val mc = version.getVersionInfo()?.minecraftVersion.orEmpty()
-        val oldFormat = mc.isNotEmpty() && mc.isLowerVer("1.16")
-        val veryOld = mc.isNotEmpty() && mc.isLowerVer("1.9")
-        return buildMap {
-            // Menos chunks ativos e partículas para reduzir picos de renderização.
-            put("renderDistance", "8")
-            put("simulationDistance", "5")
-            put("particles", "2")
-            put("fancyGraphics", "false")
-            put("graphicsMode", "0")
-            put("entityShadows", "false")
-            put("ao", if (oldFormat) "0" else "false")
-            put("biomeBlendRadius", "0")
-            put("mipmapLevels", "0")
-            when {
-                veryOld -> put("clouds", "false")
-                oldFormat -> put("renderClouds", "false")
-                else -> put("renderClouds", "\"false\"")
-            }
-        }
-    }
-
-    private fun applySuperMode(version: Version) {
-        val gameDir = runCatching { version.getGameDir() }.getOrNull() ?: return
-        val backupFile = File(gameDir, SUPER_BACKUP)
-        val saved = readBackup(backupFile)
-
-        if (AllSettings.perfSuperMode.getValue()) {
-            val result = linkedMapOf<String, Pair<String, String>>()
-            superValues(version).forEach { (key, applied) ->
-                val current = MCOptions.get(key)
-                val original = saved[key]?.first ?: current ?: ABSENT
-                if (current != applied) MCOptions.set(key, applied)
-                result[key] = original to applied
-            }
-            writeBackup(backupFile, result)
-        } else if (saved.isNotEmpty()) {
-            saved.forEach { (key, pair) ->
-                val (original, applied) = pair
-                //an option that the player changed in the game after that is left as the player chose
-                if (MCOptions.get(key) != applied) return@forEach
-                if (original == ABSENT) MCOptions.remove(key) else MCOptions.set(key, original)
-            }
-            backupFile.delete()
-        }
-    }
-
-    private fun readBackup(file: File): Map<String, Pair<String, String>> {
-        if (!file.exists()) return emptyMap()
-        return runCatching {
-            file.readLines().mapNotNull { line ->
-                val parts = line.split('\t', limit = 3)
-                if (parts.size == 3) parts[0] to (parts[1] to parts[2]) else null
-            }.toMap()
-        }.getOrDefault(emptyMap())
-    }
-
-    private fun writeBackup(file: File, values: Map<String, Pair<String, String>>) {
-        runCatching {
-            file.writeText(values.entries.joinToString("\n") { (key, pair) -> "$key\t${pair.first}\t${pair.second}" })
-        }.onFailure { Logger.warning(TAG, "Could not write the backup of the Super Performance Mode", it) }
-    }
 }
