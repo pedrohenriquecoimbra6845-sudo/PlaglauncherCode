@@ -278,14 +278,7 @@ fun TrackCover(
     val context = LocalContext.current
     var albumArt by remember(track.id) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(track.id, track.uri) {
-        albumArt = if (track.uri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                MediaMetadataRetriever().use { retriever ->
-                    retriever.setDataSource(context, Uri.parse(track.uri))
-                    retriever.embeddedPicture?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-                }
-            }.getOrNull()
-        }
+        albumArt = TokitoMusic.coverBitmap(context, track)
     }
     Box(
         modifier = modifier
@@ -447,6 +440,8 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
         if (hasAudioAccess(context) && TokitoMusic.deviceTracks.isEmpty() && !TokitoMusic.scanning) {
             TokitoMusic.scanDevice(context)
         }
+        // Warm covers for tracks outside the currently visible lazy-list window.
+        TokitoMusic.preloadCovers(context)
     }
 
     @Composable
