@@ -1,5 +1,7 @@
 name: Nucleo Mod
 
+# Keep this workflow path-triggered so compatibility fixes are validated on the target branch.
+
 # Builds the Nucleo mod (launcher pictures on the title screen, "PLAG EDITION" banner, Plag intro as loading screen,
 # pictures beside the names of the players):
 #   Fabric 1.21.11, Fabric 26.2 and Forge 1.8.9.
