@@ -53,7 +53,7 @@ object TokitoThreadBoost {
      */
     private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
     private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
-    private const val WORKER_PRIORITY = 1
+    private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
     private const val SCAN_EVERY_MS = 1500L
 
     private data class PriorityChange(

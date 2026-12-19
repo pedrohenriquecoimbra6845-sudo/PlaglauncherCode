@@ -28,7 +28,9 @@ typedef void (*glGetQueryObjectui64vEXT_t)(unsigned int, unsigned int, uint64_t*
 
 static const char* TAG = "CryoGpuTimer";
 
-static volatile int g_enabled = 1;
+// Timestamp queries may trigger synchronization overhead on mobile GPU drivers.
+// Keep the diagnostic hooks available, but leave GPU instrumentation off by default.
+static volatile int g_enabled = 0;
 static volatile int g_percent = -1;
 static volatile int g_supported = -1;
 static volatile int g_reset_window = 0;
