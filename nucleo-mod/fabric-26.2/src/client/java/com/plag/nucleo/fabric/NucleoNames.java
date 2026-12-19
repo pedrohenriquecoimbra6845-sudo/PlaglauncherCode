@@ -72,6 +72,37 @@ public final class NucleoNames {
 		}
 	}
 
+	/**
+	 * Decorates the value returned by PlayerInfo itself. This is important on servers that use TAB/scoreboard
+	 * plugins: their prefix and suffix are already present in original, and our badge is added without replacing them.
+	 */
+	public static Component tabList(PlayerInfo info, Component original) {
+		if (off() || info == null) {
+			return original;
+		}
+		try {
+			String name = info.getProfile().name();
+			Component base = original != null ? original
+					: PlayerTeam.formatNameForTeam(info.getTeam(), Component.literal(name));
+			if (hasPicture(base.getString())) {
+				return base;
+			}
+			Component prefix = McIcons.prefix(name);
+			if (prefix == null) {
+				return base;
+			}
+			MutableComponent decorated = Component.empty().append(prefix).append(base);
+			String role = NucleoBadges.role(name, NucleoBadges.portuguese());
+			if (role != null && !base.getString().contains(role)) {
+				decorated.append(Component.literal("  " + role).withStyle(ChatFormatting.GRAY));
+			}
+			return decorated;
+		} catch (RuntimeException | LinkageError e) {
+			System.err.println("[Nucleo] tab list decoration skipped: " + e);
+			return original;
+		}
+	}
+
 	// ------------------------------------------------------------------ name above the head
 
 	/** The name that is shown above the head of a player, with the pictures before it. */
