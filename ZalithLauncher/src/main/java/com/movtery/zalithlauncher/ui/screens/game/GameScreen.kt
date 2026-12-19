@@ -1112,6 +1112,7 @@ private fun MouseControlLayout(
             modifier = Modifier.fillMaxSize(),
             screenSize = screenSize,
             cursorMode = cursorMode,
+            forceShowCursor = viewModel.gameMenuState == MenuState.SHOW,
             onTouch = onTouch,
             onMouse = onMouseMoved,
             gamepadViewModel = gamepadViewModel,
