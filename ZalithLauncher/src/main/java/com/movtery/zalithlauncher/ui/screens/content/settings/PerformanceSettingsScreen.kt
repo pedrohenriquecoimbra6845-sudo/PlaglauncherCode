@@ -373,6 +373,13 @@ fun PerformanceExperimentalCards() {
             title = stringResource(R.string.perf_chunks_title),
             summary = stringResource(R.string.perf_chunks_summary)
         )
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Middle,
+            unit = AllSettings.perfStallLog,
+            title = stringResource(R.string.perf_stall_title),
+            summary = stringResource(R.string.perf_stall_summary)
+        )
         val adpfOk = TokitoAdpf.supported()
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),

@@ -300,11 +300,40 @@ static void tokito_pace_frame(void) {
     }
 }
 
+/*
+ * Plag Launcher r0.1.8: stall log. When the environment has PLAG_STALL_LOG, every gap of 400 ms or more between two frames
+ * of the game is written in the game log with the time of day (the pauses of the garbage collector of Java are written with
+ * the same kind of time, so a freeze can be matched with what caused it).
+ */
+static int g_stallLog = -1;
+static long long g_lastSwapNs = 0;
+
+static void plag_check_stall(void) {
+    if (g_stallLog < 0) g_stallLog = getenv("PLAG_STALL_LOG") != NULL ? 1 : 0;
+    if (!g_stallLog) return;
+    long long now = tokito_now_ns();
+    if (g_lastSwapNs != 0) {
+        long long gapMs = (now - g_lastSwapNs) / 1000000LL;
+        if (gapMs >= 400) {
+            struct timespec wall;
+            struct tm local;
+            char stamp[32];
+            clock_gettime(CLOCK_REALTIME, &wall);
+            localtime_r(&wall.tv_sec, &local);
+            strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%S", &local);
+            fprintf(stderr, "[PlagStall] %s.%03ld the game stayed %lld ms without showing a frame\n",
+                    stamp, wall.tv_nsec / 1000000L, gapMs);
+        }
+    }
+    g_lastSwapNs = now;
+}
+
 JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setFpsLimit(JNIEnv* env, ABI_COMPAT jclass clazz, jint limit) {
     g_fpsLimit = limit < 0 ? 0 : limit;
 }
 
 EXTERNAL_API void pojavSwapBuffers() {
+    plag_check_stall();
     calculateFPS();
 
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK

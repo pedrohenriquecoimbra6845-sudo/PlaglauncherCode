@@ -3898,7 +3898,7 @@
     <string name="perf_touch_title">Zero-latency touch</string>
     <string name="perf_touch_summary">Android delivers the touch events as soon as they happen, not grouped with the frames of the screen. The camera and the buttons answer a little faster.</string>
     <string name="perf_chunks_title">Light and fluid chunks</string>
-    <string name="perf_chunks_summary">The thread that draws the game gets priority over the threads that build chunks, so the FPS drops less when a chunk loads. No Java option is changed. On a weak phone the chunks may appear a little later. It is the same option as Light and fluid chunks.</string>
+    <string name="perf_chunks_summary">The thread that draws the game gets priority over the threads that build chunks, so the FPS drops less when a chunk loads. It also asks Java for a garbage collector with short pauses (G1), which is what stops the whole game for seconds when chunks and particles load. On a weak phone the chunks may appear a little later. Applies at the next game start.</string>
     <string name="perf_adpf_title">Android performance hints (ADPF)</string>
     <string name="perf_adpf_summary">Tells the system which threads draw the game and how long a frame should take, so it raises the speed when the game is late. Only a hint: the system may ignore it.</string>
     <string name="perf_adpf_unsupported">Needs Android 12 or newer.</string>
@@ -4133,5 +4133,7 @@
     <string name="music_island_shape_cut">Cut</string>
     <string name="music_island_shape_slant">Slanted</string>
     <string name="music_island_progress">Progress bar and time</string>
+    <string name="perf_stall_title">Record freezes in the game log</string>
+    <string name="perf_stall_summary">Writes in the game log every moment the game stayed 0.4 s or more without showing a frame, and every pause of the Java garbage collector, with the time of day. Open the log in the game menu (or share it) to see what caused a freeze. Applies at the next game start.</string>
     <!-- ==== Plag p3 end ==== -->
 </resources>

@@ -157,7 +157,8 @@ object PlagColors {
             while (true) {
                 delay(HUE_STEP_MS)
                 //a short lag is being relieved: this step waits for the next one
-                if (!TokitoPerf.lightUi()) value = (value + HUE_STEP_DEGREES) % 360
+                //(r0.1.8: also not while the game is being played: a new color scheme composes the whole screen again)
+                if (!TokitoPerf.lightUi() && !TokitoPerf.gameplayUi) value = (value + HUE_STEP_DEGREES) % 360
             }
         }
         if (!owned || mode == PlagColorMode.OFF) return null

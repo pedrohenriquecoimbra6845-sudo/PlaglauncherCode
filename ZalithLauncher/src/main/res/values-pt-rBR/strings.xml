@@ -2371,7 +2371,7 @@
     <string name="perf_touch_title">Toque sem atraso</string>
     <string name="perf_touch_summary">O Android entrega os toques assim que acontecem, sem agrupar com os quadros da tela. A câmera e os botões respondem um pouco mais rápido.</string>
     <string name="perf_chunks_title">Chunks leves e fluidas</string>
-    <string name="perf_chunks_summary">A thread que desenha o jogo ganha prioridade sobre as threads que montam as chunks, então o FPS cai menos quando uma chunk carrega. Nenhuma opção do Java é mudada. Num celular fraco as chunks podem aparecer um pouco mais tarde. É a mesma opção de Chunks leves e fluidas.</string>
+    <string name="perf_chunks_summary">A thread que desenha o jogo ganha prioridade sobre as threads que montam as chunks, então o FPS cai menos quando uma chunk carrega. Também pede ao Java um coletor de lixo de pausas curtas (G1), que é o que trava o jogo inteiro por segundos quando chunks e partículas carregam. Num celular fraco as chunks podem aparecer um pouco mais tarde. Vale na próxima vez que o jogo abrir.</string>
     <string name="perf_adpf_title">Dicas de desempenho do Android (ADPF)</string>
     <string name="perf_adpf_summary">Conta ao sistema quais threads desenham o jogo e quanto um quadro deve levar, para ele subir a velocidade quando o jogo atrasa. É só uma dica: o sistema pode ignorar.</string>
     <string name="perf_adpf_unsupported">Precisa do Android 12 ou mais novo.</string>
@@ -2606,5 +2606,7 @@
     <string name="music_island_shape_cut">Cortado</string>
     <string name="music_island_shape_slant">Inclinado</string>
     <string name="music_island_progress">Barra de progresso e tempo</string>
+    <string name="perf_stall_title">Registrar travadas no log do jogo</string>
+    <string name="perf_stall_summary">Escreve no log do jogo todo momento em que o jogo ficou 0,4 s ou mais sem mostrar um quadro, e toda pausa do coletor de lixo do Java, com a hora. Abra o log no menu do jogo (ou compartilhe) para ver o que causou uma travada. Vale na próxima vez que o jogo abrir.</string>
     <!-- ==== Plag p3 end ==== -->
 </resources>

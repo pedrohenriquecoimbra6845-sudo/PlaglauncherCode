@@ -91,6 +91,7 @@ import com.movtery.zalithlauncher.tokito.TokitoRestart
 import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.MenuState
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.ui.components.rememberBoxSize
 import com.movtery.zalithlauncher.ui.control.MinecraftHotbar
 import com.movtery.zalithlauncher.ui.control.event.launcherEvent
@@ -608,6 +609,14 @@ fun GameScreen(
         //向VMActivity同步状态，编辑控制布局或打开游戏菜单时，不会继续处理按键事件
         val allowKeyHandle = !viewModel.isEditingLayout && viewModel.gameMenuState != MenuState.SHOW && !restartBusy
         eventViewModel.sendEvent(EventViewModel.Event.Game.KeyHandle(allowKeyHandle))
+    }
+
+    //Plag Launcher r0.1.8: while the game is only being played, nothing of the launcher animates over it
+    LaunchedEffect(viewModel.isEditingLayout, viewModel.gameMenuState) {
+        TokitoPerf.gameplayUi = !viewModel.isEditingLayout && viewModel.gameMenuState != MenuState.SHOW
+    }
+    DisposableEffect(Unit) {
+        onDispose { TokitoPerf.gameplayUi = false }
     }
 
     SendKeycodeOperation(

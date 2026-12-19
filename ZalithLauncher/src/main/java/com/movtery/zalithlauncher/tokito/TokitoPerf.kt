@@ -73,6 +73,14 @@ object TokitoPerf {
     fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1
 
     /**
+     * true (in the game process) while the game is simply being played: the game menu is closed and the control editor is
+     * not open. Nothing of the launcher animates over the game then: the shared animation clock and the slow color shift of
+     * the theme sleep, so the main thread of the game screen has nothing to do between two touches.
+     */
+    @Volatile
+    var gameplayUi: Boolean = false
+
+    /**
      * true while the game is being opened: the launch screen covers the launcher, so what moves under it
      * (the flowing colors, the hero, the background video) is held still and the phone's effort goes to the game
      */
@@ -88,6 +96,7 @@ object TokitoPerf {
     fun pauseVideo(): Boolean = launching
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
+    private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"
     private const val ABSENT = "~absent~"
 
     /** Kept for reading old preferences and source compatibility; the manual limiter is not exposed or applied. */
@@ -170,6 +179,8 @@ object TokitoPerf {
     fun applyEnv(envMap: MutableMap<String, String>) {
         //without this variable the swap interval of the Zink path stays at 0 (see egl_bridge.c)
         if (effectiveVsync()) envMap["POJAV_VSYNC_IN_ZINK"] = "1"
+        //the native side logs every frame stall when this is set
+        if (AllSettings.perfStallLog.getValue()) envMap["PLAG_STALL_LOG"] = "1"
     }
 
     /**
@@ -177,6 +188,8 @@ object TokitoPerf {
      * It never throws: a failure here must not stop the game from opening.
      */
     fun applyGameOptions(version: Version) {
+        runCatching { applyUncapOptions(version) }
+            .onFailure { Logger.warning(TAG, "Could not lift the frame limits of the game", it) }
         runCatching { applyVsyncOption() }
             .onFailure { Logger.warning(TAG, "Could not write the vertical sync option", it) }
         runCatching { applyClouds(version) }
@@ -185,6 +198,36 @@ object TokitoPerf {
             .onFailure { Logger.warning(TAG, "Could not write the render distance", it) }
         runCatching { applySuperMode(version) }
             .onFailure { Logger.warning(TAG, "Could not apply the Super Performance Mode", it) }
+    }
+
+    /**
+     * Plag Launcher r0.1.8: SpeedCap and Max FPS are the "no ceiling" modes, so the two limits that Minecraft itself has are
+     * lifted too: its own vertical sync (it ties the FPS to the refresh rate of the screen) and its "Max Framerate" slider
+     * (the game default is 120; 260 is "Unlimited"). What was there before is saved and put back when the mode is turned off,
+     * as long as the player did not change the option in the game after that.
+     */
+    private fun applyUncapOptions(version: Version) {
+        val gameDir = runCatching { version.getGameDir() }.getOrNull() ?: return
+        val backupFile = File(gameDir, UNCAP_BACKUP)
+        val saved = readBackup(backupFile)
+
+        if (AllSettings.perfSpeedCap.getValue() || maxFpsOn()) {
+            val result = linkedMapOf<String, Pair<String, String>>()
+            linkedMapOf("maxFps" to "260", "enableVsync" to "false").forEach { (key, applied) ->
+                val current = MCOptions.get(key)
+                val original = saved[key]?.first ?: current ?: ABSENT
+                if (current != applied) MCOptions.set(key, applied)
+                result[key] = original to applied
+            }
+            writeBackup(backupFile, result)
+        } else if (saved.isNotEmpty()) {
+            saved.forEach { (key, pair) ->
+                val (original, applied) = pair
+                if (MCOptions.get(key) != applied) return@forEach
+                if (original == ABSENT) MCOptions.remove(key) else MCOptions.set(key, original)
+            }
+            backupFile.delete()
+        }
     }
 
     private fun applyVsyncOption() {

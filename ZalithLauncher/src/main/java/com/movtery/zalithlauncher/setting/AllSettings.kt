@@ -1171,6 +1171,12 @@ object AllSettings : SettingsRegistry() {
     val perfSurfaceView = boolSetting("perfSurfaceView", false)
 
     /**
+     * Plag Launcher r0.1.8: writes in the game log every moment that the game stayed 0.4 s or more without showing a frame
+     * (native side) and the pauses of the garbage collector of Java, so a freeze can be matched with its cause.
+     */
+    val perfStallLog = boolSetting("perfStallLog", true)
+
+    /**
      * Plag Launcher (Performance): vertical sync. It is applied when the game starts
      * (the swap interval of the screen and the `enableVsync` option of the game).
      */

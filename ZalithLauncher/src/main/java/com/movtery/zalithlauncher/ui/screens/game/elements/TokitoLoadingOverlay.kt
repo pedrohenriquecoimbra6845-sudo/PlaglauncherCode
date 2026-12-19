@@ -181,7 +181,7 @@ private fun LoadingContent(
             logLine = TokitoBoot.lastLogLine()
             javaText = TokitoBoot.javaText()
             live = withContext(Dispatchers.IO) { runCatching { TokitoSystemInfo.live(context) }.getOrNull() }
-            delay(1000L)
+            delay(1500L)
         }
     }
     //the clock of the drawings (about 30 frames a second is enough to see the skin walk)
@@ -190,7 +190,8 @@ private fun LoadingContent(
         var last = 0L
         while (true) {
             withFrameNanos { nanos ->
-                if (nanos - last >= 33_000_000L) {
+                //(r0.1.8: 20 frames a second: the CPU of the phone is busy starting Java at this moment)
+                if (nanos - last >= 50_000_000L) {
                     last = nanos
                     clock.longValue = nanos / 1_000_000L
                 }

@@ -29,6 +29,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import kotlinx.coroutines.delay
 
 /*
@@ -60,6 +61,12 @@ fun rememberPlagClock(): State<Long> {
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
+                //r0.1.8: while the game is just being played nothing reads the clock, so it does not tick (every write wakes
+                //up the main thread of the game screen, which also carries the game picture)
+                if (TokitoPerf.gameplayUi) {
+                    delay(250L)
+                    continue
+                }
                 clock.longValue = SystemClock.uptimeMillis()
                 delay(PLAG_CLOCK_STEP_MS)
             }
