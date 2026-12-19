@@ -48,10 +48,10 @@ final class IntroOverlay extends Overlay {
 		}
 		if (!innerDone) {
 			inner.extractRenderState(graphics, mouseX, mouseY, tickDelta);
-			if (client.getOverlay() != this) {
+			if (client.gui.overlay() != this) {
 				// the game finished its loading and removed the overlay: stay until the intro is over
 				innerDone = true;
-				client.setOverlay(this);
+				client.gui.setOverlay(this);
 			}
 		}
 		long elapsed = now - start;
@@ -75,8 +75,8 @@ final class IntroOverlay extends Overlay {
 	}
 
 	private void finish() {
-		if (client.getOverlay() == this) {
-			client.setOverlay(null);
+		if (client.gui.overlay() == this) {
+			client.gui.setOverlay(null);
 		}
 		if (!released) {
 			released = true;
