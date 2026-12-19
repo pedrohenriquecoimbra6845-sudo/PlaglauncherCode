@@ -52,7 +52,7 @@ data class TokitoNotice(
  * Tokito Launcher: reads the announcement that the creators publish in the repository
  * (the file `tokito-update.json`, see the README).
  *
- * There is no server: the launcher only downloads that small file, at most once every 6 hours,
+ * There is no server: the launcher only downloads that small file, at most once every 4 hours,
  * and shows the announcement when its number is bigger than the last one the player saw.
  * It only reaches the players that already have a version with this feature (0.11.4 or newer),
  * and only while the repository is public.
@@ -63,7 +63,7 @@ object TokitoNotices {
         "https://raw.githubusercontent.com/pedrohenriquecoimbra6845-sudo/Tokito-Laucher/" +
             Brand.updateBranch + "/tokito-update.json"
 
-    private const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
+    private const val CHECK_INTERVAL_MS = 4L * 60L * 60L * 1000L
 
     /** The newest announcement that was read in this run of the launcher (null until one is read): the "Avisos" tile */
     val latest = kotlinx.coroutines.flow.MutableStateFlow<TokitoNotice?>(null)
