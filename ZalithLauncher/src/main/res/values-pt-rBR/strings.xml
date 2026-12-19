@@ -2609,4 +2609,18 @@
     <string name="perf_stall_title">Registrar travadas no log do jogo</string>
     <string name="perf_stall_summary">Escreve no log do jogo todo momento em que o jogo ficou 0,4 s ou mais sem mostrar um quadro, e toda pausa do coletor de lixo do Java, com a hora. Abra o log no menu do jogo (ou compartilhe) para ver o que causou uma travada. Vale na próxima vez que o jogo abrir.</string>
     <!-- ==== Plag p3 end ==== -->
+
+    <string name="settings_tab_mobilador">Mobilador</string>
+    <string name="mobilador_group_input">Entrada e resposta</string>
+    <string name="mobilador_zero_latency_title">Controles rápidos (baixa latência de toque)</string>
+    <string name="mobilador_zero_latency_summary">Envia os toques ao jogo sem esperar o próximo quadro da tela. Ajuda a reduzir o atraso de resposta.</string>
+    <string name="mobilador_adpf_title">Agendamento adaptativo da CPU</string>
+    <string name="mobilador_adpf_summary">Usa o agendador de desempenho do Android enquanto o jogo está renderizando, em aparelhos compatíveis.</string>
+    <string name="mobilador_hide_ball_title">Ocultar botão flutuante do menu</string>
+    <string name="mobilador_hide_ball_summary">Desativa a bolha do menu na tela do jogo. Você pode ativá-la novamente nesta seção.</string>
+    <string name="mobilador_camera_smoothing_title">Suavização da câmera por sensor</string>
+    <string name="mobilador_camera_smoothing_summary">Aplica o filtro de suavização do giroscópio para reduzir movimentos bruscos da câmera quando o controle por giroscópio estiver ativo.</string>
+    <string name="mobilador_fps_title">Modo de quadros em alta frequência</string>
+    <string name="mobilador_fps_summary">Permite que o jogo use a taxa de atualização mais alta da tela sem o limite opcional de FPS do Launcher.</string>
+
 </resources>

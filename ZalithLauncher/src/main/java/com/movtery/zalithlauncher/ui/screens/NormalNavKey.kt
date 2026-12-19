@@ -92,6 +92,10 @@ sealed interface NormalNavKey : TitledNavKey {
         @Serializable data object Gamepad : Settings {
             @Contextual override val title: AndroidStringText = androidText(R.string.settings_tab_gamepad)
         }
+        /** Plag Launcher: fast input and game responsiveness */
+        @Serializable data object Mobilador : Settings {
+            @Contextual override val title: AndroidStringText = androidText(R.string.settings_tab_mobilador)
+        }
         /** 启动器设置屏幕 */
         @Serializable data object Launcher : Settings {
             @Contextual override val title: AndroidStringText = androidText(R.string.settings_tab_launcher)
