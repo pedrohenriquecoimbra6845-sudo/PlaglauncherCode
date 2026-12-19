@@ -386,7 +386,7 @@ private fun CategoryChip(text: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** The shelves, the search box and the list of songs */
+/** Music library on the left and a dedicated playlist tab/panel on the right. */
 @Composable
 private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     val context = LocalContext.current
@@ -410,11 +410,19 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     }
     var query by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
+    var mobileTab by remember { mutableStateOf(false) }
     val scanning = TokitoMusic.scanning
-    val onDevice = TokitoMusic.deviceTracks
-    val imported = TokitoMusic.importedTracks
+    val allDeviceSongs = (TokitoMusic.deviceTracks + TokitoMusic.importedTracks).distinctBy { it.id }
     val currentId = TokitoMusic.current?.id
     val playing = TokitoMusic.playing
+    val selectedIds = selectedPlaylist?.let { playlists[it].orEmpty() }.orEmpty()
+    val needle = query.trim().lowercase()
+    val shown = allDeviceSongs.filter { track ->
+        needle.isEmpty() ||
+            (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
+            track.artist.lowercase().contains(needle)
+    }
+    val selectedTracks = selectedIds.mapNotNull { id -> allDeviceSongs.firstOrNull { it.id == id } }
 
     fun saveLists(value: Map<String, List<String>>) {
         playlists = value
@@ -423,17 +431,6 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
         context.getSharedPreferences("plag_music_playlists", Context.MODE_PRIVATE)
             .edit().putString("lists", root.toString()).apply()
     }
-
-    val allDeviceSongs = (onDevice + imported).distinctBy { it.id }
-    val selectedIds = selectedPlaylist?.let { playlists[it].orEmpty() }.orEmpty()
-    val needle = query.trim().lowercase()
-    val source = allDeviceSongs
-    val shown = source.filter { track ->
-        needle.isEmpty() ||
-            (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
-            track.artist.lowercase().contains(needle)
-    }
-
     fun scan() {
         scope.launch {
             val count = TokitoMusic.scanDevice(context)
@@ -441,7 +438,6 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
             else context.getString(R.string.music_found_label) + ": " + count
         }
     }
-
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) scan() else note = context.getString(R.string.music_permission_denied)
     }
@@ -453,113 +449,188 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
         }
     }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
-        ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("PLAG MUSIC", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text(selectedPlaylist ?: "Sua biblioteca", style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Text("${shown.size} faixas", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    @Composable
+    fun SongsPane(modifier: Modifier = Modifier) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("MÚSICAS", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Biblioteca", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
-                Text("Organize suas músicas em playlists próprias.", style = MaterialTheme.typography.bodySmall,
+                Text("${shown.size} faixas", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        SearchBox(modifier = Modifier.fillMaxWidth(), value = query, onValueChange = { query = it })
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            ActionChip(text = "Biblioteca", enabled = selectedPlaylist == null, onClick = { selectedPlaylist = null })
-            if (!inGame) ActionChip(
-                text = if (scanning) "Lendo..." else "Atualizar músicas",
-                enabled = !scanning,
-                onClick = { if (hasAudioAccess(context)) scan() else permissionLauncher.launch(audioPermissions()) }
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BasicTextField(
-                value = playlistName,
-                onValueChange = { playlistName = it.take(32) },
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (playlistName.isEmpty()) Text("Nome da nova playlist...", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall)
-                        inner()
-                    }
-                }
-            )
-            ActionChip(text = "＋ Criar", enabled = playlistName.isNotBlank(), onClick = {
-                val name = playlistName.trim()
-                if (name.isNotEmpty() && playlists.keys.none { it.equals(name, true) }) {
-                    saveLists(playlists + (name to emptyList()))
-                    selectedPlaylist = name
-                    playlistName = ""
-                    note = "Playlist criada. Adicione faixas pelo botão +."
-                } else note = "Escolha um nome novo para a playlist."
-            })
-        }
-        if (playlists.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(playlists.keys.toList(), key = { it }) { name ->
-                    ActionChip(text = name, enabled = selectedPlaylist != name, onClick = { selectedPlaylist = name })
+            SearchBox(modifier = Modifier.fillMaxWidth(), value = query, onValueChange = { query = it })
+            if (!inGame) {
+                ActionChip(
+                    text = if (scanning) "Lendo músicas..." else "↻ Atualizar músicas",
+                    enabled = !scanning,
+                    onClick = { if (hasAudioAccess(context)) scan() else permissionLauncher.launch(audioPermissions()) }
+                )
+            }
+            note?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (shown.isEmpty()) {
+                Text(
+                    if (query.isNotBlank()) stringResource(R.string.music_no_results) else stringResource(R.string.music_none_found),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                itemsIndexed(shown, key = { _, track -> track.id }) { _, track ->
+                    val inList = selectedPlaylist?.let { playlists[it].orEmpty().contains(track.id) } ?: false
+                    TrackRow(
+                        track = track, isCurrent = currentId == track.id, isPlaying = playing,
+                        removable = false, onRemove = {}, inPlaylist = inList,
+                        onTogglePlaylist = {
+                            val name = selectedPlaylist
+                            if (name == null) {
+                                note = "Abra uma playlist na aba à direita para adicionar músicas."
+                            } else {
+                                val ids = playlists[name].orEmpty()
+                                saveLists(playlists + (name to if (track.id in ids) ids - track.id else ids + track.id))
+                            }
+                        },
+                        onClick = {
+                            if (currentId == track.id) TokitoMusic.toggle(context)
+                            else TokitoMusic.play(context, track, shown)
+                        }
+                    )
                 }
             }
         }
-        if (selectedPlaylist != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${selectedIds.size} músicas nesta playlist", modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ActionChip(text = "Excluir playlist", enabled = true, onClick = {
-                    val updated = playlists - selectedPlaylist!!
-                    saveLists(updated)
-                    selectedPlaylist = null
-                    note = "Playlist excluída."
-                })
+    }
+
+    @Composable
+    fun PlaylistsPane(modifier: Modifier = Modifier) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("PLAYLISTS", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text("Suas coleções", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
-        } else {
-            Text("Abra uma playlist e use + para adicionar músicas ou ✓ para removê-las.", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        note?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        if (shown.isEmpty()) {
-            Text(if (selectedPlaylist != null) "Playlist vazia. Volte à Biblioteca e adicione músicas com +."
-                else if (query.isNotBlank()) stringResource(R.string.music_no_results)
-                else stringResource(R.string.music_none_found),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            itemsIndexed(shown, key = { _, track -> track.id }) { _, track ->
-                val inList = selectedPlaylist?.let { playlists[it].orEmpty().contains(track.id) } ?: false
-                TrackRow(
-                    track = track, isCurrent = currentId == track.id, isPlaying = playing,
-                    removable = false, onRemove = {}, inPlaylist = inList,
-                    onTogglePlaylist = {
-                        val name = selectedPlaylist ?: return@TrackRow
-                        val ids = playlists[name].orEmpty()
-                        saveLists(playlists + (name to if (track.id in ids) ids - track.id else ids + track.id))
-                    },
-                    onClick = {
-                        if (currentId == track.id) TokitoMusic.toggle(context)
-                        else TokitoMusic.play(context, track, shown)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BasicTextField(
+                    value = playlistName,
+                    onValueChange = { playlistName = it.take(32) },
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (playlistName.isEmpty()) Text("Nova playlist", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall)
+                            inner()
+                        }
                     }
                 )
+                ActionChip(text = "＋", enabled = playlistName.isNotBlank(), onClick = {
+                    val name = playlistName.trim()
+                    if (name.isNotEmpty() && playlists.keys.none { it.equals(name, true) }) {
+                        saveLists(playlists + (name to emptyList()))
+                        selectedPlaylist = name
+                        playlistName = ""
+                        note = "Playlist criada. Adicione faixas pela lista de músicas."
+                    } else note = "Escolha um nome novo para a playlist."
+                })
+            }
+            if (playlists.isEmpty()) {
+                Text("Crie uma playlist para começar.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    items(playlists.keys.toList(), key = { it }) { name ->
+                        val active = selectedPlaylist == name
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedPlaylist = name },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp, if (active) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                            )
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, style = MaterialTheme.typography.titleSmall,
+                                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${playlists[name].orEmpty().size} músicas",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (active) Text("✓", color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            if (selectedPlaylist != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Conteúdo", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    ActionChip(text = "Excluir", enabled = true, onClick = {
+                        saveLists(playlists - selectedPlaylist!!)
+                        selectedPlaylist = null
+                    })
+                }
+                if (selectedTracks.isEmpty()) {
+                    Text("Playlist vazia. Selecione músicas à esquerda e toque em +.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        items(selectedTracks, key = { it.id }) { track ->
+                            TrackRow(
+                                track = track, isCurrent = currentId == track.id, isPlaying = playing,
+                                removable = true, onRemove = {
+                                    val ids = playlists[selectedPlaylist].orEmpty() - track.id
+                                    saveLists(playlists + (selectedPlaylist!! to ids))
+                                },
+                                onClick = {
+                                    if (currentId == track.id) TokitoMusic.toggle(context)
+                                    else TokitoMusic.play(context, track, selectedTracks)
+                                }
+                            )
+                        }
+                    }
+                }
+            } else if (playlists.isNotEmpty()) {
+                Text("Selecione uma playlist para ver e organizar as faixas.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        val wide = maxWidth >= 560.dp
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SongsPane(Modifier.weight(1.25f).fillMaxHeight())
+                androidx.compose.foundation.layout.VerticalDivider(
+                    modifier = Modifier.fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                )
+                PlaylistsPane(Modifier.weight(0.9f).fillMaxHeight())
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionChip(text = "Músicas", enabled = mobileTab, onClick = { mobileTab = false })
+                    ActionChip(text = "Playlists", enabled = !mobileTab, onClick = { mobileTab = true })
+                }
+                if (mobileTab) PlaylistsPane(Modifier.fillMaxSize()) else SongsPane(Modifier.fillMaxSize())
             }
         }
     }
