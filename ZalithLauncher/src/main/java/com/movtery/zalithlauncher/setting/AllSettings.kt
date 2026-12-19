@@ -669,6 +669,31 @@ object AllSettings : SettingsRegistry() {
     val musicEqBands = stringSetting("musicEqBands", "0,0,0,0,0")
 
     /**
+     * Plag Launcher r0.1.8: the list of songs also takes the MP4 videos of the phone (off: only audio files)
+     */
+    val musicIncludeVideos = boolSetting("musicIncludeVideos", false)
+
+    /**
+     * Plag Launcher r0.1.8: the playlist of the player (the ids of the songs, one per line)
+     */
+    val menuMusicPlaylist = stringSetting("menuMusicPlaylist", "")
+
+    /**
+     * Plag Launcher r0.1.8: size of the island while it is a pill, in percent
+     */
+    val musicIslandSize = intSetting("musicIslandSize", 100, 70..150)
+
+    /**
+     * Plag Launcher r0.1.8: shape of the island (0 pill, 1 square, 2 cut corners, 3 slanted)
+     */
+    val musicIslandShape = intSetting("musicIslandShape", 0, 0..3)
+
+    /**
+     * Plag Launcher r0.1.8: the island shows a thin progress bar and the time of the song
+     */
+    val musicIslandProgress = boolSetting("musicIslandProgress", true)
+
+    /**
      * Tokito Launcher: the Mini Wallpaper greets the player ("Bem-vindo", the time of the day and a warrior phrase)
      */
     val homeGreeting = boolSetting("homeGreeting", true)

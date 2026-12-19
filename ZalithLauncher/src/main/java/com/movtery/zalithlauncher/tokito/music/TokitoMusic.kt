@@ -121,6 +121,52 @@ object TokitoMusic {
     /** The original songs, the imported ones and the ones of the phone */
     fun allTracks(): List<MusicTrack> = tracks + importedTracks + deviceTracks
 
+    /** Plag Launcher r0.1.8: "My Music": what the player has (imported and found on the phone) first, the original songs last */
+    fun myTracks(): List<MusicTrack> = importedTracks + deviceTracks + tracks
+
+    /**
+     * Plag Launcher r0.1.8: a system window (file picker, permission) is about to open over the launcher. The launcher
+     * music keeps playing meanwhile instead of stopping as if the game had opened. It is cleared when the launcher is back.
+     */
+    @Volatile
+    var holdOnPause = false
+
+    /** The ids of the songs of the playlist (the songs themselves are found by id, so a song that is not loaded yet waits) */
+    var playlistIds by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    private var playlistRead = false
+
+    fun loadPlaylist() {
+        if (playlistRead) return
+        playlistRead = true
+        playlistIds = AllSettings.menuMusicPlaylist.getValue().lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct().toList()
+    }
+
+    private fun savePlaylist() {
+        AllSettings.menuMusicPlaylist.save(playlistIds.joinToString("\n"))
+    }
+
+    fun inPlaylist(track: MusicTrack): Boolean = playlistIds.contains(track.id)
+
+    fun togglePlaylist(track: MusicTrack) {
+        loadPlaylist()
+        playlistIds = if (playlistIds.contains(track.id)) playlistIds - track.id else playlistIds + track.id
+        savePlaylist()
+    }
+
+    fun clearPlaylist() {
+        loadPlaylist()
+        playlistIds = emptyList()
+        savePlaylist()
+    }
+
+    /** The songs of the playlist that are loaded now, in the order the player added them */
+    fun playlistTracks(): List<MusicTrack> {
+        val byId = allTracks().associateBy { it.id }
+        return playlistIds.mapNotNull { byId[it] }
+    }
+
     fun byCategory(category: MusicCategory?): List<MusicTrack> =
         if (category == null) allTracks() else allTracks().filter { it.category == category }
 
@@ -419,7 +465,29 @@ object TokitoMusic {
     }
 
     /**
-     * Reads the media library of the whole phone: the songs, and also the MP4 files (many people keep their songs as MP4
+     * Plag Launcher r0.1.8: takes out of the "Imported" shelf the files that are videos (they were saved when the picker
+     * still accepted MP4). Only used while the player did not ask for videos.
+     */
+    suspend fun removeImportedVideos(context: Context) {
+        loadImported()
+        val app = context.applicationContext
+        val keep = withContext(Dispatchers.IO) {
+            importedTracks.filter { track ->
+                val address = track.uri ?: return@filter true
+                val type = runCatching { app.contentResolver.getType(Uri.parse(address)) }.getOrNull()
+                type == null || !type.startsWith("video/")
+            }
+        }
+        if (keep.size != importedTracks.size) {
+            val playingId = current?.id
+            importedTracks = keep
+            saveImported()
+            if (playingId != null && playingId.startsWith("imp:") && keep.none { it.id == playingId }) stop()
+        }
+    }
+
+    /**
+     * Reads the media library of the whole phone: the songs, and (when the player allows it) also the MP4 files (many people keep their songs as MP4
      * videos, only the sound is played). It needs the permission to read media, and the screen asks for it.
      * Returns how many songs were found.
      */
@@ -440,16 +508,19 @@ object TokitoMusic {
                     "${MediaStore.Audio.Media.IS_NOTIFICATION} = 0 AND ${MediaStore.Audio.Media.IS_ALARM} = 0",
                 "", list
             )
-            val video = if (Build.VERSION.SDK_INT >= 29) {
-                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-            } else {
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            //r0.1.8: the MP4 videos only enter the list when the player asked for it (default: audio files only)
+            if (AllSettings.musicIncludeVideos.getValue()) {
+                val video = if (Build.VERSION.SDK_INT >= 29) {
+                    MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+                } else {
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                }
+                readMedia(
+                    app, video, "mp4", MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE, MediaStore.Video.Media.ARTIST,
+                    "${MediaStore.Video.Media.MIME_TYPE} = 'video/mp4' AND ${MediaStore.Video.Media.DURATION} >= 20000",
+                    "MP4", list
+                )
             }
-            readMedia(
-                app, video, "mp4", MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE, MediaStore.Video.Media.ARTIST,
-                "${MediaStore.Video.Media.MIME_TYPE} = 'video/mp4' AND ${MediaStore.Video.Media.DURATION} >= 20000",
-                "MP4", list
-            )
             list.sortBy { it.name.orEmpty().lowercase() }
             list
         }

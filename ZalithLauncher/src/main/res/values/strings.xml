@@ -4035,7 +4035,7 @@
     <string name="music_cat_imported_desc">Songs you imported. The launcher only remembers where they are, it does not copy the files.</string>
     <string name="music_search_hint">Search songs or artists</string>
     <string name="music_import">Pick files</string>
-    <string name="music_scan">Import everything from the phone</string>
+    <string name="music_scan">Find music on the phone</string>
     <string name="music_scanning">Searching…</string>
     <string name="music_found_label">Songs found</string>
     <string name="music_imported_label">Songs imported</string>
@@ -4113,5 +4113,25 @@
     <string name="home_board_time">Play time</string>
     <string name="home_board_time_value">%1$d h %2$d min</string>
     <string name="home_stream_settings_summary">Tips and tools for streaming and voice chat</string>
+    <string name="music_tab_mine">My Music</string>
+    <string name="music_tab_playlist">Playlist</string>
+    <string name="music_tab_config">Settings</string>
+    <string name="music_tab_eq">Equalizer</string>
+    <string name="music_playlist_empty">Your playlist is empty. Tap the plus on a song in My Music to add it here.</string>
+    <string name="music_playlist_play_all">Play all</string>
+    <string name="music_playlist_clear">Clear playlist</string>
+    <string name="music_cfg_library">Music</string>
+    <string name="music_cfg_enabled">Music on</string>
+    <string name="music_cfg_ingame">Start playing when the game menu opens</string>
+    <string name="music_cfg_videos">Include MP4 videos as music</string>
+    <string name="music_cfg_videos_hint">Off: only audio files appear in the list. On: the MP4 videos of the phone also appear and only their sound plays.</string>
+    <string name="music_cfg_island">Floating island</string>
+    <string name="music_island_size">Island size</string>
+    <string name="music_island_shape">Island shape</string>
+    <string name="music_island_shape_pill">Pill</string>
+    <string name="music_island_shape_square">Square</string>
+    <string name="music_island_shape_cut">Cut</string>
+    <string name="music_island_shape_slant">Slanted</string>
+    <string name="music_island_progress">Progress bar and time</string>
     <!-- ==== Plag p3 end ==== -->
 </resources>

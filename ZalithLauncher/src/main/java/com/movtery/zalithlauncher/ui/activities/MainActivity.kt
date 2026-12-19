@@ -900,13 +900,15 @@ class MainActivity : BaseAppCompatActivity() {
         PlagFluid.applyMaxHz(this)
         ControlManager.checkDefaultAndRefresh(this@MainActivity)
         //Plag Launcher: a song that the launcher paused when it left the screen goes on (nothing starts by itself)
+        TokitoMusic.holdOnPause = false
         TokitoMusic.launcherShown(this)
     }
 
     override fun onPause() {
         //Plag Launcher: the launcher music stops the moment the game (or another app) covers it, so it never plays
         //over the music of the game menu
-        TokitoMusic.launcherHidden()
+        //(r0.1.8: not while the file picker or a permission window of the music is open: the music goes on while browsing)
+        if (!TokitoMusic.holdOnPause) TokitoMusic.launcherHidden()
         super.onPause()
     }
 
