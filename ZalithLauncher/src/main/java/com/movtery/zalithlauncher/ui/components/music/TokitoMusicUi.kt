@@ -427,7 +427,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     val allDeviceSongs = (onDevice + imported).distinctBy { it.id }
     val selectedIds = selectedPlaylist?.let { playlists[it].orEmpty() }.orEmpty()
     val needle = query.trim().lowercase()
-    val source = if (selectedPlaylist == null) allDeviceSongs else selectedIds.mapNotNull { id -> allDeviceSongs.find { it.id == id } }
+    val source = allDeviceSongs
     val shown = source.filter { track ->
         needle.isEmpty() ||
             (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
@@ -531,7 +531,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
                 })
             }
         } else {
-            Text("Selecione uma playlist para adicionar ou remover músicas.", style = MaterialTheme.typography.labelSmall,
+            Text("Abra uma playlist e use + para adicionar músicas ou ✓ para removê-las.", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         note?.let {
