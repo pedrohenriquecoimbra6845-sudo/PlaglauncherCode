@@ -9,8 +9,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
@@ -65,10 +65,20 @@ class TokitoAdpf(private val context: Context) {
                 // sharply from one short sample to the next. This is a pacing hint, not an FPS limiter.
                 smoothedFps = if (smoothedFps <= 0.0) measuredFps.toDouble()
                     else smoothedFps + (measuredFps - smoothedFps) * FPS_SMOOTHING
+
                 val ceiling = TokitoPerf.effectiveCeiling()
                 val hz = displayHz().takeIf { it > 0 } ?: 60
-                val target = (if (ceiling > 0) minOf(ceiling, hz) else hz).coerceIn(30, 240)
-                runCatching { reportApi31(smoothedFps, target) }
+
+                // With VSync enabled, target the panel cadence. With VSync disabled and no explicit
+                // ceiling, ask ADPF for headroom above a 120 Hz panel instead of teaching the scheduler
+                // that 120 FPS is the workload's desired maximum. This remains a scheduling hint only.
+                val targetFps = when {
+                    ceiling > 0 -> minOf(ceiling, hz)
+                    TokitoPerf.effectiveVsync() -> hz
+                    else -> UNCAPPED_TARGET_FPS
+                }.coerceIn(30, 240)
+
+                runCatching { reportApi31(smoothedFps, targetFps) }
                     .onFailure {
                         Logger.warning(TAG, "ADPF hint failed, it is turned off for this run", it)
                         close()
@@ -130,6 +140,7 @@ class TokitoAdpf(private val context: Context) {
     companion object {
         private const val SAMPLE_INTERVAL_MS = 250L
         private const val FPS_SMOOTHING = 0.25
+        private const val UNCAPPED_TARGET_FPS = 240
         /** Android 12 or newer is needed */
         fun supported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     }
