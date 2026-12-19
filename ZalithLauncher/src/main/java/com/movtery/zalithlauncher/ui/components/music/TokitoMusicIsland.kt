@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -188,13 +189,22 @@ private fun IslandBody(
     val palette = PixelState.palette
     val lights = remember(palette.accent, palette.second) { NeonLights(main = palette.accent, second = palette.second) }
     val mode = AllSettings.musicIslandMode.state.coerceIn(0, 2)
+    val sizePercent = AllSettings.musicIslandSize.state.coerceIn(70, 150)
+    val sizeScale = sizePercent / 100f
+    val shapeMode = AllSettings.musicIslandShape.state.coerceIn(0, 3)
+    val islandShape = when (shapeMode) {
+        0 -> RoundedCornerShape(22.dp)
+        1 -> CircleShape
+        2 -> CutCornerShape(topStart = 18.dp, topEnd = 5.dp, bottomEnd = 18.dp, bottomStart = 5.dp)
+        else -> CutCornerShape(topStart = 24.dp, topEnd = 4.dp, bottomEnd = 24.dp, bottomStart = 4.dp)
+    }
     val pillWidth = when (mode) {
         MODE_RHYTHM -> 176.dp
         MODE_LYRICS -> 232.dp
         else -> 204.dp
-    }
+    } * sizeScale
     val width by animateDpAsState(
-        targetValue = if (expanded) CardWidth else pillWidth,
+        targetValue = if (expanded) CardWidth * sizeScale else pillWidth,
         animationSpec = tween(durationMillis = 220),
         label = "island-width"
     )
@@ -205,7 +215,7 @@ private fun IslandBody(
             .padding(8.dp)
             .width(width)
             .neonGlass(
-                shape = RoundedCornerShape(PlagCorners.of(if (expanded) 24.dp else 22.dp)),
+                shape = if (expanded) RoundedCornerShape(PlagCorners.of(24.dp * sizeScale)) else islandShape,
                 lights = lights,
                 glow = 6.dp,
                 line = 1.5.dp,
@@ -766,6 +776,33 @@ private fun IslandSettingsTab(track: MusicTrack, inGame: Boolean) {
             NeonSwitch(
                 checked = AllSettings.musicIslandEnabled.state,
                 onCheckedChange = { AllSettings.musicIslandEnabled.save(it) }
+            )
+        }
+
+        NeonText(
+            text = "Tamanho da Ilha: ${AllSettings.musicIslandSize.state}%",
+            color = PixelColors.TextDim,
+            size = NeonTextSize.SMALL
+        )
+        NeonSlider(
+            modifier = Modifier.fillMaxWidth().height(26.dp),
+            value = AllSettings.musicIslandSize.state.toFloat(),
+            valueRange = 70f..150f,
+            onValueChange = { AllSettings.musicIslandSize.updateState(it.roundToInt()) },
+            onValueChangeFinished = { AllSettings.musicIslandSize.save(AllSettings.musicIslandSize.state) }
+        )
+        NeonText(text = "Formato da Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChoiceButton("Ilha", AllSettings.musicIslandShape.state == 0) { AllSettings.musicIslandShape.save(0) }
+            ChoiceButton("Círculo", AllSettings.musicIslandShape.state == 1) { AllSettings.musicIslandShape.save(1) }
+            ChoiceButton("Geométrica", AllSettings.musicIslandShape.state == 2) { AllSettings.musicIslandShape.save(2) }
+            ChoiceButton("Diagonal", AllSettings.musicIslandShape.state == 3) { AllSettings.musicIslandShape.save(3) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NeonText(modifier = Modifier.weight(1f), text = "Barra de progresso na Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
+            NeonSwitch(
+                checked = AllSettings.musicIslandProgress.state,
+                onCheckedChange = { AllSettings.musicIslandProgress.save(it) }
             )
         }
 
