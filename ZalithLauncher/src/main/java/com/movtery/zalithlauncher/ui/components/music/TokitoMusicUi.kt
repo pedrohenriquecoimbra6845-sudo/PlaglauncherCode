@@ -391,18 +391,19 @@ private fun CategoryChip(text: String, selected: Boolean, onClick: () -> Unit) {
 private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var category by remember { mutableStateOf<MusicCategory?>(null) }
+    var showPlaylist by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
     val scanning = TokitoMusic.scanning
     //read here, so the list is made again when a song is imported, taken out or found
-    val imported = TokitoMusic.importedTracks
     val onDevice = TokitoMusic.deviceTracks
+    val playlistIds = TokitoMusic.playlistIds
     val currentId = TokitoMusic.current?.id
     val playing = TokitoMusic.playing
-    val shown = remember(category, query, imported, onDevice) {
+    val shown = remember(showPlaylist, query, onDevice, playlistIds) {
         val needle = query.trim().lowercase()
-        TokitoMusic.byCategory(category).filter { track ->
+        val source = if (showPlaylist) TokitoMusic.playlistTracks() else onDevice
+        source.filter { track ->
             needle.isEmpty() ||
                 (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
                 track.artist.lowercase().contains(needle)
@@ -412,7 +413,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     fun scan() {
         scope.launch {
             val count = TokitoMusic.scanDevice(context)
-            category = MusicCategory.DEVICE
+            showPlaylist = false
             note = if (count == 0) {
                 context.getString(R.string.music_none_found)
             } else {
@@ -435,7 +436,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     }
 
     LaunchedEffect(Unit) {
-        TokitoMusic.loadImported()
+        TokitoMusic.loadPlaylist()
         //when the phone already allowed it, the songs are found without asking again
         if (hasAudioAccess(context) && TokitoMusic.deviceTracks.isEmpty() && !TokitoMusic.scanning) {
             TokitoMusic.scanDevice(context)
@@ -452,17 +453,11 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
             onValueChange = { query = it }
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item {
-                CategoryChip(stringResource(R.string.music_cat_all), category == null) { category = null }
-            }
-            items(MusicCategory.entries) { entry ->
-                CategoryChip(stringResource(entry.nameRes), category == entry) { category = entry }
-            }
+            item { ActionChip(text = "Músicas do dispositivo", enabled = !showPlaylist, onClick = { showPlaylist = false }) }
+            item { ActionChip(text = "Playlist", enabled = showPlaylist, onClick = { showPlaylist = true }) }
         }
         if (!inGame) {
-            //opening the file picker or the permission window inside the game would pause it, so only the launcher has these
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                //the first button finds every song and MP4 of the whole phone, the second one picks files by hand
                 ActionChip(
                     text = stringResource(if (scanning) R.string.music_scanning else R.string.music_scan),
                     enabled = !scanning,
@@ -470,15 +465,10 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
                         if (hasAudioAccess(context)) scan() else permissionLauncher.launch(audioPermissions())
                     }
                 )
-                ActionChip(
-                    text = stringResource(R.string.music_import),
-                    enabled = true,
-                    onClick = { importLauncher.launch(arrayOf("audio/*", "video/mp4")) }
-                )
             }
         }
         Text(
-            text = stringResource(category?.descRes ?: R.string.music_cat_all_desc),
+            text = if (showPlaylist) "Sua playlist: adicione ou remova músicas pelo botão ao lado de cada faixa." else "Músicas encontradas no armazenamento do dispositivo.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
@@ -501,7 +491,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            } else if (category == MusicCategory.DEVICE && !scanning) {
+            } else if (!showPlaylist && !scanning) {
                 Text(
                     text = stringResource(R.string.music_none_found),
                     style = MaterialTheme.typography.bodySmall,
@@ -518,8 +508,10 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
                     track = track,
                     isCurrent = currentId == track.id,
                     isPlaying = playing,
-                    removable = track.category == MusicCategory.IMPORTED,
-                    onRemove = { TokitoMusic.removeImported(track) },
+                    removable = false,
+                    onRemove = {},
+                    inPlaylist = TokitoMusic.inPlaylist(track),
+                    onTogglePlaylist = { TokitoMusic.togglePlaylist(track) },
                     onClick = {
                         if (currentId == track.id) TokitoMusic.toggle(context)
                         else TokitoMusic.play(context, track, shown)
@@ -612,6 +604,8 @@ private fun TrackRow(
     isPlaying: Boolean,
     removable: Boolean,
     onRemove: () -> Unit,
+    inPlaylist: Boolean = false,
+    onTogglePlaylist: () -> Unit = {},
     onClick: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -661,13 +655,15 @@ private fun TrackRow(
                 tint = cs.onSurfaceVariant.copy(alpha = 0.6f)
             )
         }
+        Text(
+            modifier = Modifier.clip(CircleShape).clickable(onClick = onTogglePlaylist).padding(horizontal = 8.dp, vertical = 5.dp),
+            text = if (inPlaylist) "✓" else "+",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (inPlaylist) cs.primary else cs.onSurfaceVariant
+        )
         if (removable) {
             Icon(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onRemove)
-                    .padding(6.dp),
+                modifier = Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onRemove).padding(6.dp),
                 painter = painterResource(R.drawable.ic_close),
                 contentDescription = null,
                 tint = cs.onSurfaceVariant.copy(alpha = 0.8f)
