@@ -157,20 +157,10 @@ object TokitoPerf {
     fun effectiveCeiling(): Int = 0
 
     /** Vertical sync that is really used */
-    fun effectiveVsync(): Boolean = when {
-        AllSettings.perfSpeedCap.getValue() -> false
-        maxFpsOn() -> false
-        batteryOn() -> true
-        else -> AllSettings.perfVsync.getValue()
-    }
+    fun effectiveVsync(): Boolean = AllSettings.perfVsync.getValue()
 
-    /** The refresh rate that the screen is asked for (0 = the launcher decides) */
-    fun effectiveHz(): Int = when {
-        AllSettings.perfSpeedCap.getValue() -> maxSelectableHz()
-        maxFpsOn() -> maxSelectableHz()
-        batteryOn() -> BATTERY_FPS
-        else -> AllSettings.perfDisplayHz.getValue().coerceAtMost(maxSelectableHz())
-    }
+    /** Android chooses its highest supported display mode; no fixed 120 Hz/FPS ceiling. */
+    fun effectiveHz(): Int = 0
 
     /** Touch dispatch without grouping the events with the frames of the screen */
     fun zeroLatencyTouch(): Boolean = AllSettings.perfZeroLatencyTouch.getValue()
@@ -211,16 +201,8 @@ object TokitoPerf {
         val backupFile = File(gameDir, UNCAP_BACKUP)
         val saved = readBackup(backupFile)
 
-        if (AllSettings.perfSpeedCap.getValue() || maxFpsOn()) {
-            val result = linkedMapOf<String, Pair<String, String>>()
-            linkedMapOf("maxFps" to "260", "enableVsync" to "false").forEach { (key, applied) ->
-                val current = MCOptions.get(key)
-                val original = saved[key]?.first ?: current ?: ABSENT
-                if (current != applied) MCOptions.set(key, applied)
-                result[key] = original to applied
-            }
-            writeBackup(backupFile, result)
-        } else if (saved.isNotEmpty()) {
+        // Never force maxFps=260 or disable VSync to unlock the game.
+        if (saved.isNotEmpty()) {
             saved.forEach { (key, pair) ->
                 val (original, applied) = pair
                 if (MCOptions.get(key) != applied) return@forEach
@@ -275,6 +257,9 @@ object TokitoPerf {
         val oldFormat = mc.isNotEmpty() && mc.isLowerVer("1.16")
         val veryOld = mc.isNotEmpty() && mc.isLowerVer("1.9")
         return buildMap {
+            // Menos chunks ativos e partículas para reduzir picos de renderização.
+            put("renderDistance", "8")
+            put("simulationDistance", "5")
             put("particles", "2")
             put("fancyGraphics", "false")
             put("graphicsMode", "0")

@@ -791,9 +791,19 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (!vmViewModel.keyHandle) return super.dispatchKeyEvent(event)
-
         val isPressed = event.action == KeyEvent.ACTION_DOWN
+        if (AllSettings.gameMenuKeyboardShortcuts.getValue() &&
+            isPressed && event.repeatCount == 0 && vmViewModel.textInputMode != TextInputMode.ENABLE
+        ) {
+            val menuKey = event.keyCode == KeyEvent.KEYCODE_F6 && !event.isCtrlPressed
+            val tabKey = event.isCtrlPressed &&
+                (event.keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 || event.keyCode == KeyEvent.KEYCODE_0)
+            if (menuKey || tabKey) {
+                eventViewModel.sendEvent(EventViewModel.Event.Game.MenuShortcut(event.keyCode, event.isCtrlPressed))
+                return true
+            }
+        }
+        if (!vmViewModel.keyHandle) return super.dispatchKeyEvent(event)
 
         val code = AllSettings.physicalKeyImeCode.state
         if (isPressed && code != null && event.keyCode == code) {
@@ -905,12 +915,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         }
         //Plag Launcher: the screen stays at its highest refresh rate while the game runs (the FPS governor only moves
         //the FPS limit, to an even rate when it can: the screen does not follow the FPS any more)
-        if (!AllSettings.requestMaxRefreshRate.getValue() && !OptimizationProfile.currentMode().limitsFps) {
-            requestedRefreshRate = 0f
-            setPreferredDisplayModeId(0)
-            clearSurfaceFrameRate()
-            return
-        }
         val best = maxRefreshRateMode(display)
         requestedRefreshRate = best.refreshRate
         setPreferredDisplayModeId(best.modeId)

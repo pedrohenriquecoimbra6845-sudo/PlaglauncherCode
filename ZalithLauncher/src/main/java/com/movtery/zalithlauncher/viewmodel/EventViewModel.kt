@@ -65,6 +65,7 @@ class EventViewModel : ViewModel() {
             data object OnBack : Game
             /** [com.movtery.zalithlauncher.game.launch.handler.AbstractHandler.onResume] */
             data object OnResume: Game
+            data class MenuShortcut(val keyCode: Int, val ctrl: Boolean): Game
         }
         sealed interface Terracotta : Event {
             /** 申请 VPN 权限 */

@@ -1238,4 +1238,7 @@
     <string name="mobilador_fps_title">Modo de quadros em alta frequência</string>
     <string name="mobilador_fps_summary">Permite que o jogo use a taxa de atualização mais alta da tela sem o limite opcional de FPS do Launcher.</string>
 
+    <string name="plag_keyboard_shortcuts">Atalhos do teclado</string>
+    <string name="plag_keyboard_shortcuts_enabled">Ativar atalhos do Menu do Jogo</string>
+    <string name="plag_keyboard_shortcuts_hint">F6 abre ou fecha o menu. Ctrl+1 até Ctrl+0 abre as dez primeiras abas.</string>
 </resources>

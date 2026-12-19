@@ -190,8 +190,6 @@ private fun GroupTitle(textRes: Int) {
 @Composable
 fun PerformanceGraphicsCards() {
     val context = LocalContext.current
-    val modeOn = AllSettings.perfBatteryMode.state || AllSettings.perfMaxFpsMode.state || AllSettings.perfSpeedCap.state
-    val supportedRates = remember { TokitoPerf.supportedRates(context) }
 
     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
         ListSettingsCard(
@@ -210,7 +208,6 @@ fun PerformanceGraphicsCards() {
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Middle,
             unit = AllSettings.perfVsync,
-            enabled = !modeOn,
             title = stringResource(R.string.perf_vsync_title),
             summary = stringResource(R.string.perf_vsync_summary)
         )
@@ -237,34 +234,6 @@ fun PerformanceGraphicsCards() {
             onValueChange = { AllSettings.perfClouds.save(it) }
         )
 
-        ListSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            items = TokitoPerf.hzChoices(),
-            currentId = AllSettings.perfDisplayHz.state.toString(),
-            defaultId = "0",
-            enabled = !modeOn,
-            title = stringResource(R.string.perf_hz_title),
-            summary = stringResource(R.string.perf_hz_summary, TokitoPerf.maxSelectableHz()),
-            getItemText = { hz ->
-                when {
-                    hz == 0 -> stringResource(R.string.perf_hz_auto)
-                    supportedRates.isEmpty() || hz in supportedRates -> stringResource(R.string.perf_hz_value, hz)
-                    else -> stringResource(R.string.perf_hz_request, hz)
-                }
-            },
-            getItemId = { it.toString() },
-            getItemSummary = { hz ->
-                if (hz != 0 && supportedRates.isNotEmpty() && hz !in supportedRates) {
-                    Text(
-                        modifier = Modifier.alpha(0.7f),
-                        text = stringResource(R.string.perf_hz_request_note),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            },
-            onValueChange = { AllSettings.perfDisplayHz.save(it) }
-        )
 
         IntSliderSettingsCard(
             modifier = Modifier.fillMaxWidth(),
@@ -293,14 +262,6 @@ fun PerformanceGraphicsCards() {
 
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            unit = AllSettings.requestMaxRefreshRate,
-            title = stringResource(R.string.settings_renderer_max_refresh_rate_title),
-            summary = stringResource(R.string.settings_renderer_max_refresh_rate_summary)
-        )
-
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Bottom,
             unit = AllSettings.sustainedPerformance,
             title = stringResource(R.string.settings_renderer_sustained_performance_title),
@@ -318,35 +279,10 @@ fun PerformanceExperimentalCards() {
     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Top,
-            checked = AllSettings.perfSpeedCap.state,
-            onCheckedChange = { TokitoPerf.setSpeedCap(it) },
-            title = stringResource(R.string.perf_speedcap_title),
-            summary = stringResource(R.string.perf_speedcap_summary)
-        )
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Middle,
             unit = AllSettings.perfSuperMode,
             title = stringResource(R.string.perf_super_title),
             summary = stringResource(R.string.perf_super_summary)
-        )
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            checked = AllSettings.perfBatteryMode.state,
-            onCheckedChange = { TokitoPerf.setBatteryMode(it) },
-            title = stringResource(R.string.perf_battery_title),
-            summary = stringResource(R.string.perf_battery_summary)
-        )
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Bottom,
-            enabled = !AllSettings.perfSpeedCap.state,
-            checked = AllSettings.perfMaxFpsMode.state,
-            onCheckedChange = { TokitoPerf.setMaxFpsMode(it) },
-            title = stringResource(R.string.perf_maxfps_title),
-            summary = stringResource(R.string.perf_maxfps_summary)
         )
     }
 

@@ -878,23 +878,8 @@ fun GameScreen(
             }
         } else {
             val ballAlpha = AllSettings.menuBallOpacity.state / 100f
-            if (AllSettings.showMenuBall.state) {
-                DraggableGameBall(
-                    position = AllSettings.menuBallPos.state,
-                    onPositionChanged = {
-                        AllSettings.menuBallPos.updateState(it)
-                    },
-                    onSavePos = {
-                        AllSettings.menuBallPos.save()
-                    },
-                    opened = viewModel.gameMenuState == MenuState.SHOW,
-                    alpha = ballAlpha,
-                    onClick = {
-                        viewModel.switchMenu()
-                    }
-                )
-            }
 
+            // O menu é aberto pelo teclado (F6); a bolha flutuante foi removida.
             //Plag Launcher: the bubble of the FPS and the side panel (they hide while the menu is open, the menu has its own FPS)
             if (viewModel.gameMenuState != MenuState.SHOW) {
                 if (AllSettings.showFPS.state) {
@@ -944,17 +929,32 @@ fun GameScreen(
                                     viewModel.exitControlEditor()
                                 }
                             )
-                        } else if (!AllSettings.showMenuBall.getValue()) {
-                            viewModel.switchMenu()
                         } else {
-                            //按下返回键
-                            val event = ClickEvent(
-                                type = ClickEvent.Type.Key,
-                                key = ControlEventKeycode.GLFW_KEY_ESCAPE
-                            )
-                            viewModel.onKeyEvent(event, true)
-                            delay(10L.milliseconds)
-                            viewModel.onKeyEvent(event, false)
+                            viewModel.switchMenu()
+                        }
+                    }
+                    is EventViewModel.Event.Game.MenuShortcut -> {
+                        if (!event.ctrl) {
+                            viewModel.gameMenuState =
+                                if (viewModel.gameMenuState == MenuState.SHOW) MenuState.HIDE else MenuState.SHOW
+                        } else {
+                            val tab = when (event.keyCode) {
+                                android.view.KeyEvent.KEYCODE_1 -> 0
+                                android.view.KeyEvent.KEYCODE_2 -> 1
+                                android.view.KeyEvent.KEYCODE_3 -> 2
+                                android.view.KeyEvent.KEYCODE_4 -> 3
+                                android.view.KeyEvent.KEYCODE_5 -> 4
+                                android.view.KeyEvent.KEYCODE_6 -> 5
+                                android.view.KeyEvent.KEYCODE_7 -> 6
+                                android.view.KeyEvent.KEYCODE_8 -> 7
+                                android.view.KeyEvent.KEYCODE_9 -> 8
+                                android.view.KeyEvent.KEYCODE_0 -> 9
+                                else -> -1
+                            }
+                            if (tab >= 0) {
+                                viewModel.controlMenuTabIndex = tab
+                                viewModel.gameMenuState = MenuState.SHOW
+                            }
                         }
                     }
                     is EventViewModel.Event.Game.OnResume -> {
