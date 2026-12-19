@@ -46,18 +46,25 @@ private const val TAG = "TokitoThreadBoost"
  * "Light and fluid chunks" is on, and it puts everything back when it is turned off.
  */
 object TokitoThreadBoost {
-    /** Priorities are `nice` values: the lower, the more CPU time. -8 is URGENT_DISPLAY and -4 is DISPLAY of Android. */
-    private const val RENDER_PRIORITY = -8
-    private const val SERVER_PRIORITY = -4
+    /**
+     * Keep the render thread at Android's normal display priority, not URGENT_DISPLAY.
+     * URGENT_DISPLAY can starve chunk workers and other game threads on small-core devices,
+     * creating worse frame-time spikes even when the average FPS looks higher.
+     */
+    private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
+    private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
+    private const val WORKER_PRIORITY = 1
+    private const val SCAN_EVERY_MS = 3000L
 
-    /** A few steps behind (never 10 or more: that is the background group) */
-    private const val WORKER_PRIORITY = 4
-    private const val SCAN_EVERY_MS = 2000L
+    private data class PriorityChange(
+        val original: Int,
+        val applied: Int
+    )
 
-    /** The threads that were changed: thread id to the priority that was set (a thread that cannot be changed is kept here too, so it is not tried again) */
-    private val changed = HashMap<Int, Int>()
+    private val lock = Any()
+    /** TID -> exact priority before this helper changed it. */
+    private val changed = HashMap<Int, PriorityChange>()
 
-    /** Looks for the threads of the game every two seconds (the workers are created while the game runs) */
     fun launchIn(scope: CoroutineScope): Job = scope.launch(Dispatchers.Default) {
         try {
             while (isActive) {
@@ -72,7 +79,6 @@ object TokitoThreadBoost {
     private fun priorityFor(name: String): Int? = when {
         name == "Render thread" || name == "Client thread" -> RENDER_PRIORITY
         name == "Server thread" -> SERVER_PRIORITY
-        //workers of the game (names of the threads are cut at 15 characters by Linux)
         name.startsWith("Worker-Main") ||
             name.startsWith("Chunk Batcher") ||
             name.contains("Chunk Build", ignoreCase = true) ||
@@ -80,7 +86,7 @@ object TokitoThreadBoost {
         else -> null
     }
 
-    private fun scan() {
+    private fun scan() = synchronized(lock) {
         val alive = HashSet<Int>()
         runCatching {
             File("/proc/self/task").listFiles()?.forEach { dir ->
@@ -88,29 +94,31 @@ object TokitoThreadBoost {
                 alive.add(tid)
                 val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("")
                 val wanted = priorityFor(name) ?: return@forEach
-                if (changed[tid] == wanted) return@forEach
-                changed[tid] = wanted
+                val previous = changed[tid]
+                if (previous?.applied == wanted) return@forEach
+
                 try {
+                    // Preserve the real starting value; never record a failed change.
+                    val original = previous?.original ?: Process.getThreadPriority(tid)
                     Process.setThreadPriority(tid, wanted)
-                    Logger.info(TAG, "Thread \"$name\" ($tid): priority $wanted")
+                    changed[tid] = PriorityChange(original, wanted)
                 } catch (e: Exception) {
-                    //the system did not allow it: the thread stays as it was
+                    if (previous == null) changed.remove(tid)
                     Logger.warning(TAG, "Thread \"$name\" ($tid): priority $wanted was refused", e)
                 }
             }
         }
-        //a thread that ended must not stay in the list (its id can be used again by another thread)
+        // A dead TID may be reused by an unrelated thread; discard it immediately.
         changed.keys.retainAll(alive)
     }
 
-    /** Puts the threads that were changed back to the normal priority */
-    fun restore() {
-        if (changed.isEmpty()) return
-        changed.keys.forEach { tid ->
+    /** Restore each thread's exact priority from before this helper changed it. */
+    fun restore() = synchronized(lock) {
+        changed.forEach { (tid, change) ->
             try {
-                Process.setThreadPriority(tid, Process.THREAD_PRIORITY_DEFAULT)
+                Process.setThreadPriority(tid, change.original)
             } catch (_: Exception) {
-                //the thread ended
+                // The thread has ended.
             }
         }
         changed.clear()
