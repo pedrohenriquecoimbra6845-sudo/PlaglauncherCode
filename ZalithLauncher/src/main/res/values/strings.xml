@@ -4142,12 +4142,12 @@
     <string name="mobilador_zero_latency_title">Fast controls (low touch latency)</string>
     <string name="mobilador_zero_latency_summary">Send touch input to the game without waiting for the next screen frame. Helps reduce touch response delay.</string>
     <string name="mobilador_adpf_title">Adaptive CPU scheduling</string>
-    <string name="mobilador_adpf_summary">Use Android's performance scheduler while the game is rendering, when supported by the device.</string>
+    <string name="mobilador_adpf_summary">Use Android’s performance scheduler while the game is rendering, when supported by the device.</string>
     <string name="mobilador_hide_ball_title">Hide the floating game-menu button</string>
     <string name="mobilador_hide_ball_summary">Turn off the on-screen menu bubble. You can enable it again in this section.</string>
     <string name="mobilador_camera_smoothing_title">Smooth camera sensor input</string>
     <string name="mobilador_camera_smoothing_summary">Apply the existing gyroscope smoothing filter to reduce abrupt camera movement when gyro control is enabled.</string>
     <string name="mobilador_fps_title">High-refresh frame mode</string>
-    <string name="mobilador_fps_summary">Allow the game to use the display's higher refresh rate without the launcher's optional frame cap.</string>
+    <string name="mobilador_fps_summary">Allow the game to use the display’s higher refresh rate without the launcher’s optional frame cap.</string>
 
 </resources>
