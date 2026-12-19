@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoNotices
+import com.movtery.zalithlauncher.tokito.TokitoPackInfo
 import com.movtery.zalithlauncher.tokito.TokitoUpdates
 import com.movtery.zalithlauncher.tokito.music.TokitoMusic
 import com.movtery.zalithlauncher.ui.components.music.TrackCover
