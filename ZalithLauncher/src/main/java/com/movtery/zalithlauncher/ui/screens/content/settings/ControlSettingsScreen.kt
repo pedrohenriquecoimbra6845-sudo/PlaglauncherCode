@@ -616,7 +616,7 @@ private fun GameMenuKeyTrigger(
         if (operation == MenuKeyOperation.None) {
             IconTextButton(
                 onClick = { changeOperation(MenuKeyOperation.Bind) },
-                painter = painterResource(R.drawable.ic_keyboard),
+                painter = painterResource(R.drawable.ic_keyboard_arrow_up),
                 contentDescription = "Alterar tecla",
                 text = formatKeyCode(AllSettings.gameMenuKeyCode.state)
             )
