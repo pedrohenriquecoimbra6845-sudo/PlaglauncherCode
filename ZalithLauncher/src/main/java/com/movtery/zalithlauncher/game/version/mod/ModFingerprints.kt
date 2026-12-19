@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
+import java.util.LinkedHashMap
 
 /** CurseForge 指纹计算时需要剔除的空白字节：\t、\n、\r、空格 */
 val CURSEFORGE_FINGERPRINT_SKIP_BYTES = listOf(0x9, 0xa, 0xd, 0x20)
@@ -58,16 +58,29 @@ private object ModFingerprintMemoryCache {
         val length: Long
     )
 
-    private val cache = ConcurrentHashMap<String, Entry>()
+    private const val MAX_ENTRIES = 96
+    private val cache = LinkedHashMap<String, Entry>(MAX_ENTRIES, 0.75f, true)
 
+    @Synchronized
     fun get(file: File): ModFingerprints? {
-        return cache[file.absolutePath]
-            ?.takeIf { it.lastModified == file.lastModified() && it.length == file.length() }
-            ?.fingerprints
+        val key = file.absolutePath
+        val entry = cache[key] ?: return null
+        if (entry.lastModified != file.lastModified() || entry.length != file.length()) {
+            cache.remove(key)
+            return null
+        }
+        return entry.fingerprints
     }
 
+    @Synchronized
     fun put(file: File, fingerprints: ModFingerprints) {
         cache[file.absolutePath] = Entry(fingerprints, file.lastModified(), file.length())
+        while (cache.size > MAX_ENTRIES) {
+            val iterator = cache.entries.iterator()
+            if (!iterator.hasNext()) break
+            iterator.next()
+            iterator.remove()
+        }
     }
 }
 

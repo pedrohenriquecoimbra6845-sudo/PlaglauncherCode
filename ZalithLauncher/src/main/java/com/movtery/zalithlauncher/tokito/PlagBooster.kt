@@ -22,9 +22,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
-import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ApplicationInfo
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -40,27 +38,11 @@ private const val TAG = "PlagBooster"
 /**
  * Plag Launcher: the Plag Booster.
  *
- * What it really does (and nothing more):
- * 1. **Memory:** asks the launcher to drop its picture caches, collects garbage, and asks Android to close the apps
- *    that are idle in the background (`killBackgroundProcesses`: Android only closes apps that nobody sees or
- *    hears, so a music player or a live that is running is not touched, and the system may reopen some of them).
- *    The free memory is measured before and after, and the report shows the real numbers.
- * 2. **CPU / GPU:** it turns on what the launcher can ask the system for: sustained performance mode (steady
- *    clocks without the sudden throttle), ADPF hints (the system raises the speed of the threads that draw the
- *    game when the game is late), touch without delay, and the highest refresh rate that the phone has.
- *    The launcher cannot overclock the phone; Android does not allow it.
- * 3. **Heat:** when the phone is already hot (thermal status of Android or battery temperature), the focus
- *    changes to cooling: the frame limit goes to 60 FPS so the phone stops making more heat than it can drop.
- *
- * Everything that changes a setting is saved so [undo] can put it back.
+ * Releases optional memory owned by this launcher and uses supported app-scoped performance hints.
+ * Android and device firmware retain full control of thermal management and clock throttling.
+ * Minecraft options and other applications are never modified.
  */
 object PlagBooster {
-    /** Battery temperature (degrees) from which the phone counts as hot */
-    private const val HOT_BATTERY_C = 41f
-
-    /** FPS limit that the cooling focus uses */
-    private const val COOLING_FPS = 60
-
     enum class Focus { PERFORMANCE, COOLING }
 
     /** How the phone is at one moment */
@@ -76,8 +58,6 @@ object PlagBooster {
     ) {
         val usedPercent: Int get() = if (totalMb <= 0) 0 else (100 - availMb * 100 / totalMb).coerceIn(0, 100)
 
-        /** The phone is hot: Android reports at least "moderate" or the battery is above 41 degrees */
-        val hot: Boolean get() = thermalStatus >= 2 || (batteryTempC ?: 0f) >= HOT_BATTERY_C
     }
 
     /** What a run did. [applied] and [notes] are string resources. */
@@ -123,7 +103,7 @@ object PlagBooster {
     suspend fun run(context: Context): Report = withContext(Dispatchers.Default) {
         val app = context.applicationContext
         val before = snapshot(app)
-        val focus = if (before.hot) Focus.COOLING else Focus.PERFORMANCE
+        val focus = Focus.PERFORMANCE
         val applied = mutableListOf<Int>()
         val notes = mutableListOf<Int>()
         val undo = linkedMapOf<String, String>()
@@ -131,9 +111,6 @@ object PlagBooster {
         // ---- 1. memory
         val trimmed = trimLauncher(app)
         if (trimmed) applied.add(R.string.plag_booster_did_cache)
-        val closed = closeIdleApps(app)
-        if (closed > 0) applied.add(R.string.plag_booster_did_apps)
-        else notes.add(R.string.plag_booster_note_no_apps)
 
         // ---- 2. CPU / GPU asks
         val power = app.getSystemService(PowerManager::class.java)
@@ -146,10 +123,6 @@ object PlagBooster {
         } else {
             notes.add(R.string.plag_booster_note_no_sustained)
         }
-        changeBool(undo, "requestMaxRefreshRate", AllSettings.requestMaxRefreshRate.getValue(), true) {
-            AllSettings.requestMaxRefreshRate.save(it)
-        }
-        applied.add(R.string.plag_booster_did_refresh)
         changeBool(undo, "perfZeroLatencyTouch", AllSettings.perfZeroLatencyTouch.getValue(), true) {
             AllSettings.perfZeroLatencyTouch.save(it)
         }
@@ -161,23 +134,13 @@ object PlagBooster {
             notes.add(R.string.plag_booster_note_no_adpf)
         }
 
-        // ---- 3. heat
-        if (focus == Focus.COOLING) {
-            val ceiling = AllSettings.perfFpsCeiling.getValue()
-            if (ceiling == 0 || ceiling > COOLING_FPS) {
-                undo["perfFpsCeiling"] = ceiling.toString()
-                AllSettings.perfFpsCeiling.save(COOLING_FPS)
-            }
-            applied.add(R.string.plag_booster_did_cooling)
-        }
-
         AllSettings.plagBoosterUndo.save(undo.entries.joinToString("\n") { (key, value) -> "$key=$value" })
 
         // Android needs a moment to count the memory that was given back
         delay(900)
         val after = snapshot(app)
 
-        val report = Report(focus, before, after, closed, applied, notes)
+        val report = Report(focus, before, after, 0, applied, notes)
         AllSettings.plagBoosterLast.save(System.currentTimeMillis())
         AllSettings.plagBoosterFreedMb.save(report.freedMb.coerceAtMost(100000))
         report
@@ -191,10 +154,8 @@ object PlagBooster {
             val value = line.substringAfter('=')
             when (key) {
                 "sustainedPerformance" -> AllSettings.sustainedPerformance.save(value.toBoolean())
-                "requestMaxRefreshRate" -> AllSettings.requestMaxRefreshRate.save(value.toBoolean())
                 "perfZeroLatencyTouch" -> AllSettings.perfZeroLatencyTouch.save(value.toBoolean())
                 "perfAdpf" -> AllSettings.perfAdpf.save(value.toBoolean())
-                "perfFpsCeiling" -> AllSettings.perfFpsCeiling.save(value.toIntOrNull() ?: 0)
             }
         }
         AllSettings.plagBoosterUndo.save("")
@@ -219,39 +180,9 @@ object PlagBooster {
     /** The launcher gives back what it keeps for speed (picture caches) */
     private fun trimLauncher(app: Context): Boolean {
         return runCatching {
-            (app as? Application)?.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
-            Runtime.getRuntime().gc()
+            (app as? Application)?.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
             true
         }.getOrDefault(false)
     }
 
-    /**
-     * Asks Android to close the apps that are idle in the background. System apps, the launcher of the phone,
-     * the keyboard and this app are left alone. Returns how many apps were asked.
-     */
-    private fun closeIdleApps(app: Context): Int {
-        val manager = app.getSystemService(ActivityManager::class.java) ?: return 0
-        val pm = app.packageManager
-        val home = runCatching {
-            pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-        }.getOrNull()
-
-        val launchable = runCatching {
-            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-        }.getOrDefault(emptyList())
-
-        var count = 0
-        launchable.map { it.activityInfo }.distinctBy { it.packageName }.forEach { info ->
-            val pkg = info.packageName
-            if (pkg == app.packageName || pkg == home) return@forEach
-            val flags = info.applicationInfo?.flags ?: 0
-            //apps that came with the phone are not touched, only the ones that the person installed
-            if (flags and ApplicationInfo.FLAG_SYSTEM != 0) return@forEach
-            runCatching {
-                manager.killBackgroundProcesses(pkg)
-                count++
-            }.onFailure { Logger.warning(TAG, "Could not close $pkg", it) }
-        }
-        return count
-    }
 }
