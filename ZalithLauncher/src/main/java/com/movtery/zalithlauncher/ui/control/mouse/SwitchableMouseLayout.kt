@@ -84,6 +84,7 @@ fun SwitchableMouseLayout(
     modifier: Modifier = Modifier,
     screenSize: IntSize,
     cursorMode: CursorMode,
+    forceShowCursor: Boolean = false,
     controlMode: MouseControlMode = AllSettings.mouseControlMode.state,
     touchBlockMode: MouseTouchBlockMode = AllSettings.mouseTouchBlockMode.state,
     enableMouseClick: Boolean = AllSettings.enableMouseClick.state,
@@ -152,9 +153,9 @@ fun SwitchableMouseLayout(
     fun updateMousePointer(show: Boolean) {
         showMousePointer = show
     }
-    LaunchedEffect(cursorMode, hideMouseInClickMode) {
+    LaunchedEffect(cursorMode, hideMouseInClickMode, forceShowCursor) {
         updateMousePointer(
-            show = if (cursorMode == CURSOR_ENABLED) {
+            show = if (forceShowCursor) true else if (cursorMode == CURSOR_ENABLED) {
                 when {
                     //物理鼠标已连接 && 当前为物理鼠标模式：是否为抓获控制模式
                     PhysicalMouseChecker.physicalMouseConnected && isPhysicalMouseMode -> requestPointerCapture
@@ -301,8 +302,17 @@ fun SwitchableMouseLayout(
             onPointerMove = { offset, isMoveOnly ->
                 when (cursorMode) {
                     CURSOR_DISABLED -> {
-                        updateMousePointer(false)
-                        onCapturedMove(offset)
+                        if (forceShowCursor) {
+                            updateMousePointer(true)
+                            pointerPosition = Offset(
+                                x = (pointerPosition.x + offset.x * speedFactor).coerceIn(0f, screenWidth),
+                                y = (pointerPosition.y + offset.y * speedFactor).coerceIn(0f, screenHeight)
+                            )
+                            updatePointerPos(pointerPosition)
+                        } else {
+                            updateMousePointer(false)
+                            onCapturedMove(offset)
+                        }
                     }
                     CURSOR_ENABLED -> {
                         pointerPosition = if (isMoveOnly || controlMode == MouseControlMode.SLIDE) {
@@ -323,8 +333,17 @@ fun SwitchableMouseLayout(
             onMouseMove = { offset ->
                 when (cursorMode) {
                     CURSOR_DISABLED -> {
-                        updateMousePointer(false)
-                        onCapturedMove(offset)
+                        if (forceShowCursor) {
+                            updateMousePointer(true)
+                            pointerPosition = Offset(
+                                x = (pointerPosition.x + offset.x * speedFactor).coerceIn(0f, screenWidth),
+                                y = (pointerPosition.y + offset.y * speedFactor).coerceIn(0f, screenHeight)
+                            )
+                            updatePointerPos(pointerPosition)
+                        } else {
+                            updateMousePointer(false)
+                            onCapturedMove(offset)
+                        }
                     }
                     CURSOR_ENABLED -> {
                         if (capturePointer) {
