@@ -434,7 +434,7 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) scan() else note = context.getString(R.string.music_permission_denied)
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(TokitoMusic.importedTracks, TokitoMusic.deviceTracks) {
         TokitoMusic.loadPlaylist()
         TokitoMusic.loadImported()
         if (hasAudioAccess(context) && TokitoMusic.deviceTracks.isEmpty() && !TokitoMusic.scanning) {
