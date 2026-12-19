@@ -23,6 +23,10 @@ sourceSets {
 			// Code shared by every version of the mod: plain Java, no game classes.
 			srcDir '../common/java'
 		}
+		resources {
+			// The pictures of the mod (launchers, badges, intro, font): the same for every version.
+			srcDir '../common/resources'
+		}
 	}
 }
 

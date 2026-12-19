@@ -37,6 +37,11 @@ public final class NucleoIcons {
     };
     // ICON-IDS-END
 
+    /** How many pictures there are. */
+    public static int count() {
+        return IDS.length;
+    }
+
     /** All the ids (a copy). */
     public static String[] ids() {
         return IDS.clone();

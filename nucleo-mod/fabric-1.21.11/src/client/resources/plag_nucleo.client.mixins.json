@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "com.plag.nucleo.fabric.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ChatComponentMixin",
+		"EntityMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}
