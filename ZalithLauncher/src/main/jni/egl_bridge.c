@@ -430,17 +430,20 @@ Java_org_lwjgl_vulkan_VK_getVulkanDriverHandle(ABI_COMPAT JNIEnv *env, ABI_COMPA
 }
 
 EXTERNAL_API void pojavSwapInterval(int interval) {
-    lastSwapInterval = interval;
+    // Plag: do not let a menu/inventory swap interval impose an artificial FPS ceiling.
+    // The Minecraft option remains untouched; only the native presentation interval is uncapped.
+    (void) interval;
+    lastSwapInterval = 0;
 
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
      || pojav_environ->config_renderer == RENDERER_GL4ES)
     {
-        br_swap_interval(interval);
+        br_swap_interval(0);
     }
 
     if (pojav_environ->config_renderer == RENDERER_VIRGL)
     {
-        virglSwapInterval(interval);
+        virglSwapInterval(0);
     }
 
 }

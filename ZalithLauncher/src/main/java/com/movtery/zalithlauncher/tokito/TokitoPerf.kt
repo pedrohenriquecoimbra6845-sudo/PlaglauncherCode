@@ -154,7 +154,7 @@ object TokitoPerf {
     fun effectiveCeiling(): Int = 0
 
     /** Vertical sync that is really used */
-    fun effectiveVsync(): Boolean = AllSettings.perfVsync.getValue()
+    fun effectiveVsync(): Boolean = false // Native presentation stays uncapped, including inventory and menus.
 
     /** Android chooses its highest supported display mode; no fixed 120 Hz/FPS ceiling. */
     fun effectiveHz(): Int = 0
