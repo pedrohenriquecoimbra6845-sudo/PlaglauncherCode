@@ -162,15 +162,9 @@ class FpsGovernor(
     }
 
     /** Manual FPS cap is disabled; only legacy Battery/Survival/Live profile behavior can contribute. */
-    private fun computeCeiling(): Int {
-        val manual = TokitoPerf.effectiveCeiling()
-        val byMode = mode.fpsCeilingCap
-        return when {
-            byMode == Int.MAX_VALUE -> manual
-            manual > 0 -> minOf(manual, byMode)
-            else -> byMode
-        }
-    }
+    /** User-selected frame caps and optimization-profile ceilings are disabled.
+     * Only the critical-temperature safety brake may temporarily reduce FPS. */
+    private fun computeCeiling(): Int = 0
 
     /** The limit of the safety brake: 60 FPS, or the ceiling of the player when it is lower */
     private fun brakeLimit(): Int = if (ceiling in 1 until BRAKE_FPS) ceiling else BRAKE_FPS
