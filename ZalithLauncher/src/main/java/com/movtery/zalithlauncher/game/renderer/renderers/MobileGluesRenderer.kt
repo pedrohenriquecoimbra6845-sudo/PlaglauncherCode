@@ -200,11 +200,13 @@ object MobileGluesRenderer : ConfigurableRenderer {
             emptyValue = ConfigScalar.IntValue(-1),
             target = ConfigTarget.JsonField("maxGlslCacheSize")
         )
+        // Keep GPU timer queries opt-in: some mobile drivers serialize timestamp reads
+        // with rendering and can cause visible frame stalls during combat/effects.
         switch(
             id = "enableExtTimerQuery",
             title = R.string.renderer_config_mg_ext_timer_title,
             description = R.string.renderer_config_mg_ext_timer_desc,
-            default = true,
+            default = false,
             target = ConfigTarget.JsonField("enableExtTimerQuery")
         )
         switch(
