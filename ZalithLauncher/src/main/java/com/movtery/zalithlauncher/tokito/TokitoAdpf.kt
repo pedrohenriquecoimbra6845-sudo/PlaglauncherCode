@@ -69,13 +69,13 @@ class TokitoAdpf(private val context: Context) {
                 val ceiling = TokitoPerf.effectiveCeiling()
                 val hz = displayHz().takeIf { it > 0 } ?: 60
 
-                // With VSync enabled, target the panel cadence. With VSync disabled and no explicit
-                // ceiling, ask ADPF for headroom above a 120 Hz panel instead of teaching the scheduler
-                // that 120 FPS is the workload's desired maximum. This remains a scheduling hint only.
+                // Use the real panel cadence as the CPU scheduling target. Asking for 240 FPS
+                // unconditionally on a 60/90/120 Hz display can over-boost CPU work, add heat,
+                // and make sustained frame times less stable. This is only an ADPF hint:
+                // it neither caps Minecraft FPS nor forces GPU utilization.
                 val targetFps = when {
                     ceiling > 0 -> minOf(ceiling, hz)
-                    TokitoPerf.effectiveVsync() -> hz
-                    else -> UNCAPPED_TARGET_FPS
+                    else -> hz
                 }.coerceIn(30, 240)
 
                 runCatching { reportApi31(smoothedFps, targetFps) }
@@ -138,7 +138,9 @@ class TokitoAdpf(private val context: Context) {
     }
 
     companion object {
-        private const val SAMPLE_INTERVAL_MS = 250L
+        // CallbackBridge's FPS counter is refreshed in one-second windows; sample at that
+        // cadence instead of repeatedly reporting the same stale value four times.
+        private const val SAMPLE_INTERVAL_MS = 1000L
         private const val FPS_SMOOTHING = 0.25
         private const val UNCAPPED_TARGET_FPS = 240
         /** Android 12 or newer is needed */
