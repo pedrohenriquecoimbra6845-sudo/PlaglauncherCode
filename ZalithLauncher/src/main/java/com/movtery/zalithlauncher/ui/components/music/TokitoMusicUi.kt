@@ -391,35 +391,54 @@ private fun CategoryChip(text: String, selected: Boolean, onClick: () -> Unit) {
 private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showPlaylist by remember { mutableStateOf(false) }
+    var selectedPlaylist by remember { mutableStateOf<String?>(null) }
+    var playlistName by remember { mutableStateOf("") }
+    var playlists by remember(context) {
+        val prefs = context.getSharedPreferences("plag_music_playlists", Context.MODE_PRIVATE)
+        val loaded = runCatching {
+            val root = org.json.JSONObject(prefs.getString("lists", "{}") ?: "{}")
+            buildMap {
+                val keys = root.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val array = root.optJSONArray(key) ?: continue
+                    put(key, (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) })
+                }
+            }
+        }.getOrDefault(emptyMap())
+        mutableStateOf(loaded)
+    }
     var query by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
     val scanning = TokitoMusic.scanning
-    //read here, so the list is made again when a song is imported, taken out or found
     val onDevice = TokitoMusic.deviceTracks
-    val playlistIds = TokitoMusic.playlistIds
+    val imported = TokitoMusic.importedTracks
     val currentId = TokitoMusic.current?.id
     val playing = TokitoMusic.playing
-    val shown = remember(showPlaylist, query, onDevice, playlistIds) {
-        val needle = query.trim().lowercase()
-        val source = if (showPlaylist) TokitoMusic.playlistTracks() else onDevice
-        source.filter { track ->
-            track.category == MusicCategory.DEVICE &&
-            needle.isEmpty() ||
-                (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
-                track.artist.lowercase().contains(needle)
-        }
+
+    fun saveLists(value: Map<String, List<String>>) {
+        playlists = value
+        val root = org.json.JSONObject()
+        value.forEach { (name, ids) -> root.put(name, org.json.JSONArray(ids)) }
+        context.getSharedPreferences("plag_music_playlists", Context.MODE_PRIVATE)
+            .edit().putString("lists", root.toString()).apply()
+    }
+
+    val allDeviceSongs = (onDevice + imported).distinctBy { it.id }
+    val selectedIds = selectedPlaylist?.let { playlists[it].orEmpty() }.orEmpty()
+    val needle = query.trim().lowercase()
+    val source = if (selectedPlaylist == null) allDeviceSongs else selectedIds.mapNotNull { id -> allDeviceSongs.find { it.id == id } }
+    val shown = source.filter { track ->
+        needle.isEmpty() ||
+            (track.name ?: context.getString(track.title)).lowercase().contains(needle) ||
+            track.artist.lowercase().contains(needle)
     }
 
     fun scan() {
         scope.launch {
             val count = TokitoMusic.scanDevice(context)
-            showPlaylist = false
-            note = if (count == 0) {
-                context.getString(R.string.music_none_found)
-            } else {
-                context.getString(R.string.music_found_label) + ": " + count
-            }
+            note = if (count == 0) context.getString(R.string.music_none_found)
+            else context.getString(R.string.music_found_label) + ": " + count
         }
     }
 
@@ -428,81 +447,114 @@ private fun Library(modifier: Modifier = Modifier, inGame: Boolean) {
     }
     LaunchedEffect(Unit) {
         TokitoMusic.loadPlaylist()
-        //when the phone already allowed it, the songs are found without asking again
+        TokitoMusic.loadImported()
         if (hasAudioAccess(context) && TokitoMusic.deviceTracks.isEmpty() && !TokitoMusic.scanning) {
             TokitoMusic.scanDevice(context)
         }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        SearchBox(
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            value = query,
-            onValueChange = { query = it }
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { ActionChip(text = "Músicas do dispositivo", enabled = !showPlaylist, onClick = { showPlaylist = false }) }
-            item { ActionChip(text = "Playlist", enabled = showPlaylist, onClick = { showPlaylist = true }) }
-        }
-        if (!inGame) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ActionChip(
-                    text = stringResource(if (scanning) R.string.music_scanning else R.string.music_scan),
-                    enabled = !scanning,
-                    onClick = {
-                        if (hasAudioAccess(context)) scan() else permissionLauncher.launch(audioPermissions())
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("PLAG MUSIC", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(selectedPlaylist ?: "Sua biblioteca", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                )
+                    Text("${shown.size} faixas", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("Organize suas músicas em playlists próprias.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text(
-            text = if (showPlaylist) "Sua playlist: adicione ou remova músicas pelo botão ao lado de cada faixa." else "Músicas encontradas no armazenamento do dispositivo.",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        val message = note
-        if (message != null) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+        SearchBox(modifier = Modifier.fillMaxWidth(), value = query, onValueChange = { query = it })
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ActionChip(text = "Biblioteca", enabled = selectedPlaylist == null, onClick = { selectedPlaylist = null })
+            if (!inGame) ActionChip(
+                text = if (scanning) "Lendo..." else "Atualizar músicas",
+                enabled = !scanning,
+                onClick = { if (hasAudioAccess(context)) scan() else permissionLauncher.launch(audioPermissions()) }
             )
         }
-        if (shown.isEmpty()) {
-            if (query.isNotBlank()) {
-                Text(
-                    text = stringResource(R.string.music_no_results),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else if (!showPlaylist && !scanning) {
-                Text(
-                    text = stringResource(R.string.music_none_found),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BasicTextField(
+                value = playlistName,
+                onValueChange = { playlistName = it.take(32) },
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (playlistName.isEmpty()) Text("Nome da nova playlist...", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                        inner()
+                    }
+                }
+            )
+            ActionChip(text = "＋ Criar", enabled = playlistName.isNotBlank(), onClick = {
+                val name = playlistName.trim()
+                if (name.isNotEmpty() && playlists.keys.none { it.equals(name, true) }) {
+                    saveLists(playlists + (name to emptyList()))
+                    selectedPlaylist = name
+                    playlistName = ""
+                    note = "Playlist criada. Adicione faixas pelo botão +."
+                } else note = "Escolha um nome novo para a playlist."
+            })
+        }
+        if (playlists.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(playlists.keys.toList(), key = { it }) { name ->
+                    ActionChip(text = name, enabled = selectedPlaylist != name, onClick = { selectedPlaylist = name })
+                }
             }
         }
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+        if (selectedPlaylist != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${selectedIds.size} músicas nesta playlist", modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ActionChip(text = "Excluir playlist", enabled = true, onClick = {
+                    val updated = playlists - selectedPlaylist!!
+                    saveLists(updated)
+                    selectedPlaylist = null
+                    note = "Playlist excluída."
+                })
+            }
+        } else {
+            Text("Selecione uma playlist para adicionar ou remover músicas.", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        note?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (shown.isEmpty()) {
+            Text(if (selectedPlaylist != null) "Playlist vazia. Volte à Biblioteca e adicione músicas com +."
+                else if (query.isNotBlank()) stringResource(R.string.music_no_results)
+                else stringResource(R.string.music_none_found),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(shown, key = { _, track -> track.id }) { _, track ->
+                val inList = selectedPlaylist?.let { playlists[it].orEmpty().contains(track.id) } ?: false
                 TrackRow(
-                    track = track,
-                    isCurrent = currentId == track.id,
-                    isPlaying = playing,
-                    removable = false,
-                    onRemove = {},
-                    inPlaylist = TokitoMusic.inPlaylist(track),
-                    onTogglePlaylist = { TokitoMusic.togglePlaylist(track) },
+                    track = track, isCurrent = currentId == track.id, isPlaying = playing,
+                    removable = false, onRemove = {}, inPlaylist = inList,
+                    onTogglePlaylist = {
+                        val name = selectedPlaylist ?: return@TrackRow
+                        val ids = playlists[name].orEmpty()
+                        saveLists(playlists + (name to if (track.id in ids) ids - track.id else ids + track.id))
+                    },
                     onClick = {
                         if (currentId == track.id) TokitoMusic.toggle(context)
                         else TokitoMusic.play(context, track, shown)
