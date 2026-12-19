@@ -797,7 +797,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         if (AllSettings.gameMenuKeyboardShortcuts.getValue() &&
             isPressed && event.repeatCount == 0 && vmViewModel.textInputMode != TextInputMode.ENABLE
         ) {
-            val menuKey = event.keyCode == KeyEvent.KEYCODE_F6 && !event.isCtrlPressed
+            val menuKey = event.keyCode == AllSettings.gameMenuKeyCode.state && !event.isCtrlPressed
             val tabKey = event.isCtrlPressed &&
                 (event.keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 || event.keyCode == KeyEvent.KEYCODE_0)
             if (menuKey || tabKey) {

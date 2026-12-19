@@ -109,6 +109,7 @@ import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableFpsBall
 import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableGameBall
 import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableStatsPanel
 import com.movtery.zalithlauncher.ui.screens.game.elements.TokitoGameMenu
+import com.movtery.zalithlauncher.utils.device.PhysicalMouseChecker
 import com.movtery.zalithlauncher.ui.screens.game.elements.TokitoLoadingOverlay
 import com.movtery.zalithlauncher.ui.screens.game.elements.TokitoRestartOverlay
 import com.movtery.zalithlauncher.ui.screens.game.elements.ForceCloseOperation
@@ -882,6 +883,19 @@ fun GameScreen(
             // O menu é aberto pelo teclado (F6); a bolha flutuante foi removida.
             //Plag Launcher: the bubble of the FPS and the side panel (they hide while the menu is open, the menu has its own FPS)
             if (viewModel.gameMenuState != MenuState.SHOW) {
+                // Touch devices get the draggable menu button; a physical mouse/keyboard uses its bound key.
+                if (!PhysicalMouseChecker.physicalMouseConnected) {
+                    DraggableGameBall(
+                        position = AllSettings.menuBallPos.state,
+                        onPositionChanged = { AllSettings.menuBallPos.updateState(it) },
+                        onSavePos = { AllSettings.menuBallPos.save() },
+                        opened = false,
+                        alpha = ballAlpha,
+                        onClick = {
+                            viewModel.gameMenuState = MenuState.SHOW
+                        }
+                    )
+                }
                 if (AllSettings.showFPS.state) {
                     DraggableFpsBall(
                         position = AllSettings.fpsBallPos.state,

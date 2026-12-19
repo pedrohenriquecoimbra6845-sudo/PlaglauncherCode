@@ -150,6 +150,7 @@ fun ControlSettingsScreen(
                     )
 
                     var operation by remember { mutableStateOf<PhysicalKeyOperation>(PhysicalKeyOperation.None) }
+                    var menuKeyOperation by remember { mutableStateOf<MenuKeyOperation>(MenuKeyOperation.None) }
                     SettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Bottom,
@@ -161,6 +162,21 @@ fun ControlSettingsScreen(
                                 .padding(all = 16.dp),
                             operation = operation,
                             changeOperation = { operation = it },
+                            eventViewModel = eventViewModel
+                        )
+                    }
+
+                    SettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        onClick = { menuKeyOperation = MenuKeyOperation.Bind }
+                    ) {
+                        GameMenuKeyTrigger(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(all = 16.dp),
+                            operation = menuKeyOperation,
+                            changeOperation = { menuKeyOperation = it },
                             eventViewModel = eventViewModel
                         )
                     }
@@ -541,6 +557,81 @@ fun ControlSettingsScreen(
 private sealed interface PhysicalKeyOperation {
     data object None: PhysicalKeyOperation
     data object Bind: PhysicalKeyOperation
+}
+
+private sealed interface MenuKeyOperation {
+    data object None : MenuKeyOperation
+    data object Bind : MenuKeyOperation
+}
+
+@Composable
+private fun GameMenuKeyTrigger(
+    modifier: Modifier = Modifier,
+    operation: MenuKeyOperation,
+    changeOperation: (MenuKeyOperation) -> Unit,
+    eventViewModel: EventViewModel
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .animateContentSize()
+        ) {
+            TitleAndSummary(
+                title = "Tecla para abrir o menu do Plag",
+                summary = "Escolha uma tecla do teclado físico para abrir ou fechar o menu durante o jogo."
+            )
+            if (operation == MenuKeyOperation.Bind) {
+                LaunchedEffect(Unit) {
+                    eventViewModel.sendEvent(EventViewModel.Event.Key.StartKeyCapture)
+                    eventViewModel.events
+                        .filterIsInstance<EventViewModel.Event.Key.OnKeyDown>()
+                        .collect { event ->
+                            if (event.key.keyCode != android.view.KeyEvent.KEYCODE_UNKNOWN) {
+                                AllSettings.gameMenuKeyCode.save(event.key.keyCode)
+                            }
+                            changeOperation(MenuKeyOperation.None)
+                        }
+                }
+                DisposableEffect(Unit) {
+                    onDispose {
+                        eventViewModel.sendEvent(EventViewModel.Event.Key.StopKeyCapture)
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LittleTextLabel(text = stringResource(R.string.control_keyboard_bind_title))
+                    MarqueeText(
+                        modifier = Modifier
+                            .weight(1f)
+                            .infiniteShimmer(initialValue = 0.5f, targetValue = 1f),
+                        text = "Pressione a tecla desejada...",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+        if (operation == MenuKeyOperation.None) {
+            IconTextButton(
+                onClick = { changeOperation(MenuKeyOperation.Bind) },
+                painter = painterResource(R.drawable.ic_keyboard),
+                contentDescription = "Alterar tecla",
+                text = formatKeyCode(AllSettings.gameMenuKeyCode.state)
+            )
+        } else {
+            IconTextButton(
+                onClick = {
+                    AllSettings.gameMenuKeyCode.save(android.view.KeyEvent.KEYCODE_F6)
+                    changeOperation(MenuKeyOperation.None)
+                },
+                painter = painterResource(R.drawable.ic_restart_alt),
+                contentDescription = stringResource(R.string.generic_reset),
+                text = "F6"
+            )
+        }
+    }
 }
 
 @Composable

@@ -235,8 +235,9 @@ fun VirtualPointerLayout(
                     )
                     onPointerMove(pointerPosition)
                 } else {
-                    //非鼠标抓取模式
-                    updateMousePointer(false)
+                    // Keep the software cursor visible for a connected physical mouse.
+                    // In touch-only mode, this path must not leave a stale virtual cursor.
+                    updateMousePointer(PhysicalMouseChecker.physicalMouseConnected)
                     pointerPosition = offset
                     onPointerMove(pointerPosition)
                 }

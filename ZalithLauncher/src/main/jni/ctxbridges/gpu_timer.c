@@ -45,6 +45,8 @@ static unsigned int g_end[CRYO_SLOTS];
 static bool g_pending[CRYO_SLOTS];
 static int g_slot = 0;
 static bool g_open = false;
+static unsigned int g_frame_counter = 0;
+static bool g_sample_this_frame = false;
 static int64_t g_busy_ns = 0;
 static int64_t g_window_start = 0;
 
@@ -58,6 +60,8 @@ static void reset_state(void) {
     g_ready = false;
     g_open = false;
     g_slot = 0;
+    g_frame_counter = 0;
+    g_sample_this_frame = false;
     g_busy_ns = 0;
     g_window_start = 0;
     memset(g_pending, 0, sizeof(g_pending));
@@ -157,6 +161,8 @@ static void collect(void) {
 }
 
 void cryo_gpu_timer_frame_end(void) {
+    if (!g_sample_this_frame) return;
+    g_sample_this_frame = false;
     if (!ensure_ready()) return;
     if (g_open) {
         p_glQueryCounterEXT(g_end[g_slot], CRYO_GL_TIMESTAMP_EXT);
@@ -168,7 +174,10 @@ void cryo_gpu_timer_frame_end(void) {
 }
 
 void cryo_gpu_timer_frame_begin(void) {
-    if (!ensure_ready()) return;
+    // Timestamp queries are relatively expensive on mobile drivers. Sample one frame
+    // in eight so diagnostics do not become a source of camera/render stutter.
+    g_sample_this_frame = ((g_frame_counter++ & 7U) == 0U);
+    if (!g_sample_this_frame || !ensure_ready()) return;
     if (g_pending[g_slot]) return;
     p_glQueryCounterEXT(g_start[g_slot], CRYO_GL_TIMESTAMP_EXT);
     g_open = true;
