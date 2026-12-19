@@ -1,16 +1,16 @@
 {
   "_como_usar": "Aviso remoto do Plag Launcher. Aumente id para cada novo aviso. versionCode 0 mostra para todas as versões compatíveis; maintenance false mantém o launcher liberado.",
-  "id": 3,
+  "id": 4,
   "maintenance": false,
   "versionCode": 0,
   "versionName": "",
   "title": {
-    "pt": "Plag Launcher r0.1.8 OverFix — melhorias de desempenho",
-    "en": "Plag Launcher r0.1.8 OverFix — performance improvements"
+    "pt": "Plag Launcher r0.1.8 OverFix — novidades, melhorias e correções",
+    "en": "Plag Launcher r0.1.8 OverFix — additions, improvements and fixes"
   },
   "message": {
-    "pt": "A r0.1.8 OverFix traz ajustes no gerenciamento de prioridades das threads para equilibrar renderização e tarefas do jogo, buscando um frame pacing mais estável e menos oscilações de FPS. O SpeedCap não impõe limite artificial de FPS: o jogo continua livre para alcançar o máximo que o aparelho conseguir. O resultado depende do dispositivo, da versão do Minecraft e dos mods. Acompanhe o andamento da compilação e os arquivos na página oficial do GitHub Actions.",
-    "en": "Version r0.1.8 OverFix adjusts thread-priority management to better balance rendering and game tasks, aiming for steadier frame pacing and fewer FPS fluctuations. SpeedCap does not impose an artificial FPS cap: the game remains free to reach the maximum the device can handle. Results depend on the device, Minecraft version, and mods. Follow the build status and files on the official GitHub Actions page."
+    "pt": "PLAG LAUNCHER r0.1.8 OVERFIX\n\nADICIONADO\n• SpeedCap sem limite artificial de FPS: o Minecraft pode renderizar o máximo que o dispositivo conseguir.\n\nMELHORADO\n• Gerenciamento das prioridades das threads para equilibrar renderização e tarefas do jogo.\n• Frame pacing para buscar quadros mais consistentes e reduzir oscilações de FPS.\n\nCORRIGIDO\n• Restauração das prioridades originais das threads após o gerenciamento.\n• Controle das threads encerradas para evitar manter registros de tarefas que já não estão ativas.\n\nOs resultados de FPS dependem do aparelho, da versão do Minecraft, dos mods e das configurações. Toque em Abrir para ver a Release oficial e os arquivos.",
+    "en": "PLAG LAUNCHER r0.1.8 OVERFIX\n\nADDED\n• SpeedCap without an artificial FPS cap: Minecraft can render as fast as the device allows.\n\nIMPROVED\n• Thread-priority management to better balance rendering and game tasks.\n• Frame pacing to aim for more consistent frames and fewer FPS fluctuations.\n\nFIXED\n• Restoring original thread priorities after management.\n• Tracking of terminated threads, preventing stale entries for tasks that are no longer active.\n\nFPS results depend on the device, Minecraft version, mods, and settings. Tap Open to view the official Release and its files."
   },
-  "url": "https://github.com/pedrohenriquecoimbra6845-sudo/PlaglauncherCode/actions/runs/50439557855"
+  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.1.8"
 }
