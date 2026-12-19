@@ -68,6 +68,12 @@ class PointerEventBus {
         return _activeWidgets[pointerId]?.toList() ?: emptyList()
     }
 
+    /** Copia para um buffer reutilizável, evitando snapshots em cada movimento do ponteiro. */
+    fun copyActiveWidgets(pointerId: PointerId, destination: MutableList<ObservableWidget>) {
+        destination.clear()
+        _activeWidgets[pointerId]?.let(destination::addAll)
+    }
+
     /**
      * 将控件加入指定指针的活跃列表
      */

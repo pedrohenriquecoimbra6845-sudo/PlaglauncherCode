@@ -40,6 +40,14 @@ class TouchProcessor(
                 position.y in offset.y..(offset.y + size.height)
     }
 
+    // Buffers reutilizados no caminho quente de entrada (movimentos de toque).
+    private val targetsBuffer = mutableListOf<ObservableWidget>()
+    private val activeWidgetsBuffer = mutableListOf<ObservableWidget>()
+    private val outOfBoundsBuffer = mutableListOf<ObservableWidget>()
+    private val removedBuffer = mutableListOf<ObservableWidget>()
+    private val backInBoundsBuffer = mutableListOf<ObservableWidget>()
+    private val remainingBuffer = mutableListOf<ObservableWidget>()
+
 
 
     /**
@@ -60,15 +68,16 @@ class TouchProcessor(
         val pointerId = change.id
         val position = change.position
 
-        //获取指针命中的目标控件
-        val targets = findTargets(visibleWidgets, position)
+        // Reutiliza buffers para evitar listas temporárias em cada movimento.
+        targetsBuffer.clear()
+        findTargets(visibleWidgets, position, targetsBuffer)
         handleOutOfBounds(session, pointerId, position, allLayers)
 
         routeToTargets(
             session = session,
             change = change,
             pointerId = pointerId,
-            targets = targets,
+            targets = targetsBuffer,
             allLayers = allLayers,
             consumeEvent = consumeEvent,
             markPointerAsMoveOnly = markPointerAsMoveOnly,
@@ -81,26 +90,18 @@ class TouchProcessor(
     private fun findTargets(
         visibleWidgets: List<ObservableWidget>,
         position: Offset,
-    ): List<ObservableWidget> {
-        var hitList: MutableList<ObservableWidget>? = null
+        hits: MutableList<ObservableWidget>,
+    ) {
         var deepIndex = -1
-
         for (widget in visibleWidgets) {
             if (!widget.canTouch() || !hitTest(widget, position)) continue
-            val list = hitList ?: mutableListOf<ObservableWidget>().also { hitList = it }
-            list.add(widget)
-            //记录第一个支持深度检测的控件位置
-            if (deepIndex == -1 && widget.supportsDeepTouchDetection()) deepIndex = list.lastIndex
+            hits.add(widget)
+            if (deepIndex == -1 && widget.supportsDeepTouchDetection()) deepIndex = hits.lastIndex
         }
-
-        val hits = hitList ?: return emptyList()
-        if (deepIndex == -1) return hits
-
-        //只保留深度检测控件及其上方的可穿透控件
+        if (deepIndex == -1) return
         for (i in hits.lastIndex downTo deepIndex) {
             if (i > deepIndex || hits[i].canProcess()) hits.removeAt(i)
         }
-        return hits
     }
 
     /**
@@ -112,43 +113,41 @@ class TouchProcessor(
         position: Offset,
         allLayers: List<ObservableControlLayer>,
     ) {
-        val widgets = session.activeWidgets(pointerId)
-        if (widgets.isEmpty()) return
+        session.copyActiveWidgets(pointerId, outOfBoundsBuffer)
+        if (outOfBoundsBuffer.isEmpty()) return
 
-        val backInBounds = mutableListOf<ObservableWidget>()
-        val removed = mutableListOf<ObservableWidget>()
-
-        for (widget in widgets) {
+        removedBuffer.clear()
+        backInBoundsBuffer.clear()
+        for (widget in outOfBoundsBuffer) {
             if (!widget.behavior.releaseOnOutOfBounds) continue
-
             if (!hitTest(widget, position)) {
                 widget.onReleaseEvent(eventHandler, allLayers)
-                removed.add(widget)
+                removedBuffer.add(widget)
             } else {
-                //指针重新回到控件边界内
-                backInBounds.add(widget)
+                backInBoundsBuffer.add(widget)
             }
         }
 
-        if (removed.isNotEmpty()) {
-            session.setActiveWidgets(pointerId, widgets - removed)
+        if (removedBuffer.isNotEmpty()) {
+            remainingBuffer.clear()
+            for (widget in outOfBoundsBuffer) {
+                if (widget !in removedBuffer) remainingBuffer.add(widget)
+            }
+            session.setActiveWidgets(pointerId, remainingBuffer)
         }
 
-        for (widget in backInBounds) {
+        for (widget in backInBoundsBuffer) {
             widget.onPointerBackInBounds(eventHandler, allLayers)
         }
 
-
-        val currentWidgets = session.activeWidgets(pointerId)
+        session.copyActiveWidgets(pointerId, activeWidgetsBuffer)
+        val currentWidgets = activeWidgetsBuffer
         if (
             currentWidgets.isEmpty() &&
-            //越界前存在可滑动控件
-            widgets.any { it.behavior is InteractionBehavior.Swipable }
+            outOfBoundsBuffer.any { it.behavior is InteractionBehavior.Swipable }
         ) {
             session.enterSwipeChain(pointerId)
         }
-
-        //指针回到了控件上，退出滑动链
         if (currentWidgets.isNotEmpty() && session.isInSwipeChain(pointerId)) {
             session.exitSwipeChain(pointerId)
         }
@@ -166,7 +165,8 @@ class TouchProcessor(
     ) {
         if (targets.isEmpty()) return
 
-        val activeWidgets = session.activeWidgets(pointerId)
+        session.copyActiveWidgets(pointerId, activeWidgetsBuffer)
+        val activeWidgets = activeWidgetsBuffer
 
         for (target in targets) {
             if (target.canProcess()) return
