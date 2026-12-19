@@ -56,7 +56,7 @@ object OptimizationProfile {
 
     /** "Light and fast chunks": its own switch, or part of the mode that is on */
     fun lightChunks(mode: OptimizationMode = currentMode()): Boolean =
-        mode.includesLightChunks || AllSettings.tokitoLightChunks.getValue()
+        true // Adaptive chunk-thread and short-pause GC tuning is always active; no user-facing toggle.
 
     fun wantsSustainedPerformance(): Boolean = currentMode().keepsSteadyClock
 
@@ -82,7 +82,7 @@ object OptimizationProfile {
         val mode = currentMode()
         val fastBoot = AllSettings.tokitoFastBoot.getValue()
         val light = lightChunks(mode)
-        val diagnostic = AllSettings.perfStallLog.getValue()
+        val diagnostic = true
         if (!mode.isActive && !fastBoot && !light && !diagnostic) return
         fun has(prefix: String) = args.any { it.startsWith(prefix) }
 

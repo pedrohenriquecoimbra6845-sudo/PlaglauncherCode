@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include "gl_bridge.h"
 #include "egl_loader.h"
+#include "gpu_timer.h"
 
 //
 // Created by maks on 17.09.2022.
@@ -26,8 +27,12 @@ static EGLBoolean bridge_eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurf
 }
 
 static EGLBoolean bridge_eglSwapBuffers(EGLDisplay dpy, EGLSurface draw) {
-    if (sfpew_eglSwapBuffers_p != NULL) return sfpew_eglSwapBuffers_p(dpy, draw);
-    return eglSwapBuffers_p(dpy, draw);
+    cryo_gpu_timer_frame_end();
+    EGLBoolean swapped = sfpew_eglSwapBuffers_p != NULL
+        ? sfpew_eglSwapBuffers_p(dpy, draw)
+        : eglSwapBuffers_p(dpy, draw);
+    if (swapped == EGL_TRUE) cryo_gpu_timer_frame_begin();
+    return swapped;
 }
 
 static EGLContext bridge_eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share_list,
