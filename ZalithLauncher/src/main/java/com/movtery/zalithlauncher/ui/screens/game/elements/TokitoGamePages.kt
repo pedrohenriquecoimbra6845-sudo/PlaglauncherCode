@@ -421,7 +421,7 @@ internal fun ModeCard(
     }
 }
 
-/** What the governor is doing now: the FPS limit, the screen Hz and the heat (with a colored dot) */
+/** What the governor is doing now: the screen refresh rate and the heat (with a colored dot). */
 @Composable
 internal fun LiveStatus(mode: OptimizationMode) {
     if (!mode.isActive) {
@@ -451,11 +451,6 @@ internal fun LiveStatus(mode: OptimizationMode) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        StatPill(
-            Modifier.weight(1f),
-            stringResource(R.string.perf_stat_fps),
-            if (FpsGovernorState.targetFps > 0) FpsGovernorState.targetFps.toString() else stringResource(R.string.perf_fps_unlimited)
-        )
         StatPill(Modifier.weight(1f), stringResource(R.string.perf_stat_hz), FpsGovernorState.displayHz.toString() + " Hz")
         StatPill(Modifier.weight(1.2f), stringResource(R.string.perf_stat_heat), heatName, heatColor)
     }

@@ -289,7 +289,7 @@ internal fun TokitoPerformancePage(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState(), overscrollEffect = null),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     content = live
                 )
