@@ -794,7 +794,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isPressed = event.action == KeyEvent.ACTION_DOWN
-        if (AllSettings.gameMenuKeyboardShortcuts.getValue() &&
+        if (vmViewModel.keyHandle && AllSettings.gameMenuKeyboardShortcuts.getValue() &&
             isPressed && event.repeatCount == 0 && vmViewModel.textInputMode != TextInputMode.ENABLE
         ) {
             val menuKey = event.keyCode == AllSettings.gameMenuKeyCode.state && !event.isCtrlPressed
