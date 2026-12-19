@@ -64,6 +64,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -225,23 +227,25 @@ private fun HomeBoardContent(
             badge = updates.updateCount,
             content = {
                 val visiblePacks = updates.mine.filter { it.hasUpdate }.take(2)
-                if (visiblePacks.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        visiblePacks.forEach { pack ->
-                            Text("• ${pack.installedName}", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val rows = if (visiblePacks.isNotEmpty()) visiblePacks.map { it.pack to it.installedName } else updates.recent.take(2).map { it to it.title }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    rows.forEach { (pack, displayName) ->
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            AsyncImage(model = pack.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = displayName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(text = if (pack.latestVersionName != null) "Atualização: ${pack.latestVersionName}" else "Atualizado: " + java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(pack.updatedMs)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
-                } else {
-                    updates.recent.take(2).forEach { pack ->
-                        Text("• ${pack.title}", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    if (rows.isEmpty()) Text(text = if (updates.checking) "Verificando atualizações..." else if (updates.failed) "Não foi possível verificar agora" else "Nenhum modpack atualizado encontrado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                 }
             }
         ),
         BigTile(
             iconRes = R.drawable.ic_chat_info,
             title = stringResource(R.string.home_board_news),
-            subtitle = stringResource(R.string.home_board_news_sub),
+            subtitle = latestNotice?.title ?: stringResource(R.string.home_board_news_sub),
             onClick = { openDialog(StripDialog.NOTICES) },
             dot = noticeIsNew,
             content = {
@@ -491,13 +495,20 @@ private fun DeviceSpecsTileContent(phoneName: String) {
         runCatching { Class.forName("rikka.shizuku.Shizuku").getMethod("pingBinder").invoke(null) as Boolean }.getOrDefault(false)
     }
     val storageText = storage?.let { "${(it.first - it.second) / 1_073_741_824L} / ${it.first / 1_073_741_824L} GB" } ?: "—"
-    val cpu = Build.SUPPORTED_ABIS.firstOrNull() ?: Build.HARDWARE
-    val gpu = "Informação não disponibilizada pelo Android"
+    val cpu = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: Build.HARDWARE else Build.HARDWARE
+    val gpu = remember {
+        runCatching {
+            val systemProperties = Class.forName("android.os.SystemProperties")
+            systemProperties.getMethod("get", String::class.java, String::class.java)
+                .invoke(null, "ro.hardware.egl", "").toString()
+                .ifBlank { "Não informado pelo fabricante" }
+        }.getOrDefault("Não informado pelo fabricante")
+    }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("Tela: ${hz} Hz  •  Bateria: ${if (battery >= 0) "$battery%" else "—"}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text("RAM: %.1f GB  •  Memória: %s".format(totalRamGb, storageText), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        Text("CPU: $cpu", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("GPU: $gpu", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("CPU  •  $cpu", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("GPU  •  $gpu", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("Shizuku: ${if (shizuku) "Ligado" else "Desligado"}", style = MaterialTheme.typography.labelSmall, color = if (shizuku) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
