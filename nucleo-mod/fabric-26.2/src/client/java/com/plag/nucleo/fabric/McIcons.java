@@ -73,23 +73,29 @@ final class McIcons {
 		String key = player + "|" + own;
 		Component cached = PREFIXES.get(key);
 		if (cached != null) {
-			return cached == Component.EMPTY ? null : cached;
+			return cached;
 		}
+
 		NucleoResult result = NucleoPanel.result();
 		List<String> ids = NucleoBadges.iconsFor(player, own, result);
-		Component built = EMPTY_PREFIX;
-		if (!ids.isEmpty()) {
-			MutableComponent all = Component.empty();
-			for (String id : ids) {
-				all.append(icon(id)).append(Component.literal(" "));
+		MutableComponent built = Component.empty();
+		for (String iconId : ids) {
+			MutableComponent picture = icon(iconId);
+			if (!picture.getString().isEmpty()) {
+				built.append(picture).append(Component.literal(" "));
 			}
-			built = all;
+		}
+
+		// IMPORTANT: Do not cache an empty result. Launcher detection and resource loading can finish
+		// after the first player-name render; caching "no icon" permanently hid every later badge.
+		if (built.getSiblings().isEmpty() && built.getString().isEmpty()) {
+			return null;
 		}
 		if (PREFIXES.size() > 256) {
 			PREFIXES.clear();
 		}
 		PREFIXES.put(key, built);
-		return built == EMPTY_PREFIX ? null : built;
+		return built;
 	}
 
 	/** Forget what was learned (the pictures may have changed after a resource reload). */
