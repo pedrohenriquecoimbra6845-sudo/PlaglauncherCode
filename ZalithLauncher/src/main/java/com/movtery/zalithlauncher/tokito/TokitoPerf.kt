@@ -201,15 +201,15 @@ object TokitoPerf {
         val backupFile = File(gameDir, UNCAP_BACKUP)
         val saved = readBackup(backupFile)
 
-        // Never force maxFps=260 or disable VSync to unlock the game.
-        if (saved.isNotEmpty()) {
-            saved.forEach { (key, pair) ->
-                val (original, applied) = pair
-                if (MCOptions.get(key) != applied) return@forEach
-                if (original == ABSENT) MCOptions.remove(key) else MCOptions.set(key, original)
+        // Remove o limite padrão de 120 FPS do Minecraft sem alterar a escolha de VSync.
+        val originalMaxFps = saved["maxFps"]?.first ?: MCOptions.get("maxFps") ?: ABSENT
+        saved["enableVsync"]?.let { (original, applied) ->
+            if (MCOptions.get("enableVsync") == applied) {
+                if (original == ABSENT) MCOptions.remove("enableVsync") else MCOptions.set("enableVsync", original)
             }
-            backupFile.delete()
         }
+        MCOptions.set("maxFps", "260")
+        writeBackup(backupFile, mapOf("maxFps" to (originalMaxFps to "260")))
     }
 
     private fun applyVsyncOption() {
