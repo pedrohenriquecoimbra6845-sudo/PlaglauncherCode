@@ -248,7 +248,7 @@ private fun HomeBoardContent(
                 val message = latestNotice?.message ?: stringResource(R.string.home_board_news_sub)
                 Text(
                     modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
-                    text = message.replace('\\n', ' '),
+                    text = message.replace("\n", " "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
