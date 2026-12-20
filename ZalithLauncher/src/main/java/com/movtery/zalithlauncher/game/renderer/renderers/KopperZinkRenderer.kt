@@ -37,7 +37,10 @@ object KopperZinkRenderer : RendererInterface {
 
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
         mapOf(
-            "LIBGL_ES" to "3"
+            "LIBGL_ES" to "3",
+            // Keep Mesa's threaded GL dispatch active for Kopper/Zink.
+            // This moves eligible driver work off the game/render caller thread.
+            "MESA_GLTHREAD" to "true"
         )
     }
 

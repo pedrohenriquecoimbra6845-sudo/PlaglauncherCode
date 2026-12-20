@@ -216,9 +216,12 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
            }
         }
 
-        // Don't skip if we might be multi-window or have popup dialogs
-        if (skip) {
-            if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */) {
+        // A fullscreen landscape game must not initialize SDL with a portrait
+        // surface. Android 7+ can legitimately report mismatched dimensions in
+        // multi-window mode, so only tolerate that case when the activity is
+        // actually running in multi-window.
+        if (skip && Build.VERSION.SDK_INT >= 24) {
+            if (SDLActivity.mSingleton.isInMultiWindowMode()) {
                 skip = false;
             }
         }
