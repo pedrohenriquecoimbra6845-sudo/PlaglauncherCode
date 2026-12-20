@@ -347,7 +347,8 @@ EXTERNAL_API void pojavSwapBuffers() {
         virglSwapBuffers();
     }
 
-    tokito_pace_frame();
+    // Plag: do not add a second frame synchronizer on the Minecraft render loop.
+    // Let the game's own frame limiter and the selected renderer control presentation.
 }
 
 EXTERNAL_API void pojavMakeCurrent(void* window) {
