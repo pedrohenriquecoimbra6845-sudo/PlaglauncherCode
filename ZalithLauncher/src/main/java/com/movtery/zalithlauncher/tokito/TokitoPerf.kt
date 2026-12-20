@@ -117,23 +117,14 @@ object TokitoPerf {
         }.getOrDefault(emptySet())
     }
 
-    fun batteryOn(): Boolean = AllSettings.perfBatteryMode.getValue()
+fun maxFpsOn(): Boolean = AllSettings.perfMaxFpsMode.getValue()
 
-    fun maxFpsOn(): Boolean = AllSettings.perfMaxFpsMode.getValue()
-
-    /** The Battery and the Max FPS modes exclude each other */
-    fun setBatteryMode(on: Boolean) {
-        AllSettings.perfBatteryMode.save(on)
-        if (on) {
-            AllSettings.perfMaxFpsMode.save(false)
-            AllSettings.perfSpeedCap.save(false)
-        }
-    }
+}
 
     fun setMaxFpsMode(on: Boolean) {
         AllSettings.perfMaxFpsMode.save(on)
         if (on) {
-            AllSettings.perfBatteryMode.save(false)
+
             AllSettings.perfSpeedCap.save(false)
         }
     }
@@ -141,7 +132,7 @@ object TokitoPerf {
     fun setSpeedCap(on: Boolean) {
         AllSettings.perfSpeedCap.save(on)
         if (on) {
-            AllSettings.perfBatteryMode.save(false)
+
             AllSettings.perfMaxFpsMode.save(false)
         }
     }
@@ -149,7 +140,7 @@ object TokitoPerf {
     /**
      * Plag Launcher: the manual FPS ceiling was removed because it could interfere with the device's
      * own frame pacing. Keep the stored setting for backward compatibility, but never apply it.
-     * Battery mode and the critical-temperature safety brake remain separate, explicit protections.
+     * The critical-temperature safety brake remains a separate, explicit protection.
      */
     fun effectiveCeiling(): Int = 0
 
