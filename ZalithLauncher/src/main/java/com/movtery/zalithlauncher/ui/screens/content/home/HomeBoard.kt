@@ -326,39 +326,42 @@ private fun HomeBoardContent(
                     }
                 }
 
-                //second row: the small tiles | horizontal wallpaper right below the PLAY card
+                //second row: small tiles split on both sides of the centered horizontal wallpaper
+                val splitIndex = (restTiles.size + 1) / 2
+                val leftTiles = restTiles.take(splitIndex)
+                val rightTiles = restTiles.drop(splitIndex)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(BoardGap)
+                    horizontalArrangement = Arrangement.spacedBy(BoardGap),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(BoardGap)
+                    FlowRow(
+                        modifier = tilesModifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        FlowRow(
-                            modifier = tilesModifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            TimeTile(timeTile, BigShapes[1])
-                            restTiles.forEachIndexed { index, tile ->
-                                StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
-                            }
+                        TimeTile(timeTile, BigShapes[1])
+                        leftTiles.forEachIndexed { index, tile ->
+                            StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
                         }
-                        if (wideOn) {
-                            BoxWithConstraints(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                val wideWidth = minOf(heroWidth * 1.4f, maxWidth * 0.52f)
-                                HomeBoardWallpaper(
-                                    tall = false,
-                                    frameWidth = wideWidth,
-                                    frameHeight = wideWidth / WideAspect,
-                                    visible = isVisible,
-                                    onClick = onOpenWallpaperSettings
-                                )
-                            }
+                    }
+                    if (wideOn) {
+                        val wideWidth = minOf(heroWidth * 1.35f, maxWidth * 0.30f)
+                        HomeBoardWallpaper(
+                            tall = false,
+                            frameWidth = wideWidth,
+                            frameHeight = wideWidth / WideAspect,
+                            visible = isVisible,
+                            onClick = onOpenWallpaperSettings
+                        )
+                    }
+                    FlowRow(
+                        modifier = tilesModifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rightTiles.forEachIndexed { index, tile ->
+                            StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
                         }
                     }
                 }

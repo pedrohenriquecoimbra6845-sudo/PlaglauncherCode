@@ -235,6 +235,11 @@ private fun IslandBody(
         animationSpec = tween(durationMillis = 260),
         label = "island-center-y"
     )
+    val cardShape = if (expanded) {
+        RoundedCornerShape(PlagCorners.of(24.dp * sizeScale))
+    } else {
+        islandShape
+    }
     Box(
         modifier = modifier
             .offset(x = animatedX, y = animatedY)
@@ -255,7 +260,7 @@ private fun IslandBody(
             .padding(8.dp)
             .width(width)
             .neonGlass(
-                shape = if (expanded) RoundedCornerShape(PlagCorners.of(24.dp * sizeScale)) else islandShape,
+                shape = cardShape,
                 lights = lights,
                 glow = 6.dp,
                 line = 1.5.dp,
@@ -266,7 +271,7 @@ private fun IslandBody(
             )
             .then(if (animationsEnabled) Modifier.animateContentSize(animationSpec = tween(durationMillis = 220)) else Modifier)
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
             TrackCover(
                 track = track,
                 modifier = Modifier
@@ -282,13 +287,15 @@ private fun IslandBody(
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            colors = if (expanded) listOf(
-                                PixelColors.Night.copy(alpha = 0.52f),
-                                PixelColors.Night.copy(alpha = 0.78f),
-                                PixelColors.Night.copy(alpha = 0.98f)
-                            ) else listOf(
-                                PixelColors.Night.copy(alpha = 0.52f),
-                                PixelColors.Night.copy(alpha = 0.78f)
+                            colorStops = if (expanded) arrayOf(
+                                0.0f to Color.Transparent,
+                                0.38f to PixelColors.Night.copy(alpha = 0.22f),
+                                0.68f to PixelColors.Night.copy(alpha = 0.72f),
+                                1.0f to PixelColors.Night.copy(alpha = 0.97f)
+                            ) else arrayOf(
+                                0.0f to PixelColors.Night.copy(alpha = 0.08f),
+                                0.48f to PixelColors.Night.copy(alpha = 0.32f),
+                                1.0f to PixelColors.Night.copy(alpha = 0.88f)
                             )
                         )
                     )
