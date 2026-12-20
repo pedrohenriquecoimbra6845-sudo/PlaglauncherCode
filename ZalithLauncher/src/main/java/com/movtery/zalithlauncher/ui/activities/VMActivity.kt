@@ -906,6 +906,12 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
      */
     fun applyMaxRefreshRatePolicy() {
         val display = currentDisplay() ?: return
+        if (!AllSettings.requestMaxRefreshRate.getValue()) {
+            requestedRefreshRate = 0f
+            setPreferredDisplayModeId(0)
+            clearSurfaceFrameRate()
+            return
+        }
         //Plag Launcher: the refresh rate chosen in the Performance category (or by the Battery / Max FPS mode)
         val chosenHz = TokitoPerf.effectiveHz()
         if (chosenHz > 0) {
