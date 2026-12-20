@@ -26,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -329,13 +330,49 @@ private val BlockShapes = Shapes(
     extraLarge = RoundedCornerShape(0.dp),
 )
 
-//PlagPunk uses clipped, asymmetric bevels instead of rounded neon panels.
+// PlagPunk borrows the angular, technical frames of sci-fi HUDs. Each Material size
+// gets a different silhouette so the interface never repeats one generic outline.
+private fun plagPunkFrame(cut: Float, notch: Float, pointed: Boolean): Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val c = cut.coerceAtMost(minOf(w, h) * 0.22f)
+    moveTo(if (pointed) c * 0.55f else c, 0f)
+    if (notch > 0f) {
+        lineTo(w * 0.34f, 0f)
+        lineTo(w * 0.39f, notch)
+        lineTo(w * 0.62f, notch)
+        lineTo(w * 0.67f, 0f)
+    }
+    lineTo(w - c, 0f)
+    lineTo(w, c)
+    lineTo(w, h * 0.34f)
+    if (pointed) {
+        lineTo(w - c * 0.55f, h * 0.43f)
+        lineTo(w, h * 0.52f)
+    } else {
+        lineTo(w - c, h * 0.43f)
+    }
+    lineTo(w, h - c)
+    lineTo(w - c, h)
+    lineTo(w * 0.68f, h)
+    lineTo(w * 0.64f, h - c * 0.55f)
+    lineTo(w * 0.38f, h - c * 0.55f)
+    lineTo(w * 0.34f, h)
+    lineTo(c, h)
+    lineTo(0f, h - c)
+    lineTo(0f, h * 0.58f)
+    lineTo(c * 0.55f, h * 0.50f)
+    lineTo(0f, h * 0.42f)
+    lineTo(0f, c)
+    close()
+}
+
 private val PlagPunkShapes = Shapes(
-    extraSmall = CutCornerShape(3.dp),
-    small = CutCornerShape(5.dp),
-    medium = CutCornerShape(8.dp),
-    large = CutCornerShape(11.dp),
-    extraLarge = CutCornerShape(15.dp),
+    extraSmall = plagPunkFrame(3f, 0f, false),
+    small = plagPunkFrame(6f, 0f, true),
+    medium = plagPunkFrame(9f, 7f, false),
+    large = plagPunkFrame(12f, 10f, true),
+    extraLarge = plagPunkFrame(16f, 13f, false),
 )
 
 /** Shapes (corner sizes) of every component for the style */
@@ -603,12 +640,41 @@ internal fun Modifier.tokitoPanelFor(
                 label = "PlagPunkPanelPulse"
             ).value
             val ledBrush = Brush.linearGradient(
-                colors = listOf(colors.primary, colors.secondary, colors.tertiary, colors.primary),
+                colors = listOf(
+                    colors.primary, colors.secondary, Color(0xFFFF5A36),
+                    colors.tertiary, Color(0xFF3EA6FF), colors.primary
+                ),
                 start = Offset(x = 0f, y = pulse * 120f),
                 end = Offset(x = 280f, y = (1f - pulse) * 160f)
             )
             panel
                 .background(if (backgroundShown) fill else tint.copy(alpha = 0.96f))
+                .drawBehind {
+                    // HUD-style diagonal hazard marks, plus small technical corner brackets.
+                    val stroke = (2.dp.toPx() * borderScale).coerceAtLeast(1f)
+                    val band = (size.width * 0.035f).coerceIn(7.dp.toPx(), 15.dp.toPx())
+                    for (i in 0..4) {
+                        val x = size.width * 0.07f + i * band * 0.72f
+                        drawLine(
+                            brush = ledBrush,
+                            start = Offset(x, size.height * 0.08f),
+                            end = Offset(x + band * 0.72f, size.height * 0.17f),
+                            strokeWidth = stroke
+                        )
+                        drawLine(
+                            brush = ledBrush,
+                            start = Offset(size.width - x - band * 0.72f, size.height * 0.83f),
+                            end = Offset(size.width - x, size.height * 0.92f),
+                            strokeWidth = stroke
+                        )
+                    }
+                    val bracket = (10.dp.toPx() * borderScale).coerceAtMost(size.minDimension * 0.18f)
+                    val inset = stroke * 2f
+                    drawLine(ledBrush, Offset(inset, inset + bracket), Offset(inset, inset), stroke)
+                    drawLine(ledBrush, Offset(inset, inset), Offset(inset + bracket, inset), stroke)
+                    drawLine(ledBrush, Offset(size.width - inset - bracket, size.height - inset), Offset(size.width - inset, size.height - inset), stroke)
+                    drawLine(ledBrush, Offset(size.width - inset, size.height - inset - bracket), Offset(size.width - inset, size.height - inset), stroke)
+                }
                 .border(9.dp * borderScale, colors.primary.copy(alpha = 0.035f + pulse * 0.07f), shape)
                 .border(5.dp * borderScale, colors.secondary.copy(alpha = 0.05f + pulse * 0.10f), shape)
                 .border(2.dp * borderScale, ledBrush, shape)
@@ -654,18 +720,23 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
                 ),
                 label = "PlagPunkButtonPulse"
             ).value
+            val frameBrush = Brush.linearGradient(
+                listOf(colors.primary, colors.secondary, Color(0xFFFF5A36), colors.tertiary, Color(0xFF3EA6FF), colors.primary),
+                start = Offset(0f, pulse * 90f),
+                end = Offset(260f, (1f - pulse) * 120f)
+            )
             this
+                .drawBehind {
+                    val stroke = 1.7.dp.toPx()
+                    for (i in 0..3) {
+                        val x = size.width * (0.08f + i * 0.045f)
+                        drawLine(frameBrush, Offset(x, size.height * 0.08f), Offset(x + 12.dp.toPx(), size.height * 0.19f), stroke)
+                    }
+                    drawLine(frameBrush, Offset(size.width * 0.78f, size.height * 0.82f), Offset(size.width * 0.91f, size.height * 0.82f), stroke)
+                }
                 .border(7.dp, colors.primary.copy(alpha = 0.04f + pulse * 0.10f), shape)
                 .border(3.dp, colors.secondary.copy(alpha = 0.10f + pulse * 0.22f), shape)
-                .border(
-                    width = 2.dp,
-                    brush = Brush.linearGradient(
-                        listOf(colors.primary, colors.secondary, colors.tertiary, colors.primary),
-                        start = Offset(0f, pulse * 90f),
-                        end = Offset(260f, (1f - pulse) * 120f)
-                    ),
-                    shape = shape
-                )
+                .border(width = 2.dp, brush = frameBrush, shape = shape)
         }
 
         LauncherStyle.MINECRAFT -> border(
