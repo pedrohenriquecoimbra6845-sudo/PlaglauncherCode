@@ -3892,7 +3892,7 @@
     <string name="perf_battery_title">Battery Performance Mode</string>
     <string name="perf_battery_summary">Saves battery and heat: 60 FPS, vertical sync on and the screen at 60 Hz. It excludes the Max FPS Mode.</string>
     <string name="perf_speedcap_title">SpeedCap — Uncapped Fluidity</string>
-    <string name="perf_speedcap_summary">No FPS ceiling. Prioritizes smooth frame delivery, disables VSync and requests the highest supported display refresh rate. Actual FPS depends on device performance and game workload.</string>
+    <string name="perf_speedcap_summary">Lifts the two limits of Minecraft itself: \"Max Framerate\" goes to Unlimited and the game’s VSync is turned off (the launcher already puts no FPS cap). Only those two options change: distances, shaders and graphics stay as you set them. When turned off, both go back to what they were unless you changed them in the game. Actual FPS depends on the device and the game workload. Applies at the next game start.</string>
     <string name="perf_maxfps_title">Max FPS Mode</string>
     <string name="perf_maxfps_summary">No frame limit, vertical sync off and the highest refresh rate that the phone may ask for. More heat. It excludes the Battery Mode.</string>
     <string name="perf_touch_title">Zero-latency touch</string>
@@ -4134,7 +4134,7 @@
     <string name="music_island_shape_slant">Slanted</string>
     <string name="music_island_progress">Progress bar and time</string>
     <string name="perf_stall_title">Record freezes in the game log</string>
-    <string name="perf_stall_summary">Writes in the game log every moment the game stayed 0.4 s or more without showing a frame, and every pause of the Java garbage collector, with the time of day. Open the log in the game menu (or share it) to see what caused a freeze. Applies at the next game start.</string>
+    <string name="perf_stall_summary">Writes in the game log, with the time of day, every moment the game stayed 0.4 s or more without showing a frame (at most 20 lines per 10 s, so the log itself stays light), a summary every 10 s when a frame took 50 ms or more (the small hitches the eye notices) and every pause of the Java garbage collector. Turned off, the game spends nothing on it. Open the log in the game menu (or share it) to see what caused a freeze. Applies at the next game start.</string>
     <!-- ==== Plag p3 end ==== -->
 
     <string name="settings_tab_mobilador">Mobilador</string>
@@ -4148,7 +4148,7 @@
     <string name="mobilador_camera_smoothing_title">Smooth camera sensor input</string>
     <string name="mobilador_camera_smoothing_summary">Apply the existing gyroscope smoothing filter to reduce abrupt camera movement when gyro control is enabled.</string>
     <string name="mobilador_fps_title">High-refresh frame mode</string>
-    <string name="mobilador_fps_summary">Allow the game to use the display’s higher refresh rate without the launcher’s optional frame cap.</string>
+    <string name="mobilador_fps_summary">Lifts the frame limit of Minecraft itself (Max Framerate Unlimited and the game’s VSync off) so the game can use the display’s highest refresh rate. It is the same switch as SpeedCap in the Performance category. Applies at the next game start.</string>
 
     <string name="plag_keyboard_shortcuts">Keyboard shortcuts</string>
     <string name="plag_keyboard_shortcuts_enabled">Enable game menu keyboard shortcuts</string>

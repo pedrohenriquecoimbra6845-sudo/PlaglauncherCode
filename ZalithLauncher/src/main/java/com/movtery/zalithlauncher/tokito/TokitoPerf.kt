@@ -166,8 +166,9 @@ object TokitoPerf {
     fun applyEnv(envMap: MutableMap<String, String>) {
         //without this variable the swap interval of the Zink path stays at 0 (see egl_bridge.c)
         if (effectiveVsync()) envMap["POJAV_VSYNC_IN_ZINK"] = "1"
-        //the native side logs every frame stall when this is set
-        envMap["PLAG_STALL_LOG"] = "1"
+        //the native side logs the frame stalls only when the switch "Registrar travadas no log do jogo" is on:
+        //with it off the render loop does not even read the clock for this
+        if (AllSettings.perfStallLog.getValue()) envMap["PLAG_STALL_LOG"] = "1"
     }
 
     /**
@@ -179,7 +180,9 @@ object TokitoPerf {
      * Kept as a no-op for existing GameHandler call sites and backward compatibility.
      */
     fun applyGameOptions(version: Version) {
-        // Intentionally do not modify Minecraft options.
+        // Intentionally do not modify Minecraft options, with one opt-in exception: while the SpeedCap switch is on, the two
+        // limits of the game itself (Max Framerate and its vertical sync) are lifted, and put back when it is turned off.
+        TokitoUncap.applyToOptions(version)
     }
 
 }

@@ -301,12 +301,61 @@ static void tokito_pace_frame(void) {
 }
 
 /*
- * Plag Launcher r0.1.8: stall log. When the environment has PLAG_STALL_LOG, every gap of 400 ms or more between two frames
- * of the game is written in the game log with the time of day (the pauses of the garbage collector of Java are written with
- * the same kind of time, so a freeze can be matched with what caused it).
+ * Plag Launcher: stall log. It only runs when the environment has PLAG_STALL_LOG (the launcher sets it when the switch
+ * "Registrar travadas no log do jogo" is on), so with the switch off the render loop does not even read the clock.
+ *
+ * - Every gap of 400 ms or more between two frames is written with the time of day. At most 20 of these lines per 10 seconds:
+ *   in a very bad moment the log itself would take time from a game that is already stuck, so the rest is only counted.
+ * - Every 10 seconds in which a frame took 50 ms or more there is ONE summary line: frames and FPS, the worst frame and how many
+ *   frames took 50+, 100+ and 400+ ms. These are the small hitches that the eye sees as "the camera stutters" and that are
+ *   too short for the 400 ms lines. A window without a hitch writes nothing.
+ * - A gap of 30 seconds or more is the game that was paused (the app went to the background), not a stall: it is not counted.
+ *
+ * The pauses of the garbage collector of Java are written with the same kind of time (see OptimizationProfile), so a freeze
+ * can be matched with what caused it.
  */
+#define PLAG_STALL_LINE_MS 400LL
+#define PLAG_STALL_HITCH_MS 50LL
+#define PLAG_STALL_PAUSE_MS 30000LL
+#define PLAG_STALL_WINDOW_NS 10000000000LL
+#define PLAG_STALL_LINES_PER_WINDOW 20
+
 static int g_stallLog = -1;
 static long long g_lastSwapNs = 0;
+static long long g_winStartNs = 0;
+static long long g_winWorstMs = 0;
+static int g_winFrames = 0, g_win50 = 0, g_win100 = 0, g_win400 = 0, g_winLines = 0, g_winMuted = 0;
+
+static void plag_stall_stamp(char *out, size_t size, long *millis) {
+    struct timespec wall;
+    struct tm local;
+    clock_gettime(CLOCK_REALTIME, &wall);
+    localtime_r(&wall.tv_sec, &local);
+    strftime(out, size, "%Y-%m-%dT%H:%M:%S", &local);
+    *millis = wall.tv_nsec / 1000000L;
+}
+
+static void plag_stall_reset_window(long long startNs) {
+    g_winStartNs = startNs;
+    g_winWorstMs = 0;
+    g_winFrames = g_win50 = g_win100 = g_win400 = g_winLines = g_winMuted = 0;
+}
+
+static void plag_stall_summary(long long nowNs) {
+    if (g_win50 > 0 || g_winMuted > 0) {
+        char stamp[32];
+        long millis;
+        long long spanMs = (nowNs - g_winStartNs) / 1000000LL;
+        if (spanMs < 1) spanMs = 1;
+        plag_stall_stamp(stamp, sizeof(stamp), &millis);
+        fprintf(stderr, "[PlagStall] %s.%03ld last %lld s: %d frames (%lld FPS), worst frame %lld ms, "
+                        "frames of 50 ms or more: %d, of 100 ms or more: %d, of 400 ms or more: %d%s\n",
+                stamp, millis, spanMs / 1000LL, g_winFrames, g_winFrames * 1000LL / spanMs, g_winWorstMs,
+                g_win50, g_win100, g_win400,
+                g_winMuted > 0 ? " (some 400 ms lines were not written, to keep the log light)" : "");
+    }
+    plag_stall_reset_window(nowNs);
+}
 
 static void plag_check_stall(void) {
     if (g_stallLog < 0) g_stallLog = getenv("PLAG_STALL_LOG") != NULL ? 1 : 0;
@@ -314,15 +363,29 @@ static void plag_check_stall(void) {
     long long now = tokito_now_ns();
     if (g_lastSwapNs != 0) {
         long long gapMs = (now - g_lastSwapNs) / 1000000LL;
-        if (gapMs >= 400) {
-            struct timespec wall;
-            struct tm local;
-            char stamp[32];
-            clock_gettime(CLOCK_REALTIME, &wall);
-            localtime_r(&wall.tv_sec, &local);
-            strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%S", &local);
-            fprintf(stderr, "[PlagStall] %s.%03ld the game stayed %lld ms without showing a frame\n",
-                    stamp, wall.tv_nsec / 1000000L, gapMs);
+        if (gapMs >= PLAG_STALL_PAUSE_MS) {
+            //the game was paused: start again, and do not count this gap
+            plag_stall_reset_window(now);
+        } else {
+            if (g_winStartNs == 0) g_winStartNs = g_lastSwapNs;
+            g_winFrames++;
+            if (gapMs > g_winWorstMs) g_winWorstMs = gapMs;
+            if (gapMs >= PLAG_STALL_HITCH_MS) g_win50++;
+            if (gapMs >= 100) g_win100++;
+            if (gapMs >= PLAG_STALL_LINE_MS) {
+                g_win400++;
+                if (g_winLines < PLAG_STALL_LINES_PER_WINDOW) {
+                    char stamp[32];
+                    long millis;
+                    g_winLines++;
+                    plag_stall_stamp(stamp, sizeof(stamp), &millis);
+                    fprintf(stderr, "[PlagStall] %s.%03ld the game stayed %lld ms without showing a frame\n",
+                            stamp, millis, gapMs);
+                } else {
+                    g_winMuted++;
+                }
+            }
+            if (now - g_winStartNs >= PLAG_STALL_WINDOW_NS) plag_stall_summary(now);
         }
     }
     g_lastSwapNs = now;

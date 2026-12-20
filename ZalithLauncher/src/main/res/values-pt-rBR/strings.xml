@@ -2365,7 +2365,7 @@
     <string name="perf_battery_title">Modo Performance de Bateria</string>
     <string name="perf_battery_summary">Economiza bateria e esquenta menos: 60 FPS, VSync ligado e tela em 60 Hz. Exclui o Modo FPS Máximo.</string>
     <string name="perf_speedcap_title">SpeedCap — Fluidez sem Limite</string>
-    <string name="perf_speedcap_summary">Sem limite de FPS. Prioriza a entrega fluida dos quadros, desativa o VSync e solicita a maior taxa de atualização suportada pela tela. O FPS real depende do desempenho do aparelho e da carga do jogo.</string>
+    <string name="perf_speedcap_summary">Tira os dois limites do próprio Minecraft: o \"Máx. de quadros\" vai para Ilimitado e o VSync do jogo é desligado (o launcher já não limita o FPS). Só essas duas opções mudam: distância, shaders e gráficos ficam como você deixou. Ao desligar, as duas voltam ao que eram, a não ser que você as tenha mudado dentro do jogo. O FPS real depende do aparelho e da carga do jogo. Vale na próxima vez que o jogo abrir.</string>
     <string name="perf_maxfps_title">Modo FPS Máximo</string>
     <string name="perf_maxfps_summary">Sem limite de quadros, VSync desligado e a maior taxa de atualização que o celular pode pedir. Esquenta mais. Exclui o Modo de Bateria.</string>
     <string name="perf_touch_title">Toque sem atraso</string>
@@ -2607,7 +2607,7 @@
     <string name="music_island_shape_slant">Inclinado</string>
     <string name="music_island_progress">Barra de progresso e tempo</string>
     <string name="perf_stall_title">Registrar travadas no log do jogo</string>
-    <string name="perf_stall_summary">Escreve no log do jogo todo momento em que o jogo ficou 0,4 s ou mais sem mostrar um quadro, e toda pausa do coletor de lixo do Java, com a hora. Abra o log no menu do jogo (ou compartilhe) para ver o que causou uma travada. Vale na próxima vez que o jogo abrir.</string>
+    <string name="perf_stall_summary">Escreve no log do jogo, com a hora, toda vez que o jogo ficou 0,4 s ou mais sem mostrar um quadro (no máximo 20 linhas a cada 10 s, para o próprio log não pesar), um resumo a cada 10 s quando houve quadro de 50 ms ou mais (são as travadinhas que a vista percebe) e toda pausa do coletor de lixo do Java. Desligado, o jogo não gasta nada com isso. Abra o log no menu do jogo (ou compartilhe) para ver o que causou a travada. Vale na próxima vez que o jogo abrir.</string>
     <!-- ==== Plag p3 end ==== -->
 
     <string name="settings_tab_mobilador">Mobilador</string>
@@ -2621,7 +2621,7 @@
     <string name="mobilador_camera_smoothing_title">Suavização da câmera por sensor</string>
     <string name="mobilador_camera_smoothing_summary">Aplica o filtro de suavização do giroscópio para reduzir movimentos bruscos da câmera quando o controle por giroscópio estiver ativo.</string>
     <string name="mobilador_fps_title">Modo de quadros em alta frequência</string>
-    <string name="mobilador_fps_summary">Permite que o jogo use a taxa de atualização mais alta da tela sem o limite opcional de FPS do Launcher.</string>
+    <string name="mobilador_fps_summary">Tira o limite de quadros do próprio Minecraft (Máx. de quadros Ilimitado e VSync do jogo desligado) para o jogo usar a taxa de atualização mais alta da tela. É a mesma chave do SpeedCap, da aba Performance. Vale na próxima vez que o jogo abrir.</string>
 
     <string name="plag_keyboard_shortcuts">Atalhos do teclado</string>
     <string name="plag_keyboard_shortcuts_enabled">Ativar atalhos do Menu do Jogo</string>

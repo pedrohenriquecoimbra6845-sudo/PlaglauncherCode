@@ -1236,7 +1236,7 @@
     <string name="mobilador_camera_smoothing_title">Suavização da câmera por sensor</string>
     <string name="mobilador_camera_smoothing_summary">Aplica o filtro de suavização do giroscópio para reduzir movimentos bruscos da câmera quando o controle por giroscópio estiver ativo.</string>
     <string name="mobilador_fps_title">Modo de quadros em alta frequência</string>
-    <string name="mobilador_fps_summary">Permite que o jogo use a taxa de atualização mais alta da tela sem o limite opcional de FPS do Launcher.</string>
+    <string name="mobilador_fps_summary">Tira o limite de quadros do próprio Minecraft (Máx. de quadros Ilimitado e VSync do jogo desligado) para o jogo usar a taxa de atualização mais alta da tela. É a mesma chave do SpeedCap, da aba Performance. Vale na próxima vez que o jogo abrir.</string>
 
     <string name="plag_keyboard_shortcuts">Atalhos do teclado</string>
     <string name="plag_keyboard_shortcuts_enabled">Ativar atalhos do Menu do Jogo</string>

@@ -82,7 +82,8 @@ object OptimizationProfile {
         val mode = currentMode()
         val fastBoot = AllSettings.tokitoFastBoot.getValue()
         val light = lightChunks(mode)
-        val diagnostic = true
+        //the pauses of the garbage collector go to the game log only when "Registrar travadas no log do jogo" is on
+        val diagnostic = AllSettings.perfStallLog.getValue()
         if (!mode.isActive && !fastBoot && !light && !diagnostic) return
         fun has(prefix: String) = args.any { it.startsWith(prefix) }
 
