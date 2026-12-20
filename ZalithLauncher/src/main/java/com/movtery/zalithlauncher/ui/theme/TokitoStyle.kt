@@ -593,7 +593,7 @@ internal fun Modifier.tokitoPanelFor(
 
         LauncherStyle.PLAGPUNK -> {
             val transition = rememberInfiniteTransition(label = "PlagPunkPanelLED")
-            val pulse by transition.animateFloat(
+            val pulse = transition.animateFloat(
                 initialValue = 0.18f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -601,10 +601,10 @@ internal fun Modifier.tokitoPanelFor(
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "PlagPunkPanelPulse"
-            )
+            ).value
             val ledBrush = Brush.linearGradient(
                 colors = listOf(colors.primary, colors.secondary, colors.tertiary, colors.primary),
-                start = Offset(size = 0f, y = pulse * 120f),
+                start = Offset(x = 0f, y = pulse * 120f),
                 end = Offset(x = 280f, y = (1f - pulse) * 160f)
             )
             panel
@@ -645,7 +645,7 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
 
         LauncherStyle.PLAGPUNK -> {
             val transition = rememberInfiniteTransition(label = "PlagPunkButtonLED")
-            val pulse by transition.animateFloat(
+            val pulse = transition.animateFloat(
                 initialValue = 0.12f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -653,7 +653,7 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "PlagPunkButtonPulse"
-            )
+            ).value
             this
                 .border(7.dp, colors.primary.copy(alpha = 0.04f + pulse * 0.10f), shape)
                 .border(3.dp, colors.secondary.copy(alpha = 0.10f + pulse * 0.22f), shape)

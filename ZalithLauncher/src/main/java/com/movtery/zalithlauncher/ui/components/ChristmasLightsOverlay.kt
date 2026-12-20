@@ -58,7 +58,7 @@ fun ChristmasLightsOverlay(modifier: Modifier = Modifier) {
     )
 
     Canvas(modifier = modifier.fillMaxSize()) {
-        val density = density
+        val density = this.density
         val top = 18.dp.toPx()
         val wire = Path().apply {
             moveTo(0f, top)
