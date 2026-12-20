@@ -122,7 +122,6 @@ object TokitoPerf {
     fun setMaxFpsMode(on: Boolean) {
         AllSettings.perfMaxFpsMode.save(on)
         if (on) {
-
             AllSettings.perfSpeedCap.save(false)
         }
     }
@@ -130,7 +129,6 @@ object TokitoPerf {
     fun setSpeedCap(on: Boolean) {
         AllSettings.perfSpeedCap.save(on)
         if (on) {
-
             AllSettings.perfMaxFpsMode.save(false)
         }
     }
@@ -138,7 +136,7 @@ object TokitoPerf {
     /**
      * Plag Launcher: the manual FPS ceiling was removed because it could interfere with the device's
      * own frame pacing. Keep the stored setting for backward compatibility, but never apply it.
-     * Battery mode and the critical-temperature safety brake remain separate, explicit protections.
+     * The critical-temperature safety brake remains a separate, explicit protection.
      */
     fun effectiveCeiling(): Int = 0
 
