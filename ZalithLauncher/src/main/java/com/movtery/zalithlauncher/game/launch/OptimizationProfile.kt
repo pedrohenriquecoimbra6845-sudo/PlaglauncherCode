@@ -80,41 +80,14 @@ object OptimizationProfile {
      */
     fun applyJvmArgs(args: MutableList<String>, isJdk8: Boolean = false) {
         val mode = currentMode()
-        val fastBoot = AllSettings.tokitoFastBoot.getValue()
-        val light = lightChunks(mode)
-        //the pauses of the garbage collector go to the game log only when "Registrar travadas no log do jogo" is on
+        // The removed fast-boot and light-chunks features no longer modify JVM startup.
         val diagnostic = AllSettings.perfStallLog.getValue()
-        if (!mode.isActive && !fastBoot && !light && !diagnostic) return
+        if (!mode.isActive && !diagnostic) return
         fun has(prefix: String) = args.any { it.startsWith(prefix) }
 
         if (!has("-XX:+IgnoreUnrecognizedVMOptions") && !has("-XX:-IgnoreUnrecognizedVMOptions")) {
             args.add("-XX:+IgnoreUnrecognizedVMOptions")
         }
-        // The fast boot does NOT turn the bytecode verifier off (-XX:-BytecodeVerificationRemote): with it off, a mod with
-        // a bad class makes the JVM crash for real instead of showing a normal error. What stays of it is the skipped file check.
-
-        if (light) {
-            // r0.1.8: the freezes of a few seconds when chunks and particles load are the garbage collector. The default one of
-            // Java 8 (and of the "client" JVM) stops the whole game to clean the heap, and on a phone that takes seconds. G1 with a
-            // short pause goal cleans in small bites. Only the three options that every JVM of the launcher understands, and
-            // nothing is added when the player (or the version of the game) already chose a collector.
-            val chose = args.any { it.startsWith("-XX:+Use") && it.endsWith("GC") }
-            if (!chose) args.add("-XX:+UseG1GC")
-            if (has("-XX:+UseG1GC")) {
-                if (!has("-XX:MaxGCPauseMillis")) args.add("-XX:MaxGCPauseMillis=50")
-                if (!has("-XX:+ParallelRefProcEnabled") && !has("-XX:-ParallelRefProcEnabled")) {
-                    args.add("-XX:+ParallelRefProcEnabled")
-                }
-                // a System.gc() of the game or of a mod becomes a concurrent cycle instead of a full stop-the-world collection
-                if (!has("-XX:+ExplicitGCInvokesConcurrent") && !has("-XX:-ExplicitGCInvokesConcurrent") &&
-                    !has("-XX:+DisableExplicitGC")
-                ) {
-                    args.add("-XX:+ExplicitGCInvokesConcurrent")
-                }
-            }
-            Logger.info(TAG, "Light and fluid chunks: short-pause garbage collector arguments added")
-        }
-
         if (diagnostic) {
             // every pause of the garbage collector goes to the game log (with the time of day), to be matched with the
             // "[PlagStall]" lines that the native side writes when the game stays without drawing a frame
