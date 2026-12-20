@@ -76,6 +76,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
@@ -345,9 +346,14 @@ fun MainScreen(
 
         //Seasonal effects are rendered over the launcher UI, never baked into its wallpaper.
         val festivals = LocalFestivals.current
-        FestivalEffects(festivals = festivals, modifier = Modifier.fillMaxSize())
+        //Christmas snow and bulbs are drawn by a Compose overlay above every card, button and mini wallpaper.
+        //Keep the native particle surface for the other festivals only.
+        FestivalEffects(
+            festivals = festivals.filterNot { it == Festival.CHRISTMAS },
+            modifier = Modifier.fillMaxSize().zIndex(40f)
+        )
         if (Festival.CHRISTMAS in festivals) {
-            ChristmasLightsOverlay(modifier = Modifier.fillMaxSize())
+            ChristmasLightsOverlay(modifier = Modifier.fillMaxSize().zIndex(50f))
         }
 
         //Plag Launcher: the island of the music floats over the whole launcher while a song is loaded

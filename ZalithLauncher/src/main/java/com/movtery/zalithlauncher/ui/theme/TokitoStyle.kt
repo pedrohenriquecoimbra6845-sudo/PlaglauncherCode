@@ -25,6 +25,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -322,13 +329,22 @@ private val BlockShapes = Shapes(
     extraLarge = RoundedCornerShape(0.dp),
 )
 
+//PlagPunk uses clipped, asymmetric bevels instead of rounded neon panels.
+private val PlagPunkShapes = Shapes(
+    extraSmall = CutCornerShape(3.dp),
+    small = CutCornerShape(5.dp),
+    medium = CutCornerShape(8.dp),
+    large = CutCornerShape(11.dp),
+    extraLarge = CutCornerShape(15.dp),
+)
+
 /** Shapes (corner sizes) of every component for the style */
 internal fun LauncherStyle.shapes(): Shapes = when (this) {
     LauncherStyle.TRANSPARENT -> PolyJavShapes
     LauncherStyle.LIQUID_GLASS -> GlassShapes
     LauncherStyle.NEON -> NeonShapes
     LauncherStyle.MINECRAFT -> BlockShapes
-    LauncherStyle.PLAGPUNK -> NeonShapes
+    LauncherStyle.PLAGPUNK -> PlagPunkShapes
 }
 
 /**
@@ -495,11 +511,12 @@ internal fun Modifier.tokitoPanelFor(
     borderScale: Float = 1f
 ): Modifier {
     //real frosted glass: only when the user has a background and the "foreground" blur on.
-    //Neon and Minecraft keep their own solid look.
+    //Neon, PlagPunk and Minecraft keep their own solid look.
     val glassActive = applyGlass &&
         backgroundShown &&
         glassBlur > 0 &&
         style != LauncherStyle.NEON &&
+        style != LauncherStyle.PLAGPUNK &&
         style != LauncherStyle.MINECRAFT &&
         AllSettings.backgroundBlurType.state == BackgroundBlur.Foreground
 
@@ -564,7 +581,7 @@ internal fun Modifier.tokitoPanelFor(
             .then(flat(if (backgroundShown) fill else tint.copy(alpha = 0.55f)))
             .border(1.dp * borderScale, Color.White.copy(alpha = 0.20f), shape)
 
-        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> panel
+        LauncherStyle.NEON -> panel
             .background(if (backgroundShown) fill else tint.copy(alpha = 0.96f))
             .border(7.dp * borderScale, colors.primary.copy(alpha = 0.07f), shape)
             .border(4.dp * borderScale, colors.primary.copy(alpha = 0.14f), shape)
@@ -573,6 +590,29 @@ internal fun Modifier.tokitoPanelFor(
                 brush = Brush.linearGradient(listOf(colors.primary, colors.secondary)),
                 shape = shape
             )
+
+        LauncherStyle.PLAGPUNK -> {
+            val transition = rememberInfiniteTransition(label = "PlagPunkPanelLED")
+            val pulse by transition.animateFloat(
+                initialValue = 0.18f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(760, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "PlagPunkPanelPulse"
+            )
+            val ledBrush = Brush.linearGradient(
+                colors = listOf(colors.primary, colors.secondary, colors.tertiary, colors.primary),
+                start = Offset(size = 0f, y = pulse * 120f),
+                end = Offset(x = 280f, y = (1f - pulse) * 160f)
+            )
+            panel
+                .background(if (backgroundShown) fill else tint.copy(alpha = 0.96f))
+                .border(9.dp * borderScale, colors.primary.copy(alpha = 0.035f + pulse * 0.07f), shape)
+                .border(5.dp * borderScale, colors.secondary.copy(alpha = 0.05f + pulse * 0.10f), shape)
+                .border(2.dp * borderScale, ledBrush, shape)
+        }
 
         LauncherStyle.MINECRAFT -> {
             val light = Color.White.copy(alpha = 0.22f)
@@ -597,11 +637,36 @@ internal fun Modifier.tokitoPanelFor(
 fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
     val colors = MaterialTheme.colorScheme
     return when (AllSettings.launcherStyle.state) {
-        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> border(
+        LauncherStyle.NEON -> border(
             width = 1.5.dp,
             brush = Brush.linearGradient(listOf(colors.primary, colors.secondary)),
             shape = shape
         )
+
+        LauncherStyle.PLAGPUNK -> {
+            val transition = rememberInfiniteTransition(label = "PlagPunkButtonLED")
+            val pulse by transition.animateFloat(
+                initialValue = 0.12f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(680, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "PlagPunkButtonPulse"
+            )
+            this
+                .border(7.dp, colors.primary.copy(alpha = 0.04f + pulse * 0.10f), shape)
+                .border(3.dp, colors.secondary.copy(alpha = 0.10f + pulse * 0.22f), shape)
+                .border(
+                    width = 2.dp,
+                    brush = Brush.linearGradient(
+                        listOf(colors.primary, colors.secondary, colors.tertiary, colors.primary),
+                        start = Offset(0f, pulse * 90f),
+                        end = Offset(260f, (1f - pulse) * 120f)
+                    ),
+                    shape = shape
+                )
+        }
 
         LauncherStyle.MINECRAFT -> border(
             width = 2.dp,
