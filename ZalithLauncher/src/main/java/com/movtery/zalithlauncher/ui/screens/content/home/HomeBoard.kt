@@ -289,6 +289,31 @@ private fun HomeBoardContent(
                 .verticalScroll(rememberScrollState(), overscrollEffect = null),
             verticalArrangement = Arrangement.spacedBy(BoardGap)
         ) {
+            // PlagPunk Pre-Beta identity strip; uses the active theme palette.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(30.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
+                    )
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "PLAGPUNK // PRE-BETA",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "NEON INTERFACE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
             if (!compact) {
                 val heroHeight = heroWidth * HeroHeightRatio
 
