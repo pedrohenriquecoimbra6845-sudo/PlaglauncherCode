@@ -918,7 +918,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
             val fit = DisplayRates.bestModeFor(display, chosenHz)
             requestedRefreshRate = fit.refreshRate
             setPreferredDisplayModeId(fit.modeId)
-            voteDisplayRefreshRate(chosenHz.toFloat())
+            // Do not vote a Surface frame rate: Android can treat it as the game's FPS target.
+            clearSurfaceFrameRate()
             return
         }
         //Plag Launcher: the screen stays at its highest refresh rate while the game runs (the FPS governor only moves
@@ -926,7 +927,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         val best = maxRefreshRateMode(display)
         requestedRefreshRate = best.refreshRate
         setPreferredDisplayModeId(best.modeId)
-        voteMaxDisplayRefreshRate()
+        // Keep the panel at its preferred refresh mode without matching/capping game FPS to that Hz.
+        clearSurfaceFrameRate()
     }
 
     /** 当前关联的 Display；API 30 前走已废弃的 getDefaultDisplay */
