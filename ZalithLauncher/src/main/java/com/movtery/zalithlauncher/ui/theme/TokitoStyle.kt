@@ -122,11 +122,12 @@ enum class LauncherStyle(
     LIQUID_GLASS(R.string.tokito_style_liquid_glass, 14, 12, LauncherWallpaper.GLASS),
     TRANSPARENT(R.string.tokito_style_transparent, 12, 10, LauncherWallpaper.SAKURA),
     NEON(R.string.tokito_style_neon, 8, 6, LauncherWallpaper.NEON),
-    MINECRAFT(R.string.tokito_style_minecraft, 0, 0, LauncherWallpaper.BLOCKS);
+    MINECRAFT(R.string.tokito_style_minecraft, 0, 0, LauncherWallpaper.BLOCKS),
+    PLAGPUNK(R.string.tokito_style_plagpunk, 8, 6, LauncherWallpaper.NEON);
 
     /** Styles whose side menu and top bar float as separate panels (every style now; the flat Tokito and Zalith layouts were removed) */
     val isFloating: Boolean
-        get() = this == LIQUID_GLASS || this == TRANSPARENT || this == NEON || this == MINECRAFT
+        get() = true
 
     /** Wallpaper that goes with the style; Liquid Glass has one for each of its [GlassMode]s */
     fun wallpaperFor(mode: GlassMode): LauncherWallpaper? = when {
@@ -177,6 +178,26 @@ internal val neonDark: ColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF110E20),
     surfaceContainerHigh = Color(0xFF171329),
     surfaceContainerHighest = Color(0xFF1E1936),
+)
+
+/** PlagPunk: near-black surfaces, red neon primary and electric cyan secondary. */
+internal val plagPunkDark: ColorScheme = darkColorScheme(
+    primary = Color(0xFFFF2448),
+    onPrimary = Color(0xFF35000A),
+    primaryContainer = Color(0xFF650018),
+    onPrimaryContainer = Color(0xFFFFD9DE),
+    secondary = Color(0xFF00E5FF),
+    onSecondary = Color(0xFF00363D),
+    secondaryContainer = Color(0xFF004E59),
+    onSecondaryContainer = Color(0xFFB8F5FF),
+    tertiary = Color(0xFFFF3BC8),
+    background = Color(0xFF08090D),
+    surface = Color(0xFF101218),
+    surfaceVariant = Color(0xFF20232B),
+    onSurface = Color(0xFFF4F5F8),
+    onBackground = Color(0xFFF4F5F8),
+    outline = Color(0xFF6D2838),
+    outlineVariant = Color(0xFF34303A)
 )
 
 /** Minecraft: stone grays with grass green, dirt brown and diamond accents */
@@ -327,6 +348,7 @@ internal fun LauncherStyle.shapes(): Shapes = when (this) {
     LauncherStyle.LIQUID_GLASS -> GlassShapes
     LauncherStyle.NEON -> NeonShapes
     LauncherStyle.MINECRAFT -> BlockShapes
+    LauncherStyle.PLAGPUNK -> NeonShapes
 }
 
 /**
@@ -343,6 +365,7 @@ internal fun LauncherStyle.ownPalette(
 ): ColorScheme? = when (this) {
     LauncherStyle.NEON -> if (darkTheme) neonDark else null
     LauncherStyle.MINECRAFT -> if (darkTheme) minecraftDark else null
+    LauncherStyle.PLAGPUNK -> if (darkTheme) plagPunkDark else null
     LauncherStyle.LIQUID_GLASS -> when (mode) {
         GlassMode.MONO -> glassMono
         GlassMode.NORMAL -> null
