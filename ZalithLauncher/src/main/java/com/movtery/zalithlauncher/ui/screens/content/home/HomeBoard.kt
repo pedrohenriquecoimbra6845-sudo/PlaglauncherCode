@@ -346,7 +346,7 @@ private fun HomeBoardContent(
                         }
                     }
                     if (wideOn) {
-                        val wideWidth = minOf(heroWidth * 1.35f, maxWidth * 0.30f)
+                        val wideWidth = minOf(heroWidth * 1.35f, boardMaxWidth * 0.30f)
                         HomeBoardWallpaper(
                             tall = false,
                             frameWidth = wideWidth,
