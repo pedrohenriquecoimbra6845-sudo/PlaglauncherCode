@@ -47,6 +47,7 @@ import com.movtery.zalithlauncher.ui.theme.components.activeMaskView
 import com.movtery.zalithlauncher.utils.festival.Festival
 import com.movtery.zalithlauncher.utils.festival.LocalFestivals
 import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
+import com.movtery.zalithlauncher.ui.theme.LauncherWallpaper
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.tokito.PlagColors
 import kotlinx.coroutines.Dispatchers
@@ -623,6 +624,18 @@ fun ZalithLauncherTheme(
     val customPaletteStyle = AllSettings.launcherCustomPaletteStyle.state
 
     val context = LocalContext.current
+
+    //Plag Launcher: install the crystal-cave video only on the first app entry.
+    //Never replace an existing background or a wallpaper selected by the player.
+    LaunchedEffect(backgroundViewModel) {
+        val background = backgroundViewModel
+        if (background != null && !AllSettings.plagDefaultsApplied.getValue()) {
+            if (!background.backgroundFile.exists() && AllSettings.launcherWallpaper.getValue().isBlank()) {
+                background.importWallpaper(context, LauncherWallpaper.PLAG_CAVE, pickedByHand = false)
+            }
+            AllSettings.plagDefaultsApplied.save(true)
+        }
+    }
 
     //Plag Launcher: the Plag Colors (paid) put their accent over the colors of any theme
     val premium = PlagColors.activePalette()

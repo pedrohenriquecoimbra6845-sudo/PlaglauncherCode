@@ -5,6 +5,9 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  push:
+    branches:
+      - plag-r002
   workflow_dispatch:
 
 jobs:

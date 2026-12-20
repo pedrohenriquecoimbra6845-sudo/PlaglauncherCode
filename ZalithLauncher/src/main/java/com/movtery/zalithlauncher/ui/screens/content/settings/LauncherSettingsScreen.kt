@@ -226,18 +226,25 @@ fun LauncherSettingsScreen(
                         .fillMaxWidth()
                         .animated(ctx)
                 ) {
-                    // The legacy material-color presets are hidden. Plag Colors exposes only Rainbow, Gradient and Graphite above.
-
+                    //Plag Launcher: selectable base color themes, including PlagPunk.
                     ListSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
+                        unit = AllSettings.launcherColorTheme,
+                        items = ColorThemeType.entries,
+                        title = stringResource(R.string.settings_launcher_color_theme_title),
+                        summary = stringResource(R.string.settings_launcher_color_theme_summary),
+                        getItemText = { it.name }
+                    )
+
+                    ListSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
                         unit = AllSettings.launcherDarkMode,
                         items = DarkMode.entries,
                         title = stringResource(R.string.settings_launcher_dark_mode_title),
                         getItemText = { stringResource(it.textRes) }
                     )
-
-
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
