@@ -26,7 +26,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CutCornerShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -330,49 +329,14 @@ private val BlockShapes = Shapes(
     extraLarge = RoundedCornerShape(0.dp),
 )
 
-// PlagPunk borrows the angular, technical frames of sci-fi HUDs. Each Material size
-// gets a different silhouette so the interface never repeats one generic outline.
-private fun plagPunkFrame(cut: Float, notch: Float, pointed: Boolean): Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val c = cut.coerceAtMost(minOf(w, h) * 0.22f)
-    moveTo(if (pointed) c * 0.55f else c, 0f)
-    if (notch > 0f) {
-        lineTo(w * 0.34f, 0f)
-        lineTo(w * 0.39f, notch)
-        lineTo(w * 0.62f, notch)
-        lineTo(w * 0.67f, 0f)
-    }
-    lineTo(w - c, 0f)
-    lineTo(w, c)
-    lineTo(w, h * 0.34f)
-    if (pointed) {
-        lineTo(w - c * 0.55f, h * 0.43f)
-        lineTo(w, h * 0.52f)
-    } else {
-        lineTo(w - c, h * 0.43f)
-    }
-    lineTo(w, h - c)
-    lineTo(w - c, h)
-    lineTo(w * 0.68f, h)
-    lineTo(w * 0.64f, h - c * 0.55f)
-    lineTo(w * 0.38f, h - c * 0.55f)
-    lineTo(w * 0.34f, h)
-    lineTo(c, h)
-    lineTo(0f, h - c)
-    lineTo(0f, h * 0.58f)
-    lineTo(c * 0.55f, h * 0.50f)
-    lineTo(0f, h * 0.42f)
-    lineTo(0f, c)
-    close()
-}
-
+// PlagPunk uses several asymmetric clipped silhouettes. Shapes requires CornerBasedShape,
+// so each component gets its own per-corner cut geometry while HUD marks are drawn separately.
 private val PlagPunkShapes = Shapes(
-    extraSmall = plagPunkFrame(3f, 0f, false),
-    small = plagPunkFrame(6f, 0f, true),
-    medium = plagPunkFrame(9f, 7f, false),
-    large = plagPunkFrame(12f, 10f, true),
-    extraLarge = plagPunkFrame(16f, 13f, false),
+    extraSmall = CutCornerShape(topStart = 3.dp, topEnd = 1.dp, bottomEnd = 3.dp, bottomStart = 1.dp),
+    small = CutCornerShape(topStart = 7.dp, topEnd = 2.dp, bottomEnd = 6.dp, bottomStart = 2.dp),
+    medium = CutCornerShape(topStart = 10.dp, topEnd = 3.dp, bottomEnd = 5.dp, bottomStart = 8.dp),
+    large = CutCornerShape(topStart = 13.dp, topEnd = 4.dp, bottomEnd = 9.dp, bottomStart = 3.dp),
+    extraLarge = CutCornerShape(topStart = 17.dp, topEnd = 5.dp, bottomEnd = 12.dp, bottomStart = 4.dp),
 )
 
 /** Shapes (corner sizes) of every component for the style */
