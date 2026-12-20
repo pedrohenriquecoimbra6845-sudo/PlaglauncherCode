@@ -881,22 +881,23 @@ fun GameScreen(
         } else {
             val ballAlpha = AllSettings.menuBallOpacity.state / 100f
 
-            // O menu é aberto pelo teclado (F6); a bolha flutuante foi removida.
-            //Plag Launcher: the bubble of the FPS and the side panel (they hide while the menu is open, the menu has its own FPS)
+            // r0.1.9: keep the touch menu button mounted while the menu and live log are open.
+            // It can also close the menu, so it never disappears behind a state transition.
+            if (!PhysicalMouseChecker.physicalMouseConnected) {
+                DraggableGameBall(
+                    position = AllSettings.menuBallPos.state,
+                    onPositionChanged = { AllSettings.menuBallPos.updateState(it) },
+                    onSavePos = { AllSettings.menuBallPos.save() },
+                    opened = viewModel.gameMenuState == MenuState.SHOW,
+                    alpha = ballAlpha,
+                    onClick = {
+                        viewModel.gameMenuState =
+                            if (viewModel.gameMenuState == MenuState.SHOW) MenuState.HIDE else MenuState.SHOW
+                    }
+                )
+            }
+            // The FPS bubble and stats panel stay hidden while the game menu is open.
             if (viewModel.gameMenuState != MenuState.SHOW) {
-                // Touch devices get the draggable menu button; a physical mouse/keyboard uses its bound key.
-                if (!PhysicalMouseChecker.physicalMouseConnected) {
-                    DraggableGameBall(
-                        position = AllSettings.menuBallPos.state,
-                        onPositionChanged = { AllSettings.menuBallPos.updateState(it) },
-                        onSavePos = { AllSettings.menuBallPos.save() },
-                        opened = false,
-                        alpha = ballAlpha,
-                        onClick = {
-                            viewModel.gameMenuState = MenuState.SHOW
-                        }
-                    )
-                }
                 if (AllSettings.showFPS.state) {
                     DraggableFpsBall(
                         position = AllSettings.fpsBallPos.state,
