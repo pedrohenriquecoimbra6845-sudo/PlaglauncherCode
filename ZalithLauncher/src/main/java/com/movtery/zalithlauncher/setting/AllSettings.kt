@@ -703,9 +703,6 @@ object AllSettings : SettingsRegistry() {
     /** r0.2.0: solid island background color (0 = black, 1 = white). */
     val musicIslandSolidColor = intSetting("musicIslandSolidColor", 0, 0, 1)
 
-    /** r0.2.0: island background (0 glass, 1 soft/translucent, 2 dark solid). */
-    val musicIslandBackground = intSetting("musicIslandBackground", 0, 0, 2)
-
     /** r0.2.0: enable the island's size/content animations. */
     val musicIslandAnimations = boolSetting("musicIslandAnimations", true)
 
