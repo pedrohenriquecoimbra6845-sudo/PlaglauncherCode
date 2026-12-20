@@ -53,8 +53,7 @@ enum class LogState(val value: Boolean) {
 }
 
 fun mutableStateOfLog(): MutableState<LogState> {
-    return mutableStateOf(
-        if (AllSettings.showLogAutomatic.getValue()) SHOW_BEFORE_LOADING
-        else CLOSE
-    )
+    // r0.1.9: keep the live game log visible by default; the player can close it
+    // from the log panel at any time. SHOW_BEFORE_LOADING remains available to callers.
+    return mutableStateOf(SHOW)
 }
