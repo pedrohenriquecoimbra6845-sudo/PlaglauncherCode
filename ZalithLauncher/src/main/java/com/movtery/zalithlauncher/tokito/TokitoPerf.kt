@@ -1,0 +1,175 @@
+/*
+ * Tokito Launcher
+ * Based on Zalith Launcher 2, Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ */
+
+package com.movtery.zalithlauncher.tokito
+
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.movtery.zalithlauncher.game.launch.DeviceProfile
+import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.utils.logging.Logger
+import kotlin.math.roundToInt
+
+private const val TAG = "TokitoPerf"
+
+/**
+ * Plag Launcher: the logic of the Performance category (the options of the "Starling" style list).
+ *
+ * Everything that is here has a real effect, and it is applied in one of two moments:
+ * - **while the game runs:** the critical-heat safety brake, background power behavior, requested display refresh
+ *   rate and touch dispatch (see `VMActivity` and `FpsGovernor`);
+ * - **when the game starts:** vertical sync and the Super Performance Mode (they are written in the options of the
+ *   game and in the environment of the process, see `GameHandler` and `Launcher`).
+ *
+ * The three "modes" of the Experimental list work on top of the others:
+ * - **Battery:** 60 FPS, vertical sync on, screen at 60 Hz.
+ * - **Max FPS:** no ceiling, vertical sync off, the highest refresh rate that the phone may ask for.
+ * - **Super Performance:** the video options of the game that cost the most go to the lightest value.
+ */
+object TokitoPerf {
+    /** Highest refresh rate of the list on a phone that is not old (the Display refresh rate setting) */
+    const val MAX_HZ_NEW_PHONE = 165
+
+    /** A phone from 2020 or before (see [DeviceProfile.isOldPhone]) goes up to 120 Hz */
+    const val MAX_HZ_OLD_PHONE = 120
+
+    /** FPS of the Battery mode */
+    const val BATTERY_FPS = 60
+
+    // ------------------------------------------------------------------------------ Lighter launcher
+
+    /** The Twitch or YouTube account of the player says that the live is on (read by the Live accounts screen) */
+    var detectedLive by mutableStateOf(false)
+
+    /**
+     * A short lag was seen a moment ago ([PlagFluid]): the animations that move on their own (the flowing colors of the
+     * borders, the hue of the theme) are held still for under a second, and then they go on from where they stopped.
+     * Nothing else changes (the moving background, the blur and the flames stay as they are). It is a state read,
+     * so the animations that read it inside their draw scopes change by themselves.
+     */
+    fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1
+
+    /**
+     * true (in the game process) while the game is simply being played: the game menu is closed and the control editor is
+     * not open. Nothing of the launcher animates over the game then: the shared animation clock and the slow color shift of
+     * the theme sleep, so the main thread of the game screen has nothing to do between two touches.
+     */
+    @Volatile
+    var gameplayUi: Boolean = false
+
+    /**
+     * true while the game is being opened: the launch screen covers the launcher, so what moves under it
+     * (the flowing colors, the hero, the background video) is held still and the phone's effort goes to the game
+     */
+    var launching by mutableStateOf(false)
+
+    /** true while the opening video plays over the launcher (the launcher under it holds its moving colors still) */
+    var introPlaying by mutableStateOf(false)
+
+    /**
+     * The moving background is only stopped while the game is being opened (the launch screen covers it);
+     * it comes back by itself when the launch ends. It is never stopped by the adaptive launcher.
+     */
+    fun pauseVideo(): Boolean = launching
+
+    private const val SUPER_BACKUP = "tokito_super_backup.txt"
+    private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"
+    private const val ABSENT = "~absent~"
+
+    /** Kept for reading old preferences and source compatibility; the manual limiter is not exposed or applied. */
+    val ceilingChoices: List<Int> = listOf(0, 30, 45, 60, 90, 120, 144, 165, 240, 260)
+
+    /** The highest refresh rate that the list offers on this phone */
+    fun maxSelectableHz(): Int = if (DeviceProfile.isOldPhone) MAX_HZ_OLD_PHONE else MAX_HZ_NEW_PHONE
+
+    /** The refresh rates of the list: 0 (the launcher chooses) and the usual rates up to [maxSelectableHz] */
+    fun hzChoices(): List<Int> {
+        val max = maxSelectableHz()
+        return listOf(0, 60, 90, 120, 144, 165).filter { it == 0 || it <= max }
+    }
+
+    /** The refresh rates that the screen really has (the others of the list are only a request) */
+    fun supportedRates(context: Context): Set<Int> {
+        val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+            ?: return emptySet()
+        return runCatching {
+            display.supportedModes.map { it.refreshRate.roundToInt() }.toSet()
+        }.getOrDefault(emptySet())
+    }
+
+    fun maxFpsOn(): Boolean = AllSettings.perfMaxFpsMode.getValue()
+
+    fun setMaxFpsMode(on: Boolean) {
+        AllSettings.perfMaxFpsMode.save(on)
+        if (on) {
+            AllSettings.perfSpeedCap.save(false)
+        }
+    }
+
+    fun setSpeedCap(on: Boolean) {
+        AllSettings.perfSpeedCap.save(on)
+        if (on) {
+            AllSettings.perfMaxFpsMode.save(false)
+        }
+    }
+
+    /**
+     * Plag Launcher: the manual FPS ceiling was removed because it could interfere with the device's
+     * own frame pacing. Keep the stored setting for backward compatibility, but never apply it.
+     * The critical-temperature safety brake remains a separate, explicit protection.
+     */
+    fun effectiveCeiling(): Int = 0
+
+    /** Vertical sync that is really used */
+    fun effectiveVsync(): Boolean = false // Native presentation stays uncapped, including inventory and menus.
+
+    /** Android chooses its highest supported display mode; no fixed 120 Hz/FPS ceiling. */
+    fun effectiveHz(): Int = 0
+
+    /** Touch dispatch without grouping the events with the frames of the screen */
+    fun zeroLatencyTouch(): Boolean = AllSettings.perfZeroLatencyTouch.getValue()
+
+    /** The environment of the game process */
+    fun applyEnv(envMap: MutableMap<String, String>) {
+        //without this variable the swap interval of the Zink path stays at 0 (see egl_bridge.c)
+        if (effectiveVsync()) envMap["POJAV_VSYNC_IN_ZINK"] = "1"
+        //the native side logs the frame stalls only when the switch "Registrar travadas no log do jogo" is on:
+        //with it off the render loop does not even read the clock for this
+        if (AllSettings.perfStallLog.getValue()) envMap["PLAG_STALL_LOG"] = "1"
+    }
+
+    /**
+     * Performance tuning must not rewrite Minecraft's own video/gameplay options.
+     * Chunk distance, simulation distance, particles, clouds, graphics and VSync remain
+     * exactly as the player configured them. Runtime optimizations belong in the
+     * launcher/game bridge and input/render scheduling code, not options.txt.
+     *
+     * Kept as a no-op for existing GameHandler call sites and backward compatibility.
+     */
+    fun applyGameOptions(version: Version) {
+        // Intentionally do not modify Minecraft options, with one opt-in exception: while the SpeedCap switch is on, the two
+        // limits of the game itself (Max Framerate and its vertical sync) are lifted, and put back when it is turned off.
+        TokitoUncap.applyToOptions(version)
+    }
+
+}

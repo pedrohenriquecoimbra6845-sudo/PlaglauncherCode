@@ -1,0 +1,31 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "plag_nucleo:font/badge_plag.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue016"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "plag_nucleo:font/badge_baw.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue017"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "plag_nucleo:font/badge_creator.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue018"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,178 @@
+/*
+ * Tokito Launcher
+ * Based on Zalith Launcher 2, Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ */
+
+package com.movtery.zalithlauncher.tokito
+
+import android.app.ActivityManager
+import android.app.Application
+import android.content.ComponentCallbacks2
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.AllSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Plag Launcher: the Plag Booster.
+ *
+ * Releases optional memory owned by this launcher and uses supported app-scoped performance hints.
+ * Android and device firmware retain full control of thermal management and clock throttling.
+ * Minecraft options and other applications are never modified.
+ */
+object PlagBooster {
+    enum class Focus { PERFORMANCE, COOLING }
+
+    /** A point-in-time view of system memory, battery and thermal telemetry. */
+    data class Snapshot(
+        val availMb: Int,
+        val totalMb: Int,
+        val thermalStatus: Int,
+        val batteryTempC: Float?,
+        val batteryPercent: Int,
+        val charging: Boolean
+    ) {
+        val usedPercent: Int
+            get() = if (totalMb <= 0) 0 else (100 - availMb * 100 / totalMb).coerceIn(0, 100)
+    }
+
+    /** What a run did. [applied] and [notes] are string resources. */
+    data class Report(
+        val focus: Focus,
+        val before: Snapshot,
+        val after: Snapshot,
+        val closedApps: Int,
+        val applied: List<Int>,
+        val notes: List<Int>
+    ) {
+        val freedMb: Int get() = (after.availMb - before.availMb).coerceAtLeast(0)
+    }
+
+    fun snapshot(context: Context): Snapshot {
+        val app = context.applicationContext
+        val info = ActivityManager.MemoryInfo()
+        runCatching { app.getSystemService(ActivityManager::class.java)?.getMemoryInfo(info) }
+
+        val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { app.getSystemService(PowerManager::class.java)?.currentThermalStatus }.getOrNull() ?: -1
+        } else -1
+
+        val battery = runCatching {
+            app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        val tempTenths = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val plugged = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+
+        return Snapshot(
+            availMb = (info.availMem / (1024 * 1024)).toInt(),
+            totalMb = (info.totalMem / (1024 * 1024)).toInt(),
+            thermalStatus = thermal,
+            batteryTempC = if (tempTenths == Int.MIN_VALUE || tempTenths <= 0) null else tempTenths / 10f,
+            batteryPercent = if (level < 0 || scale <= 0) -1 else level * 100 / scale,
+            charging = plugged != 0
+        )
+    }
+
+    /** Runs the Booster. It can take about a second, so call it from a coroutine. */
+    suspend fun run(context: Context): Report = withContext(Dispatchers.Default) {
+        val app = context.applicationContext
+        val before = snapshot(app)
+        val focus = Focus.PERFORMANCE
+        val applied = mutableListOf<Int>()
+        val notes = mutableListOf<Int>()
+        val undo = linkedMapOf<String, String>()
+
+        // Release launcher-owned caches through Android's normal trim callback.
+        if (trimLauncher(app)) applied.add(R.string.plag_booster_did_cache)
+
+        // Request only supported, app-scoped performance features.
+        val power = app.getSystemService(PowerManager::class.java)
+        val sustainedOk = runCatching { power?.isSustainedPerformanceModeSupported == true }.getOrDefault(false)
+        if (sustainedOk) {
+            changeBool(undo, "sustainedPerformance", AllSettings.sustainedPerformance.getValue(), true) {
+                AllSettings.sustainedPerformance.save(it)
+            }
+            applied.add(R.string.plag_booster_did_sustained)
+        } else {
+            notes.add(R.string.plag_booster_note_no_sustained)
+        }
+        changeBool(undo, "perfZeroLatencyTouch", AllSettings.perfZeroLatencyTouch.getValue(), true) {
+            AllSettings.perfZeroLatencyTouch.save(it)
+        }
+        applied.add(R.string.plag_booster_did_touch)
+        if (TokitoAdpf.supported()) {
+            changeBool(undo, "perfAdpf", AllSettings.perfAdpf.getValue(), true) {
+                AllSettings.perfAdpf.save(it)
+            }
+            applied.add(R.string.plag_booster_did_adpf)
+        } else {
+            notes.add(R.string.plag_booster_note_no_adpf)
+        }
+
+        AllSettings.plagBoosterUndo.save(undo.entries.joinToString("\n") { (key, value) -> "$key=$value" })
+
+        // Cache trimming and app-scoped hints are applied synchronously; avoid an artificial wait.
+        val after = snapshot(app)
+        val report = Report(focus, before, after, 0, applied, notes)
+        AllSettings.plagBoosterLast.save(System.currentTimeMillis())
+        AllSettings.plagBoosterFreedMb.save(report.freedMb.coerceAtMost(100000))
+        report
+    }
+
+    /** Restores settings changed by the last Booster run. */
+    fun undo() {
+        val lines = AllSettings.plagBoosterUndo.getValue().lines().filter { it.contains('=') }
+        lines.forEach { line ->
+            val key = line.substringBefore('=')
+            val value = line.substringAfter('=')
+            when (key) {
+                "sustainedPerformance" -> AllSettings.sustainedPerformance.save(value.toBoolean())
+                "perfZeroLatencyTouch" -> AllSettings.perfZeroLatencyTouch.save(value.toBoolean())
+                "perfAdpf" -> AllSettings.perfAdpf.save(value.toBoolean())
+            }
+        }
+        AllSettings.plagBoosterUndo.save("")
+    }
+
+    fun canUndo(): Boolean = AllSettings.plagBoosterUndo.getValue().isNotBlank()
+
+    private inline fun changeBool(
+        undo: MutableMap<String, String>,
+        key: String,
+        old: Boolean,
+        new: Boolean,
+        save: (Boolean) -> Unit
+    ) {
+        if (old != new) {
+            undo[key] = old.toString()
+            save(new)
+        }
+    }
+
+    /** Requests release of memory caches owned by this launcher process. */
+    private fun trimLauncher(app: Context): Boolean = runCatching {
+        (app as? Application)?.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+        true
+    }.getOrDefault(false)
+}
