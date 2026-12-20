@@ -37,8 +37,6 @@ private const val TAG = "OptimizationProfile"
  *   Performance category), the screen at its highest refresh rate, and a safety brake only when the phone is critically hot.
  * - **Sustained performance** while the game runs.
  * - **Shader cache** bigger for the Mesa based renderers.
- * - **Light and fluid chunks** (the strong optimization, or its own switch): priority of the threads of the game, the one
- *   that draws goes before the ones that build chunks (see [com.movtery.zalithlauncher.tokito.TokitoThreadBoost]).
  *
  * How many FPS it gives depends on the phone and on what is the bottleneck of it (CPU, GPU or memory).
  */
@@ -54,9 +52,9 @@ object OptimizationProfile {
 
     fun currentMode(): OptimizationMode = AllSettings.launcherOptimizationMode.getValue()
 
-    /** "Light and fast chunks": its own switch, or part of the mode that is on */
-    fun lightChunks(mode: OptimizationMode = currentMode()): Boolean =
-        true // Adaptive chunk-thread and short-pause GC tuning is always active; no user-facing toggle.
+    /** Legacy hook kept for compatibility; the removed chunk-thread boost is disabled. */
+    @Deprecated("Light and fluid chunks optimization was removed in r0.1.9")
+    fun lightChunks(mode: OptimizationMode = currentMode()): Boolean = false
 
     fun wantsSustainedPerformance(): Boolean = currentMode().keepsSteadyClock
 
