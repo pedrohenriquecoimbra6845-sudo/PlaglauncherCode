@@ -156,7 +156,7 @@ private val WallSlot.readyId: String
     get() = if (tall) AllSettings.homeMiniWallpaperTall.state else AllSettings.homeMiniWallpaper.state
 
 /** The ready-made picture that is used when none was chosen */
-private val WallSlot.fallback: LauncherWallpaper
+private val WallSlot.fallback: LauncherWallpaper?
     get() = null
 
 private fun WallSlot.saveShown(value: Boolean) {
