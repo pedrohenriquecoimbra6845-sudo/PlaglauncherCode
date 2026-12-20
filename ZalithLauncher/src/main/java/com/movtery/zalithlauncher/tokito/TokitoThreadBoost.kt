@@ -52,12 +52,16 @@ object TokitoThreadBoost {
      * creating worse frame-time spikes even when the average FPS looks higher.
      */
     private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
-    private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
+    // Give the integrated/dedicated client-side server a small scheduling nudge for world and chunk work.
+    // Render remains higher; chunk workers stay at normal priority so they are not starved.
+    private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT - 1
     // Keep chunk builders at normal priority instead of putting them behind
     // the server and other game workers. This avoids delaying chunk completion
     // on devices with limited CPU headroom, without promoting them to display priority.
     private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
-    private const val SCAN_EVERY_MS = 5000L
+    // Recheck periodically so newly-created chunk workers are picked up without
+    // continuously polling /proc during gameplay.
+    private const val SCAN_EVERY_MS = 2000L
 
     private data class PriorityChange(
         val original: Int,
@@ -121,8 +125,17 @@ object TokitoThreadBoost {
                 }
             }
         }
-        // A dead TID may be reused by an unrelated thread; discard it immediately.
-        changed.keys.retainAll(alive)
+        // Restore threads that are still alive but no longer match a managed game role.
+        // This also prevents a reused/renamed thread from keeping an old priority.
+        val stale = changed.keys.filter { tid ->
+            if (tid !in alive) return@filter true
+            val name = runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("")
+            priorityFor(name) == null
+        }
+        stale.forEach { tid ->
+            val previous = changed.remove(tid) ?: return@forEach
+            runCatching { Process.setThreadPriority(tid, previous.original) }
+        }
     }
 
     /** Restore each thread's exact priority from before this helper changed it. */
