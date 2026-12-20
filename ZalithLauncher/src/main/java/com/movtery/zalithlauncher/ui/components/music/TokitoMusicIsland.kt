@@ -49,7 +49,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -237,7 +236,7 @@ private fun IslandBody(
                     val maxX = ((maxWidth - width) / 2f).coerceAtLeast(0.dp).value
                     val maxY = (maxHeight - 64.dp).coerceAtLeast(0.dp).value
                     dragX = (dragX + with(density) { amount.x.toDp().value }).coerceIn(-maxX, maxX)
-                    dragY = (dragY + with(density) { amount.y.toDp().value }).coerceIn(-topPadding, maxY)
+                    dragY = (dragY + with(density) { amount.y.toDp().value }).coerceIn(-24f, maxY)
                 }
             }
             .padding(8.dp)
