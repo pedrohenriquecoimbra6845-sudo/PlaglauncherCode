@@ -287,14 +287,6 @@ fun PerformanceExperimentalCards() {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Middle,
-            unit = AllSettings.perfBatteryMode,
-            onCheckedChange = { TokitoPerf.setBatteryMode(it) },
-            title = stringResource(R.string.perf_battery_title),
-            summary = stringResource(R.string.perf_battery_summary)
-        )
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
             unit = AllSettings.perfSpeedCap,
             onCheckedChange = { TokitoPerf.setSpeedCap(it) },
             title = stringResource(R.string.perf_speedcap_title),
@@ -325,13 +317,6 @@ fun PerformanceExperimentalCards() {
             unit = AllSettings.perfZeroLatencyTouch,
             title = stringResource(R.string.perf_touch_title),
             summary = stringResource(R.string.perf_touch_summary)
-        )
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            unit = AllSettings.tokitoLightChunks,
-            title = stringResource(R.string.perf_chunks_title),
-            summary = stringResource(R.string.perf_chunks_summary)
         )
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
