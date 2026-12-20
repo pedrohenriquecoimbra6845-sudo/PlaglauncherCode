@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.music.Lyrics
+import com.movtery.zalithlauncher.tokito.music.MusicCategory
 import com.movtery.zalithlauncher.tokito.music.MusicRepeat
 import com.movtery.zalithlauncher.tokito.music.MusicTrack
 import com.movtery.zalithlauncher.tokito.music.TokitoLyrics
@@ -224,9 +225,19 @@ private fun IslandBody(
     )
     var tab by remember { mutableIntStateOf(0) }
 
+    val animatedX by animateDpAsState(
+        targetValue = if (expanded) 0.dp else dragX.dp,
+        animationSpec = tween(durationMillis = 260),
+        label = "island-center-x"
+    )
+    val animatedY by animateDpAsState(
+        targetValue = if (expanded) 0.dp else dragY.dp,
+        animationSpec = tween(durationMillis = 260),
+        label = "island-center-y"
+    )
     Box(
         modifier = modifier
-            .offset(x = if (expanded) 0.dp else dragX.dp, y = if (expanded) 0.dp else dragY.dp)
+            .offset(x = animatedX, y = animatedY)
             .then(if (!expanded) Modifier.pointerInput(maxWidth, maxHeight, width) {
                 detectDragGestures(
                     onDragEnd = {
@@ -256,31 +267,32 @@ private fun IslandBody(
             .then(if (animationsEnabled) Modifier.animateContentSize(animationSpec = tween(durationMillis = 220)) else Modifier)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (expanded) {
-                TrackCover(
-                    track = track,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxWidth(0.62f)
-                        .height(maxCardHeight)
-                        .alpha(0.42f),
-                    badgeSize = 0.sp,
-                    corner = 0.dp
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    PixelColors.Night.copy(alpha = 0.58f),
-                                    PixelColors.Night.copy(alpha = 0.78f),
-                                    PixelColors.Night.copy(alpha = 0.98f)
-                                )
+            TrackCover(
+                track = track,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(if (expanded) 0.72f else 1f)
+                    .height(if (expanded) maxCardHeight else PillHeight)
+                    .alpha(if (expanded) 0.48f else 0.38f),
+                badgeSize = 0.sp,
+                corner = 0.dp
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = if (expanded) listOf(
+                                PixelColors.Night.copy(alpha = 0.52f),
+                                PixelColors.Night.copy(alpha = 0.78f),
+                                PixelColors.Night.copy(alpha = 0.98f)
+                            ) else listOf(
+                                PixelColors.Night.copy(alpha = 0.52f),
+                                PixelColors.Night.copy(alpha = 0.78f)
                             )
                         )
-                )
-            }
+                    )
+            )
             Column(modifier = Modifier.fillMaxWidth()) {
             IslandHeader(track = track, mode = mode, expanded = expanded, onToggle = onToggle)
             if (expanded) {
@@ -597,8 +609,59 @@ private fun PlayingTab(track: MusicTrack) {
         else -> 0f
     }
     var volume by remember { mutableFloatStateOf(AllSettings.menuMusicVolume.getValue().toFloat()) }
+    var selectedCategory by remember { mutableStateOf(track.category) }
+    val categoryTracks = TokitoMusic.byCategory(selectedCategory)
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MusicCategory.entries.forEach { category ->
+                val selected = selectedCategory == category
+                NeonButton(
+                    onClick = { selectedCategory = category },
+                    enabled = true
+                ) {
+                    NeonText(
+                        text = stringResource(category.nameRes),
+                        color = if (selected) PixelColors.OnPink else PixelColors.Text,
+                        size = NeonTextSize.SMALL
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 76.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            categoryTracks.forEach { item ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (item.id == track.id) PixelColors.Pink.copy(alpha = 0.18f) else Color.Transparent)
+                        .clickable { TokitoMusic.play(context, item, categoryTracks) }
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    NeonText(
+                        modifier = Modifier.weight(1f),
+                        text = trackTitleText(item),
+                        color = PixelColors.Text,
+                        size = NeonTextSize.SMALL,
+                        maxLines = 1
+                    )
+                    if (item.id == track.id) {
+                        NeonText(text = "Tocando", color = PixelColors.Pink, size = NeonTextSize.MICRO)
+                    }
+                }
+            }
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
