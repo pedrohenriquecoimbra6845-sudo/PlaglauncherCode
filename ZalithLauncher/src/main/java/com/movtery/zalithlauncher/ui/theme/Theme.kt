@@ -646,6 +646,7 @@ fun ZalithLauncherTheme(
             darkTheme -> when (colorTheme) {
                 ColorThemeType.TOKITO -> tokitoDark
                 ColorThemeType.PLAG -> plagDark
+                ColorThemeType.PLAGPUNK -> plagPunkDark
                 ColorThemeType.POLYJAV -> polyJavDark
                 ColorThemeType.ONECLIENT -> oneClientDark
                 ColorThemeType.EMBERMIRE -> embermireDark
@@ -665,6 +666,7 @@ fun ZalithLauncherTheme(
             else -> when (colorTheme) {
                 ColorThemeType.TOKITO -> tokitoLight
                 ColorThemeType.PLAG -> plagLight
+                ColorThemeType.PLAGPUNK -> plagPunkLight
                 ColorThemeType.POLYJAV -> polyJavLight
                 ColorThemeType.ONECLIENT -> oneClientLight
                 ColorThemeType.EMBERMIRE -> embermireLight

@@ -39,6 +39,8 @@ enum class ColorThemeType {
      * Plag Launcher default: black, white and gray, no hue at all
      */
     PLAG,
+    /** PlagPunk Pre-Beta: dark cyberpunk interface with red neon and cyan accents */
+    PLAGPUNK,
     /**
      * Original cyan theme (previous default)
      */
