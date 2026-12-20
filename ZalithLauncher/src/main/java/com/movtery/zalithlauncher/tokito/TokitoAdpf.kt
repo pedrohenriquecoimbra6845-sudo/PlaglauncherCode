@@ -69,14 +69,13 @@ class TokitoAdpf(private val context: Context) {
                 val ceiling = TokitoPerf.effectiveCeiling()
                 val hz = displayHz().takeIf { it > 0 } ?: 60
 
-                // With no FPS ceiling, request a 240 FPS work-duration target from ADPF.
-                // This is deliberately independent of display refresh: the game may render
-                // more frames than the panel can present. It is only a scheduler hint, never
-                // a Minecraft FPS cap and never a request to keep the GPU artificially busy.
-                // If a real ceiling is ever introduced, respect it without exceeding the panel.
+                // Match ADPF's CPU scheduling deadline to the display's actual refresh rate.
+                // A 240 FPS target on a 60/90/120 Hz panel can ask the scheduler for needless
+                // CPU headroom and increase heat without improving presented frames.
+                // This remains a scheduling hint only: it never caps Minecraft's FPS.
                 val targetFps = when {
                     ceiling > 0 -> minOf(ceiling, hz)
-                    else -> UNCAPPED_TARGET_FPS
+                    else -> hz
                 }.coerceIn(30, 240)
 
                 runCatching { reportApi31(smoothedFps, targetFps) }
@@ -143,7 +142,6 @@ class TokitoAdpf(private val context: Context) {
         // cadence instead of repeatedly reporting the same stale value four times.
         private const val SAMPLE_INTERVAL_MS = 1000L
         private const val FPS_SMOOTHING = 0.25
-        private const val UNCAPPED_TARGET_FPS = 240
         /** Android 12 or newer is needed */
         fun supported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     }
