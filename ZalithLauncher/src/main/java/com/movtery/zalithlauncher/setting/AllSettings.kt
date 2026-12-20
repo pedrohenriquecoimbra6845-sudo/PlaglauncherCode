@@ -886,7 +886,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 在游戏画面上展示菜单悬浮窗
      */
-    val showMenuBall = boolSetting("showMenuBall", false)
+    val showMenuBall = boolSetting("showMenuBall", true)
     val gameMenuKeyboardShortcuts = boolSetting("gameMenuKeyboardShortcuts", true)
     /** Physical keyboard key used to open the Plag in-game menu. */
     val gameMenuKeyCode = intSetting("gameMenuKeyCode", KeyEvent.KEYCODE_F6)
