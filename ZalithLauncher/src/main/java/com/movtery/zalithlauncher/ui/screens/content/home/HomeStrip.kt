@@ -287,7 +287,15 @@ internal fun HomeTilesHost(
                     )
                 )
 
-                // The photo/video pop-up shortcut is intentionally hidden from the home screen.
+                // Mini Wallpaper remains available on the home screen.
+                HomeMainItem.POPUPS -> add(
+                    StripTile(
+                        key = "wallpaper",
+                        iconRes = R.drawable.ic_photo_library_outlined,
+                        label = stringResource(R.string.tokito_main_item_popups),
+                        onClick = onOpenWallpaperSettings
+                    )
+                )
 
                 HomeMainItem.NEWS -> add(
                     StripTile(

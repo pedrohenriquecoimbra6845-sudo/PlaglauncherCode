@@ -110,7 +110,7 @@ object HomeCards {
             when (entry.item) {
                 HomeMainItem.LIBRARY -> add(SystemCard(id = "system_tokito_library") { TokitoLibraryCard() })
                 HomeMainItem.SKINS -> add(SystemCard(id = "system_tokito_skins") { TokitoSkinsCard() })
-                HomeMainItem.POPUPS -> add(SystemCard(id = "system_tokito_popups") { TokitoPopupsCard() })
+                // The "Pop UP com Fotos e Vídeos" card is hidden from the home screen.
                 HomeMainItem.NEWS -> add(SystemCard(id = "system_tokito_news") { TokitoNewsCard() })
                 //the other things of the strip (notices, stream, chat...) have no card in this old grid
                 else -> Unit
