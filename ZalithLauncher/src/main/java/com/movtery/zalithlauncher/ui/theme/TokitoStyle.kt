@@ -690,14 +690,6 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
                 end = Offset(260f, (1f - pulse) * 120f)
             )
             this
-                .drawBehind {
-                    val stroke = 1.7.dp.toPx()
-                    for (i in 0..3) {
-                        val x = size.width * (0.08f + i * 0.045f)
-                        drawLine(frameBrush, Offset(x, size.height * 0.08f), Offset(x + 12.dp.toPx(), size.height * 0.19f), stroke)
-                    }
-                    drawLine(frameBrush, Offset(size.width * 0.78f, size.height * 0.82f), Offset(size.width * 0.91f, size.height * 0.82f), stroke)
-                }
                 .border(7.dp, colors.primary.copy(alpha = 0.04f + pulse * 0.10f), shape)
                 .border(3.dp, colors.secondary.copy(alpha = 0.10f + pulse * 0.22f), shape)
                 .border(width = 2.dp, brush = frameBrush, shape = shape)
