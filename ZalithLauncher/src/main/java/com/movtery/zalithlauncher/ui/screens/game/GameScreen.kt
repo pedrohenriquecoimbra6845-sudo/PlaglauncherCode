@@ -887,7 +887,6 @@ fun GameScreen(
             // that report a mouse/stylus as connected; that signal must not hide the only
             // on-screen way to open the Plag menu.
             DraggableGameBall(
-                modifier = Modifier.fillMaxSize(),
                 position = AllSettings.menuBallPos.state,
                 onPositionChanged = { AllSettings.menuBallPos.updateState(it) },
                 onSavePos = { AllSettings.menuBallPos.save() },
