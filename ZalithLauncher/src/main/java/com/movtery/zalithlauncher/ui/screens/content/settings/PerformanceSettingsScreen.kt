@@ -279,10 +279,34 @@ fun PerformanceExperimentalCards() {
     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
+            position = CardPosition.Top,
             unit = AllSettings.perfSuperMode,
             title = stringResource(R.string.perf_super_title),
             summary = stringResource(R.string.perf_super_summary)
+        )
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Middle,
+            unit = AllSettings.perfBatteryMode,
+            onCheckedChange = { TokitoPerf.setBatteryMode(it) },
+            title = stringResource(R.string.perf_battery_title),
+            summary = stringResource(R.string.perf_battery_summary)
+        )
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Middle,
+            unit = AllSettings.perfSpeedCap,
+            onCheckedChange = { TokitoPerf.setSpeedCap(it) },
+            title = stringResource(R.string.perf_speedcap_title),
+            summary = stringResource(R.string.perf_speedcap_summary)
+        )
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Bottom,
+            unit = AllSettings.perfMaxFpsMode,
+            onCheckedChange = { TokitoPerf.setMaxFpsMode(it) },
+            title = stringResource(R.string.perf_maxfps_title),
+            summary = stringResource(R.string.perf_maxfps_summary)
         )
     }
 
