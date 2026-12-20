@@ -57,7 +57,7 @@ object TokitoThreadBoost {
     // This is a small adjustment, not Android's background group, so chunk work
     // can continue on performance cores without monopolizing frame time.
     private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 1
-    private const val SCAN_EVERY_MS = 1500L
+    private const val SCAN_EVERY_MS = 5000L
 
     private data class PriorityChange(
         val original: Int,
