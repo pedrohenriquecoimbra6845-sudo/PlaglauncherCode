@@ -4153,4 +4153,5 @@
     <string name="plag_keyboard_shortcuts">Keyboard shortcuts</string>
     <string name="plag_keyboard_shortcuts_enabled">Enable game menu keyboard shortcuts</string>
     <string name="plag_keyboard_shortcuts_hint">F6 opens or closes the game menu. Ctrl+1 through Ctrl+0 opens the first ten tabs.</string>
+    <string name="tokito_style_plagpunk">PlagPunk</string>
 </resources>
