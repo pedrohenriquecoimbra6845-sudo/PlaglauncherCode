@@ -169,7 +169,12 @@ internal fun TextButton(
                 textDecoration = if (buttonTextStyle.textUnderline) TextDecoration.Underline else null,
                 style = LocalTextStyle.current.copy(
                     lineHeight = (fontSize * 1.1).sp
-                )
+                ),
+                // Game-control labels must stay on one line. Wrapping long labels
+                // makes them spill vertically over neighboring touch buttons.
+                softWrap = false,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
 
             DisposableEffect(Unit) {
