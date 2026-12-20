@@ -287,15 +287,7 @@ internal fun HomeTilesHost(
                     )
                 )
 
-                //"Pop-ups" became the Mini Wallpaper: one still photo near the middle of the home screen
-                HomeMainItem.POPUPS -> add(
-                    StripTile(
-                        key = "wallpaper",
-                        iconRes = R.drawable.ic_photo_library_outlined,
-                        label = stringResource(R.string.tokito_main_item_popups),
-                        onClick = onOpenWallpaperSettings
-                    )
-                )
+                // The photo/video pop-up shortcut is intentionally hidden from the home screen.
 
                 HomeMainItem.NEWS -> add(
                     StripTile(

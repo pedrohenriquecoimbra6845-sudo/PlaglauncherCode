@@ -272,30 +272,54 @@ private fun IslandBody(
             .then(if (animationsEnabled) Modifier.animateContentSize(animationSpec = tween(durationMillis = 220)) else Modifier)
     ) {
         Box(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
-            TrackCover(
-                track = track,
+            Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .fillMaxWidth(if (expanded) 0.72f else 1f)
                     .height(if (expanded) maxCardHeight else PillHeight)
-                    .alpha(if (expanded) 0.48f else 0.38f),
-                badgeSize = 0.sp,
-                corner = 0.dp
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0xFF526B7A).copy(alpha = if (expanded) 0.48f else 0.38f),
-                                0.42f to Color(0xFF87999C).copy(alpha = if (expanded) 0.28f else 0.22f),
-                                0.70f to Color(0xFFE2B18A).copy(alpha = if (expanded) 0.34f else 0.28f),
-                                1.0f to Color(0xFFF49A45).copy(alpha = if (expanded) 0.58f else 0.46f)
+                    .clip(cardShape)
+            ) {
+                TrackCover(
+                    track = track,
+                    modifier = Modifier.fillMaxSize(),
+                    badgeSize = 0.sp,
+                    corner = 0.dp
+                )
+                // The blue-to-warm gradient is applied directly over the cover artwork.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color(0xFF526B7A).copy(alpha = 0.52f),
+                                    0.42f to Color(0xFF87999C).copy(alpha = 0.24f),
+                                    0.70f to Color(0xFFE2B18A).copy(alpha = 0.28f),
+                                    1.0f to Color(0xFFF49A45).copy(alpha = 0.48f)
+                                )
                             )
                         )
-                    )
-            )
+                )
+                // Fade the photo into the island glass at its outer edges.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colorStops = if (expanded) arrayOf(
+                                    0.0f to Color.Transparent,
+                                    0.72f to Color.Transparent,
+                                    1.0f to PixelColors.Night.copy(alpha = 0.96f)
+                                ) else arrayOf(
+                                    0.0f to PixelColors.Night.copy(alpha = 0.92f),
+                                    0.22f to Color.Transparent,
+                                    0.78f to Color.Transparent,
+                                    1.0f to PixelColors.Night.copy(alpha = 0.92f)
+                                )
+                            )
+                        )
+                )
+            }
             Column(modifier = Modifier.fillMaxWidth()) {
             IslandHeader(track = track, mode = mode, expanded = expanded, onToggle = onToggle)
             if (expanded) {
