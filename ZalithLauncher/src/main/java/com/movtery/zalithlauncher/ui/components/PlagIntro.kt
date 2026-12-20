@@ -43,6 +43,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -91,10 +92,15 @@ object PlagIntro {
                     .setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
                     .build()
+                // The bundled intro is local. A short startup buffer makes the first frame appear sooner
+                // while keeping enough headroom to avoid stalls during normal playback.
+                val loadControl = DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(500, 5_000, 250, 500)
+                    .build()
                 preloadedPlayer = ExoPlayer.Builder(
                     appContext,
                     DefaultRenderersFactory(appContext).setEnableDecoderFallback(true)
-                ).build().apply {
+                ).setLoadControl(loadControl).build().apply {
                     setAudioAttributes(audioAttributes, false)
                     setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
                     trackSelectionParameters = trackSelectionParameters.buildUpon()
@@ -193,6 +199,7 @@ private fun PlagIntroStage(onDone: () -> Unit) {
             autoPlay = true,
             loop = false,
             muted = !sound,
+            // Fit the complete video frame; never crop the intro edges.
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT,
             preparedPlayer = preparedPlayer,
             useSurfaceView = true,

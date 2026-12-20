@@ -1082,6 +1082,10 @@ private fun ModsList(
         contentAlignment = Alignment.Center
     ) {
         val scrollState = rememberLazyListState()
+        val list = modsList ?: emptyList()
+        val selectedFiles = remember(selectedMods.toList()) {
+            selectedMods.mapTo(HashSet()) { it.localMod.file.absolutePath }
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -1106,10 +1110,6 @@ private fun ModsList(
                 }
             }
 
-            val list = modsList ?: emptyList()
-            val selectedFiles = remember(selectedMods.toList()) {
-                selectedMods.mapTo(HashSet()) { it.localMod.file.absolutePath }
-            }
             items(
                 items = list,
                 key = { it.localMod.file.absolutePath },
