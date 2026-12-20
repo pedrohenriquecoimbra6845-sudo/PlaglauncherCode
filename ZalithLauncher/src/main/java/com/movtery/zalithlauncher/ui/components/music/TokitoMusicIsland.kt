@@ -286,16 +286,12 @@ private fun IslandBody(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
-                        Brush.horizontalGradient(
-                            colorStops = if (expanded) arrayOf(
-                                0.0f to Color.Transparent,
-                                0.38f to PixelColors.Night.copy(alpha = 0.22f),
-                                0.68f to PixelColors.Night.copy(alpha = 0.72f),
-                                1.0f to PixelColors.Night.copy(alpha = 0.97f)
-                            ) else arrayOf(
-                                0.0f to PixelColors.Night.copy(alpha = 0.08f),
-                                0.48f to PixelColors.Night.copy(alpha = 0.32f),
-                                1.0f to PixelColors.Night.copy(alpha = 0.88f)
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color(0xFF526B7A).copy(alpha = if (expanded) 0.48f else 0.38f),
+                                0.42f to Color(0xFF87999C).copy(alpha = if (expanded) 0.28f else 0.22f),
+                                0.70f to Color(0xFFE2B18A).copy(alpha = if (expanded) 0.34f else 0.28f),
+                                1.0f to Color(0xFFF49A45).copy(alpha = if (expanded) 0.58f else 0.46f)
                             )
                         )
                     )
