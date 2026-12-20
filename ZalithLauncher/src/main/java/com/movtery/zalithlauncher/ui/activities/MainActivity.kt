@@ -469,9 +469,7 @@ class MainActivity : BaseAppCompatActivity() {
                     val flow = launchFlow
                     //Plag Launcher: while the game opens, what moves under the launch screen is held still (see TokitoPerf.launching)
                     LaunchedEffect(flow != null) { TokitoPerf.launching = flow != null }
-                    //Tokito Launcher: animation while Minecraft is opening.
-                    //Composed before the task dialog so the task list/cancel button stay on top.
-                    PrestigieLaunchAnimation(visible = flow != null)
+                    //Plag r0.2.0: keep the launch task page visible without the separate full-screen loading animation.
                     if (flow != null) {
                         val launchTasks by flow.tasksFlow.collectAsStateWithLifecycle()
                         TitleTaskFlowDialog(

@@ -331,25 +331,34 @@ private fun HomeBoardContent(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(BoardGap)
                 ) {
-                    FlowRow(
-                        modifier = tilesModifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BoardGap)
                     ) {
-                        TimeTile(timeTile, BigShapes[1])
-                        restTiles.forEachIndexed { index, tile ->
-                            StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                        FlowRow(
+                            modifier = tilesModifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TimeTile(timeTile, BigShapes[1])
+                            restTiles.forEachIndexed { index, tile ->
+                                StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                            }
                         }
-                    }
-                    if (wideOn) {
-                        Box(modifier = Modifier.width(heroWidth)) {
-                            HomeBoardWallpaper(
-                                tall = false,
-                                frameWidth = heroWidth,
-                                frameHeight = heroWidth / WideAspect,
-                                visible = isVisible,
-                                onClick = onOpenWallpaperSettings
-                            )
+                        if (wideOn) {
+                            BoxWithConstraints(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val wideWidth = minOf(heroWidth * 1.4f, maxWidth * 0.52f)
+                                HomeBoardWallpaper(
+                                    tall = false,
+                                    frameWidth = wideWidth,
+                                    frameHeight = wideWidth / WideAspect,
+                                    visible = isVisible,
+                                    onClick = onOpenWallpaperSettings
+                                )
+                            }
                         }
                     }
                 }
