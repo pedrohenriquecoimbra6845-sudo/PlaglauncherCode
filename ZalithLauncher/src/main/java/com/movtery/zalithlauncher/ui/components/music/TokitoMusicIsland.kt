@@ -273,10 +273,7 @@ private fun IslandBody(
     ) {
         Box(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
             Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth(if (expanded) 0.72f else 1f)
-                    .height(if (expanded) maxCardHeight else PillHeight)
+                modifier = Modifier.matchParentSize()
             ) {
                 TrackCover(
                     track = track,
