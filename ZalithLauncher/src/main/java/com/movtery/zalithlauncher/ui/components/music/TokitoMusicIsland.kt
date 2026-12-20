@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -215,8 +216,9 @@ private fun IslandBody(
         MODE_LYRICS -> 232.dp
         else -> 204.dp
     } * sizeScale
+    val availableWidth = (maxWidth - 16.dp).coerceAtLeast(120.dp)
     val width by animateDpAsState(
-        targetValue = if (expanded) CardWidth * sizeScale else pillWidth,
+        targetValue = (if (expanded) CardWidth * sizeScale else pillWidth).coerceAtMost(availableWidth),
         animationSpec = tween(durationMillis = 220),
         label = "island-width"
     )
@@ -224,8 +226,8 @@ private fun IslandBody(
 
     Box(
         modifier = modifier
-            .offset(x = dragX.dp, y = dragY.dp)
-            .pointerInput(maxWidth, maxHeight, width, expanded) {
+            .offset(x = if (expanded) 0.dp else dragX.dp, y = if (expanded) 0.dp else dragY.dp)
+            .then(if (!expanded) Modifier.pointerInput(maxWidth, maxHeight, width) {
                 detectDragGestures(
                     onDragEnd = {
                         AllSettings.musicIslandOffsetX.save(dragX.roundToInt())
@@ -238,7 +240,7 @@ private fun IslandBody(
                     dragX = (dragX + with(density) { amount.x.toDp().value }).coerceIn(-maxX, maxX)
                     dragY = (dragY + with(density) { amount.y.toDp().value }).coerceIn(-24f, maxY)
                 }
-            }
+            } else Modifier)
             .padding(8.dp)
             .width(width)
             .neonGlass(
@@ -253,7 +255,33 @@ private fun IslandBody(
             )
             .then(if (animationsEnabled) Modifier.animateContentSize(animationSpec = tween(durationMillis = 220)) else Modifier)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (expanded) {
+                TrackCover(
+                    track = track,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxWidth(0.62f)
+                        .height(maxCardHeight)
+                        .alpha(0.42f),
+                    badgeSize = 0.sp,
+                    corner = 0.dp
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    PixelColors.Night.copy(alpha = 0.58f),
+                                    PixelColors.Night.copy(alpha = 0.78f),
+                                    PixelColors.Night.copy(alpha = 0.98f)
+                                )
+                            )
+                        )
+                )
+            }
+            Column(modifier = Modifier.fillMaxWidth()) {
             IslandHeader(track = track, mode = mode, expanded = expanded, onToggle = onToggle)
             if (expanded) {
                 Column(
@@ -281,6 +309,7 @@ private fun IslandBody(
                         }
                     }
                 }
+            }
             }
         }
     }
