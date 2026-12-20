@@ -180,26 +180,6 @@ internal val neonDark: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF1E1936),
 )
 
-/** PlagPunk: near-black surfaces, red neon primary and electric cyan secondary. */
-internal val plagPunkDark: ColorScheme = darkColorScheme(
-    primary = Color(0xFFFF2448),
-    onPrimary = Color(0xFF35000A),
-    primaryContainer = Color(0xFF650018),
-    onPrimaryContainer = Color(0xFFFFD9DE),
-    secondary = Color(0xFF00E5FF),
-    onSecondary = Color(0xFF00363D),
-    secondaryContainer = Color(0xFF004E59),
-    onSecondaryContainer = Color(0xFFB8F5FF),
-    tertiary = Color(0xFFFF3BC8),
-    background = Color(0xFF08090D),
-    surface = Color(0xFF101218),
-    surfaceVariant = Color(0xFF20232B),
-    onSurface = Color(0xFFF4F5F8),
-    onBackground = Color(0xFFF4F5F8),
-    outline = Color(0xFF6D2838),
-    outlineVariant = Color(0xFF34303A)
-)
-
 /** Minecraft: stone grays with grass green, dirt brown and diamond accents */
 internal val minecraftDark: ColorScheme = darkColorScheme(
     primary = Color(0xFF7CB342),
@@ -584,7 +564,7 @@ internal fun Modifier.tokitoPanelFor(
             .then(flat(if (backgroundShown) fill else tint.copy(alpha = 0.55f)))
             .border(1.dp * borderScale, Color.White.copy(alpha = 0.20f), shape)
 
-        LauncherStyle.NEON -> panel
+        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> panel
             .background(if (backgroundShown) fill else tint.copy(alpha = 0.96f))
             .border(7.dp * borderScale, colors.primary.copy(alpha = 0.07f), shape)
             .border(4.dp * borderScale, colors.primary.copy(alpha = 0.14f), shape)
@@ -617,7 +597,7 @@ internal fun Modifier.tokitoPanelFor(
 fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
     val colors = MaterialTheme.colorScheme
     return when (AllSettings.launcherStyle.state) {
-        LauncherStyle.NEON -> border(
+        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> border(
             width = 1.5.dp,
             brush = Brush.linearGradient(listOf(colors.primary, colors.secondary)),
             shape = shape
@@ -668,7 +648,7 @@ suspend fun applyLauncherStylePreset(
             else -> setBackgroundLook(opacity = 40, blur = 18, type = BackgroundBlur.Foreground)
         }
         LauncherStyle.TRANSPARENT -> setBackgroundLook(opacity = 25, blur = 0, type = BackgroundBlur.Background)
-        LauncherStyle.NEON -> setBackgroundLook(opacity = 80, blur = 0, type = BackgroundBlur.Background)
+        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> setBackgroundLook(opacity = 80, blur = 0, type = BackgroundBlur.Background)
         LauncherStyle.MINECRAFT -> setBackgroundLook(opacity = 88, blur = 0, type = BackgroundBlur.Background)
     }
 

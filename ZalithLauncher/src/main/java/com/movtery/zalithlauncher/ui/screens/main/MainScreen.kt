@@ -97,6 +97,9 @@ import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.TokitoReleaseUpdateDialog
 import com.movtery.zalithlauncher.ui.components.music.TokitoMusicIsland
+import com.movtery.zalithlauncher.ui.components.ChristmasLightsOverlay
+import com.movtery.zalithlauncher.ui.theme.festivals.FestivalEffects
+import com.movtery.zalithlauncher.utils.festival.Festival
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
@@ -338,6 +341,13 @@ fun MainScreen(
                     changeTasksExpandedState()
                 },
             )
+        }
+
+        //Seasonal effects are rendered over the launcher UI, never baked into its wallpaper.
+        val festivals = LocalFestivals.current
+        FestivalEffects(festivals = festivals, modifier = Modifier.fillMaxSize())
+        if (Festival.CHRISTMAS in festivals) {
+            ChristmasLightsOverlay(modifier = Modifier.fillMaxSize())
         }
 
         //Plag Launcher: the island of the music floats over the whole launcher while a song is loaded
