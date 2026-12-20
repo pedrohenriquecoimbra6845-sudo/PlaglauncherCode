@@ -125,7 +125,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizeBytes(48L * 1024 * 1024) // Tokito: 48MB (was 20MB), screens with many icons open faster
+                    .maxSizeBytes(64L * 1024 * 1024) // Tokito r0.1.9: retain more thumbnails and covers for faster revisits
                     .weakReferencesEnabled(true) //弱引用
                     .build()
             }
@@ -141,7 +141,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
                 add(GifDecoder.Factory())
                 add(SvgDecoder.Factory())
             }
-            .crossfade(true)
+            .crossfade(false) // Show decoded images immediately; avoid a transition on busy screens
             .build()
     }
 
