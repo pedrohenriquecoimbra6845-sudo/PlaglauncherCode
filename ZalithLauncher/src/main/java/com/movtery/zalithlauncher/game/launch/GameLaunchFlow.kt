@@ -22,7 +22,6 @@ import android.content.Context
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.PlagBooster
 import com.movtery.zalithlauncher.tokito.TokitoBoot
-import com.movtery.zalithlauncher.tokito.TokitoFastBoot
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskFlowExecutor
@@ -231,7 +230,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
             }
 
             //Tokito Launcher: fast boot skips the check of the files when this version was checked in the last days
-            val checkFiles = !version.skipGameIntegrityCheck() && !TokitoFastBoot.canSkipVerify(version)
+            val checkFiles = !version.skipGameIntegrityCheck()
             if (checkFiles) {
                 //校验并修复游戏文件
                 addTask(
@@ -258,8 +257,6 @@ class GameLaunchFlow(scope: CoroutineScope) {
                             .build()
                     )
                 }
-                //the files were checked now and are fine: the next launches can skip the check for some days
-                if (checkFiles) TokitoFastBoot.markVerified(version)
                 runGame(context, version, account)
                 exitActivity()
             }
