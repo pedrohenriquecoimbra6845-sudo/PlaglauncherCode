@@ -198,8 +198,8 @@ public final class NucleoSelfTest {
             ensure("the sheet picture has the size that NucleoIntro says (" + image.getWidth() + "x"
                     + image.getHeight() + ")", image.getWidth() == NucleoIntro.SHEET_W
                     && image.getHeight() == NucleoIntro.SHEET_H);
-            ensure("the sheet fits in the smallest texture a phone has", image.getWidth() <= 4096
-                    && image.getHeight() <= 4096);
+            ensure("the sheet fits in a texture of 2048 pixels (weak graphics chips)", image.getWidth() <= 2048
+                    && image.getHeight() <= 2048);
         } else {
             System.out.println("note: no intro sheet at " + sheet + " (skipped)");
         }
@@ -216,6 +216,25 @@ public final class NucleoSelfTest {
             File panel = new File(RESOURCES, NucleoIcons.panelPath(id));
             ensure("picture " + id + " has both its sizes or none", font.isFile() == panel.isFile());
         }
+    }
+
+    private static void tagsAndClock() {
+        int dark = NucleoIcons.tagColor(0xFF2B2B33);
+        int r = (dark >> 16) & 0xFF;
+        int g = (dark >> 8) & 0xFF;
+        int b = dark & 0xFF;
+        ensure("the tag of a dark launcher is lightened (" + Integer.toHexString(dark) + ")", r + g + b > 3 * 120);
+        ensure("the tag color has no alpha", (dark >>> 24) == 0);
+        ensure("a white tag stays white", NucleoIcons.tagColor(0xFFFFFFFF) == 0xFFFFFF);
+
+        Object first = new Object();
+        Object second = new Object();
+        ensure("the first overlay gets a time", NucleoLoadingClock.elapsed(first) >= 0L);
+        ensure("another overlay gets no screen", NucleoLoadingClock.elapsed(second) == -1L);
+        ensure("nothing is freed while the overlay shows", !NucleoLoadingClock.shouldRelease(true));
+        ensure("the sheet is freed once", NucleoLoadingClock.shouldRelease(false));
+        ensure("and only once", !NucleoLoadingClock.shouldRelease(false));
+        ensure("the screen is over afterwards", NucleoLoadingClock.elapsed(first) == -1L);
     }
 
     private static void icons() {
@@ -574,6 +593,7 @@ public final class NucleoSelfTest {
         intro();
         icons();
         badges();
+        tagsAndClock();
         banner();
         loading();
         drawing();

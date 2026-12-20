@@ -3,14 +3,12 @@ package com.plag.nucleo.fabric;
 
 import com.plag.nucleo.NucleoBadges;
 import com.plag.nucleo.NucleoIcons;
+import com.plag.nucleo.NucleoLog;
 import com.plag.nucleo.NucleoPanel;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -23,8 +21,6 @@ public final class NucleoNames {
 	private NucleoNames() {
 	}
 
-	private static final Map<PlayerInfo, Component> APPLIED = new WeakHashMap<>();
-
 	/** True once something went wrong, so the game is not bothered again and again. */
 	private static boolean broken;
 
@@ -34,47 +30,10 @@ public final class NucleoNames {
 
 	// ------------------------------------------------------------------ tab list
 
-	/** Called every tick: gives the players of interest a display name with the pictures. */
-	static void tick(Minecraft client) {
-		if (off()) {
-			return;
-		}
-		try {
-			ClientPacketListener connection = client.getConnection();
-			if (connection == null) {
-				APPLIED.clear();
-				return;
-			}
-			boolean pt = NucleoBadges.portuguese();
-			for (PlayerInfo info : connection.getOnlinePlayers()) {
-				String name = info.getProfile().name();
-				Component prefix = McIcons.prefix(name);
-				if (prefix == null) {
-					continue;
-				}
-				Component current = info.getTabListDisplayName();
-				if (current != null && current == APPLIED.get(info)) {
-					continue; // already done
-				}
-				Component base = current != null ? current
-						: PlayerTeam.formatNameForTeam(info.getTeam(), Component.literal(name));
-				MutableComponent mine = Component.empty().append(prefix).append(base);
-				String role = NucleoBadges.role(name, pt);
-				if (role != null) {
-					mine.append(Component.literal("  " + role).withStyle(ChatFormatting.GRAY));
-				}
-				info.setTabListDisplayName(mine);
-				APPLIED.put(info, mine);
-			}
-		} catch (RuntimeException | LinkageError e) {
-			broken = true;
-			System.err.println("[Nucleo] tab list pictures stopped: " + e);
-		}
-	}
-
 	/**
-	 * Decorates the value returned by PlayerInfo itself. This is important on servers that use TAB/scoreboard
-	 * plugins: their prefix and suffix are already present in original, and our badge is added without replacing them.
+	 * Decorates the value that PlayerInfo gives for the tab list. It runs every time the list is drawn, so it also
+	 * works on servers with TAB/scoreboard plugins: whatever the server wrote (prefix, suffix, colors) is kept in
+	 * {@code original} and the pictures are only put before it.
 	 */
 	public static Component tabList(PlayerInfo info, Component original) {
 		if (off() || info == null) {
@@ -82,15 +41,16 @@ public final class NucleoNames {
 		}
 		try {
 			String name = info.getProfile().name();
+			Component prefix = McIcons.prefix(name);
+			if (prefix == null) {
+				return original;
+			}
 			Component base = original != null ? original
 					: PlayerTeam.formatNameForTeam(info.getTeam(), Component.literal(name));
 			if (hasPicture(base.getString())) {
-				return base;
+				return original;
 			}
-			Component prefix = McIcons.prefix(name);
-			if (prefix == null) {
-				return base;
-			}
+			NucleoLog.once("tab:" + name, "picture put in the tab list for " + name);
 			MutableComponent decorated = Component.empty().append(prefix).append(base);
 			String role = NucleoBadges.role(name, NucleoBadges.portuguese());
 			if (role != null && !base.getString().contains(role)) {
@@ -98,7 +58,8 @@ public final class NucleoNames {
 			}
 			return decorated;
 		} catch (RuntimeException | LinkageError e) {
-			System.err.println("[Nucleo] tab list decoration skipped: " + e);
+			broken = true;
+			System.err.println("[Nucleo] tab list pictures stopped: " + e);
 			return original;
 		}
 	}
@@ -114,8 +75,13 @@ public final class NucleoNames {
 			if (startsWithPicture(original.getString())) {
 				return original;
 			}
-			Component prefix = McIcons.prefix(player.getGameProfile().name());
-			return prefix == null ? original : Component.empty().append(prefix).append(original);
+			String nick = player.getGameProfile().name();
+			Component prefix = McIcons.prefix(nick);
+			if (prefix == null) {
+				return original;
+			}
+			NucleoLog.once("tag:" + nick, "picture put above the head of " + nick);
+			return Component.empty().append(prefix).append(original);
 		} catch (RuntimeException | LinkageError e) {
 			broken = true;
 			System.err.println("[Nucleo] name tag pictures stopped: " + e);
@@ -149,6 +115,7 @@ public final class NucleoNames {
 			if (prefix == null) {
 				return message;
 			}
+			NucleoLog.once("chat:" + names.get(hit[2]), "picture put in the chat beside " + names.get(hit[2]));
 			return insertAt(message, hit[0], prefix);
 		} catch (RuntimeException | LinkageError e) {
 			broken = true;

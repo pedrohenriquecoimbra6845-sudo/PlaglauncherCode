@@ -20,7 +20,7 @@ SOURCE = os.path.join(ROOT, "common", "intro", "plag-intro.mp4")
 OUT = os.path.join(ROOT, "common", "resources", "assets", "plag_nucleo", "textures", "intro", "sheet.png")
 
 FPS = 20
-COLS = 6
+COLS = 4
 FRAME_W = 480
 FRAME_H = 80
 # The part of the 1920 x 1080 video that has the text (the rest is black): x, y, width, height.
@@ -36,10 +36,14 @@ def main():
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", source, "-an", "-vf", vf, pattern])
         frames = sorted(glob.glob(os.path.join(tmp, "f_*.png")))
         rows = (len(frames) + COLS - 1) // COLS
-        sheet = Image.new("L", (COLS * FRAME_W, rows * FRAME_H), 0)
+        # White letters whose see-through level is the brightness of the video (RGBA, because the game's texture
+        # loader is happiest with four channels), on a sheet that stays under 2048 pixels for weak graphics chips.
+        sheet = Image.new("RGBA", (COLS * FRAME_W, rows * FRAME_H), (255, 255, 255, 0))
         for index, path in enumerate(frames):
             frame = Image.open(path).convert("L")
-            sheet.paste(frame, ((index % COLS) * FRAME_W, (index // COLS) * FRAME_H))
+            white = Image.new("RGBA", frame.size, (255, 255, 255, 255))
+            white.putalpha(frame)
+            sheet.paste(white, ((index % COLS) * FRAME_W, (index // COLS) * FRAME_H))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     sheet.save(OUT, optimize=True)
     print("frames=%d fps=%d cols=%d frame=%dx%d sheet=%dx%d bytes=%d" % (

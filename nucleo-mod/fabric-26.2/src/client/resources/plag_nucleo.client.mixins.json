@@ -4,8 +4,11 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ChatComponentMixin",
+		"ChatListenerMixin",
 		"EntityMixin",
-		"PlayerInfoMixin"
+		"LoadingOverlayMixin",
+		"PlayerInfoMixin",
+		"PlayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

@@ -66,4 +66,18 @@ public final class NucleoIcons {
     public static String fontPath(String id) {
         return "textures/font/" + id + ".png";
     }
+
+    /**
+     * The color (RGB, no alpha) for the little letter tag that is written when the mod has no picture of a launcher.
+     * Dark colors are lightened, because chat and tab list are drawn on dark backgrounds.
+     */
+    public static int tagColor(int argb) {
+        int result = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int c = (argb >> shift) & 0xFF;
+            c = c + (int) Math.round((255 - c) * 0.6);
+            result |= (c & 0xFF) << shift;
+        }
+        return result;
+    }
 }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
 	@ModifyVariable(
-			method = {"addPlayerMessage", "addServerSystemMessage"},
+			method = {"addPlayerMessage", "addServerSystemMessage", "addClientSystemMessage"},
 			at = @At("HEAD"), argsOnly = true, require = 0)
 	private Component plag_nucleo$pictures(Component message) {
 		return NucleoNames.chat(message);

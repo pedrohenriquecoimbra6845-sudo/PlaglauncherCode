@@ -114,7 +114,7 @@ def main():
     for ident in made:
         providers.append({
             "type": "bitmap",
-            "file": "plag_nucleo:textures/font/%s.png" % ident,
+            "file": "plag_nucleo:font/%s.png" % ident,  # relative to assets/plag_nucleo/textures
             "ascent": 8,
             "height": 9,
             "chars": [chr(0xE000 + ids.index(ident))],

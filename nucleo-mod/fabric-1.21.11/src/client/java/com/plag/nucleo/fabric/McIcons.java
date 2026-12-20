@@ -4,6 +4,7 @@ package com.plag.nucleo.fabric;
 import com.plag.nucleo.NucleoBadges;
 import com.plag.nucleo.NucleoIcons;
 import com.plag.nucleo.NucleoLauncher;
+import com.plag.nucleo.NucleoLog;
 import com.plag.nucleo.NucleoPanel;
 import com.plag.nucleo.NucleoResult;
 import java.util.HashMap;
@@ -23,11 +24,14 @@ final class McIcons {
 
 	private static final Style FONT_STYLE = Style.EMPTY.withFont(
 			new FontDescription.Resource(Identifier.fromNamespaceAndPath(NucleoIcons.NAMESPACE, "icons")));
-	private static final long KEEP_NO_MS = 5000L;
-	private static final Component EMPTY_PREFIX = Component.empty();
+	private static final long RETRY_MISSING_MS = 5000L;
+	/** Answers are kept only for a while, so a late launcher detection or a late resource load fixes itself. */
+	private static final long KEEP_MS = 20000L;
+	private static final long KEEP_NONE_MS = 2000L;
 
 	/** id -> 0 when the file exists, otherwise the time when it was found missing (looked at again later). */
 	private static final Map<Identifier, Long> CHECKED = new HashMap<>();
+	private static final Map<String, Long> WHEN = new HashMap<>();
 	private static final Map<String, Component> PREFIXES = new HashMap<>();
 
 	static Identifier id(String path) {
@@ -38,7 +42,7 @@ final class McIcons {
 	static boolean exists(Identifier id) {
 		Long checked = CHECKED.get(id);
 		long now = System.currentTimeMillis();
-		if (checked != null && (checked == 0L || now - checked < KEEP_NO_MS)) {
+		if (checked != null && (checked == 0L || now - checked < RETRY_MISSING_MS)) {
 			return checked == 0L;
 		}
 		boolean found = false;
@@ -48,6 +52,9 @@ final class McIcons {
 			// the resources are not ready yet
 		}
 		CHECKED.put(id, found ? 0L : now);
+		if (!found) {
+			NucleoLog.once("missing:" + id, "file not found in the mod: " + id);
+		}
 		return found;
 	}
 
@@ -59,7 +66,8 @@ final class McIcons {
 		}
 		NucleoLauncher launcher = NucleoLauncher.byId(id);
 		if (launcher != null) {
-			return Component.literal("[" + launcher.badge + "]").withStyle(Style.EMPTY.withColor(launcher.color & 0xFFFFFF));
+			return Component.literal("[" + launcher.badge + "]")
+					.withStyle(Style.EMPTY.withColor(NucleoIcons.tagColor(launcher.color)));
 		}
 		return Component.empty();
 	}
@@ -71,30 +79,43 @@ final class McIcons {
 		}
 		String own = Minecraft.getInstance().getUser().getName();
 		String key = player + "|" + own;
-		Component cached = PREFIXES.get(key);
-		if (cached != null) {
-			return cached == Component.EMPTY ? null : cached;
+		long now = System.currentTimeMillis();
+		Long when = WHEN.get(key);
+		if (when != null) {
+			Component cached = PREFIXES.get(key);
+			if (cached == null ? now - when < KEEP_NONE_MS : now - when < KEEP_MS) {
+				return cached;
+			}
 		}
 		NucleoResult result = NucleoPanel.result();
 		List<String> ids = NucleoBadges.iconsFor(player, own, result);
-		Component built = EMPTY_PREFIX;
-		if (!ids.isEmpty()) {
-			MutableComponent all = Component.empty();
-			for (String id : ids) {
-				all.append(icon(id)).append(Component.literal(" "));
+		MutableComponent built = Component.empty();
+		boolean any = false;
+		for (String id : ids) {
+			MutableComponent picture = icon(id);
+			if (!picture.getString().isEmpty()) {
+				built.append(picture).append(Component.literal(" "));
+				any = true;
 			}
-			built = all;
 		}
-		if (PREFIXES.size() > 256) {
+		if (WHEN.size() > 256) {
+			WHEN.clear();
 			PREFIXES.clear();
 		}
+		WHEN.put(key, now);
+		if (!any) {
+			PREFIXES.remove(key);
+			return null;
+		}
 		PREFIXES.put(key, built);
-		return built == EMPTY_PREFIX ? null : built;
+		NucleoLog.once("prefix:" + player, "pictures for " + player + ": " + ids + " | " + result);
+		return built;
 	}
 
 	/** Forget what was learned (the pictures may have changed after a resource reload). */
 	static void reset() {
 		CHECKED.clear();
 		PREFIXES.clear();
+		WHEN.clear();
 	}
 }

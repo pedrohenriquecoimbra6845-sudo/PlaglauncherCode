@@ -15,7 +15,7 @@ public final class NucleoIntro {
     public static final String SHEET = "textures/intro/sheet.png";
     public static final int FPS = 20;
     public static final int FRAMES = 90;
-    public static final int COLS = 6;
+    public static final int COLS = 4;
     public static final int FRAME_W = 480;
     public static final int FRAME_H = 80;
     public static final int ROWS = (FRAMES + COLS - 1) / COLS;
