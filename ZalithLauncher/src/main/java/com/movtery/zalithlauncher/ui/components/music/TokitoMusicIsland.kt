@@ -46,6 +46,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
@@ -170,7 +175,9 @@ fun TokitoMusicIsland(
                     expanded = expanded,
                     maxCardHeight = room,
                     inGame = inGame,
-                    onToggle = { expanded = !expanded }
+                    onToggle = { expanded = !expanded },
+                    maxWidth = maxWidth,
+                    maxHeight = maxHeight
                 )
             }
         }
@@ -184,6 +191,8 @@ private fun IslandBody(
     maxCardHeight: Dp,
     inGame: Boolean,
     onToggle: () -> Unit,
+    maxWidth: Dp,
+    maxHeight: Dp,
     modifier: Modifier = Modifier
 ) {
     val palette = PixelState.palette
@@ -191,6 +200,11 @@ private fun IslandBody(
     val mode = AllSettings.musicIslandMode.state.coerceIn(0, 2)
     val sizePercent = AllSettings.musicIslandSize.state.coerceIn(70, 150)
     val sizeScale = sizePercent / 100f
+    val backgroundMode = AllSettings.musicIslandBackground.state.coerceIn(0, 2)
+    val animationsEnabled = AllSettings.musicIslandAnimations.state
+    val density = LocalDensity.current
+    var dragX by remember { mutableFloatStateOf(AllSettings.musicIslandOffsetX.state.toFloat()) }
+    var dragY by remember { mutableFloatStateOf(AllSettings.musicIslandOffsetY.state.toFloat()) }
     val shapeMode = AllSettings.musicIslandShape.state.coerceIn(0, 2)
     val islandShape = when (shapeMode) {
         0 -> RoundedCornerShape(22.dp)
@@ -211,6 +225,21 @@ private fun IslandBody(
 
     Box(
         modifier = modifier
+            .offset(x = dragX.dp, y = dragY.dp)
+            .pointerInput(maxWidth, maxHeight, width, expanded) {
+                detectDragGestures(
+                    onDragEnd = {
+                        AllSettings.musicIslandOffsetX.save(dragX.roundToInt())
+                        AllSettings.musicIslandOffsetY.save(dragY.roundToInt())
+                    }
+                ) { change, amount ->
+                    change.consume()
+                    val maxX = ((maxWidth - width) / 2f).coerceAtLeast(0.dp).value
+                    val maxY = (maxHeight - 64.dp).coerceAtLeast(0.dp).value
+                    dragX = (dragX + with(density) { amount.x.toDp().value }).coerceIn(-maxX, maxX)
+                    dragY = (dragY + with(density) { amount.y.toDp().value }).coerceIn(-topPadding, maxY)
+                }
+            }
             .padding(8.dp)
             .width(width)
             .neonGlass(
@@ -218,12 +247,12 @@ private fun IslandBody(
                 lights = lights,
                 glow = 6.dp,
                 line = 1.5.dp,
-                fillAlpha = 0.94f,
-                flares = expanded,
-                ink = PixelColors.Night,
+                fillAlpha = when (backgroundMode) { 0 -> 0.94f; 1 -> 0.72f; else -> 1f },
+                flares = expanded && animationsEnabled,
+                ink = if (backgroundMode == 2) Color(0xFF171923) else PixelColors.Night,
                 solid = true
             )
-            .animateContentSize(animationSpec = tween(durationMillis = 220))
+            .then(if (animationsEnabled) Modifier.animateContentSize(animationSpec = tween(durationMillis = 220)) else Modifier)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             IslandHeader(track = track, mode = mode, expanded = expanded, onToggle = onToggle)
@@ -796,6 +825,17 @@ private fun IslandSettingsTab(track: MusicTrack, inGame: Boolean) {
             ChoiceButton("Círculo", AllSettings.musicIslandShape.state == 1) { AllSettings.musicIslandShape.save(1) }
             ChoiceButton("Geométrica", AllSettings.musicIslandShape.state == 2) { AllSettings.musicIslandShape.save(2) }
         }
+        NeonText(text = "Fundo da Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChoiceButton("Vidro", AllSettings.musicIslandBackground.state == 0) { AllSettings.musicIslandBackground.save(0) }
+            ChoiceButton("Suave", AllSettings.musicIslandBackground.state == 1) { AllSettings.musicIslandBackground.save(1) }
+            ChoiceButton("Escuro", AllSettings.musicIslandBackground.state == 2) { AllSettings.musicIslandBackground.save(2) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NeonText(modifier = Modifier.weight(1f), text = "Animações da Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
+            NeonSwitch(checked = AllSettings.musicIslandAnimations.state, onCheckedChange = { AllSettings.musicIslandAnimations.save(it) })
+        }
+        NeonText(text = "Posição salva ao arrastar a Ilha", color = PixelColors.TextDim, size = NeonTextSize.MICRO)
         Row(verticalAlignment = Alignment.CenterVertically) {
             NeonText(modifier = Modifier.weight(1f), text = "Barra de progresso na Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
             NeonSwitch(
