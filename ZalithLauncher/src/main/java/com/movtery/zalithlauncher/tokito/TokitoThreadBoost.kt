@@ -53,10 +53,10 @@ object TokitoThreadBoost {
      */
     private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
     private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
-    // Keep chunk builders one scheduler step behind the render/client thread.
-    // This is a small adjustment, not Android's background group, so chunk work
-    // can continue on performance cores without monopolizing frame time.
-    private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 1
+    // Keep chunk builders at normal priority instead of putting them behind
+    // the server and other game workers. This avoids delaying chunk completion
+    // on devices with limited CPU headroom, without promoting them to display priority.
+    private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
     private const val SCAN_EVERY_MS = 5000L
 
     private data class PriorityChange(
