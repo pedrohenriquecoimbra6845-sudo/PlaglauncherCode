@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.game.elements
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import com.movtery.zalithlauncher.ui.screens.game.elements.LogState.CLOSE
+import com.movtery.zalithlauncher.ui.screens.game.elements.LogState.SHOW
 
 /**
  * 控制日志的显示状态
