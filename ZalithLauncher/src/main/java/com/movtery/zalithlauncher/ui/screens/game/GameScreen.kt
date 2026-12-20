@@ -883,19 +883,21 @@ fun GameScreen(
 
             // r0.1.9: keep the touch menu button mounted while the menu and live log are open.
             // It can also close the menu, so it never disappears behind a state transition.
-            if (!PhysicalMouseChecker.physicalMouseConnected) {
-                DraggableGameBall(
-                    position = AllSettings.menuBallPos.state,
-                    onPositionChanged = { AllSettings.menuBallPos.updateState(it) },
-                    onSavePos = { AllSettings.menuBallPos.save() },
-                    opened = viewModel.gameMenuState == MenuState.SHOW,
-                    alpha = ballAlpha,
-                    onClick = {
-                        viewModel.gameMenuState =
-                            if (viewModel.gameMenuState == MenuState.SHOW) MenuState.HIDE else MenuState.SHOW
-                    }
-                )
-            }
+            // r0.1.9: keep the menu launcher visible on touch devices and devices
+            // that report a mouse/stylus as connected; that signal must not hide the only
+            // on-screen way to open the Plag menu.
+            DraggableGameBall(
+                modifier = Modifier.fillMaxSize(),
+                position = AllSettings.menuBallPos.state,
+                onPositionChanged = { AllSettings.menuBallPos.updateState(it) },
+                onSavePos = { AllSettings.menuBallPos.save() },
+                opened = viewModel.gameMenuState == MenuState.SHOW,
+                alpha = ballAlpha.coerceIn(0.35f, 1f),
+                onClick = {
+                    viewModel.gameMenuState =
+                        if (viewModel.gameMenuState == MenuState.SHOW) MenuState.HIDE else MenuState.SHOW
+                }
+            )
             // The FPS bubble and stats panel stay hidden while the game menu is open.
             if (viewModel.gameMenuState != MenuState.SHOW) {
                 if (AllSettings.showFPS.state) {
