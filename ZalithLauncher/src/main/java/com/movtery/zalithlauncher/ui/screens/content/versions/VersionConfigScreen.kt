@@ -22,6 +22,8 @@ import android.os.Build
 import android.os.Vibrator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
@@ -132,41 +134,30 @@ fun VersionConfigScreen(
             }
         }
 
-        AnimatedColumn(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScrollWithBar(state = rememberScrollState())
                 .padding(all = 12.dp),
-            isVisible = isVisible
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AnimatedItem { ctx ->
+            item(key = "version_settings") {
                 VersionConfigs(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx),
-                    stateful = stateful,
+                    modifier = Modifier.fillMaxWidth(),
+                    stateful = stateful
                 )
             }
-
-            AnimatedItem { ctx ->
+            item(key = "game_settings") {
                 GameConfigs(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx),
-                    stateful = stateful,
+                    modifier = Modifier.fillMaxWidth(),
+                    stateful = stateful
                 )
             }
-
-            AnimatedItem { ctx ->
+            item(key = "support_settings") {
                 SupportConfigs(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animated(ctx),
+                    modifier = Modifier.fillMaxWidth(),
                     stateful = stateful,
-                    onCheckVulkan = {
-                        onCheckVulkan(version)
-                    },
-                    showToast = showToast,
+                    onCheckVulkan = { onCheckVulkan(version) },
+                    showToast = showToast
                 )
             }
         }

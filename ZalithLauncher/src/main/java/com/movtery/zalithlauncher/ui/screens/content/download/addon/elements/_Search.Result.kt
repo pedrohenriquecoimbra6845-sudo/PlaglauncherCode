@@ -400,7 +400,11 @@ private fun ResultList(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        items(data) { (item, mcmod) ->
+        items(
+            items = data,
+            key = { (item, _) -> "${item.platform().name}:${item.platformId()}" },
+            contentType = { "addon_result" }
+        ) { (item, mcmod) ->
             val platform = remember(item) { item.platform() }
             val title = remember(item) { item.platformTitle() }
             val description = remember(item) { item.platformDescription() }
@@ -411,7 +415,7 @@ private fun ResultList(
             val authors = remember(item) { item.platformAuthors() }
             val downloads = remember(item) { item.platformDownloadCount() }
             val modloaders = remember(item) { item.platformModLoaders() }
-            val categories = remember(item, classes) { item.platformCategories(classes) }
+            val categories = remember(item, classes) { item.platformCategories(classes)?.sortedBy { it.index() } }
             val followsCount = remember(item) { item.platformFollows() }
 
             val isInstalled = installedInfo?.invoke(platform, item.platformId()) != null
@@ -431,7 +435,7 @@ private fun ResultList(
                 authors = authors,
                 downloads = downloads,
                 modloaders = modloaders,
-                categories = categories?.sortedWith { o1, o2 -> o1.index() - o2.index() },
+                categories = categories,
                 followsCount = followsCount,
                 isInstalled = isInstalled,
 //                isFavorite = isFavorite,

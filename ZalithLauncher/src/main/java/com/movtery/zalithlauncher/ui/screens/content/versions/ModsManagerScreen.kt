@@ -250,9 +250,12 @@ private class ModsManageViewModel(
             selectedMods.clear() //清空所有已选择的模组
             canUpdate = false
 
-            if (checkCount) modsCount.checkDir()
             try {
-                allMods = modReader.readAllForRemote()
+                val loadedMods = withContext(Dispatchers.IO) {
+                    if (checkCount) modsCount.checkDir()
+                    modReader.readAllForRemote()
+                }
+                allMods = loadedMods
                 filterMods(context)
             } catch (_: CancellationException) {
                 //已取消
@@ -1104,7 +1107,14 @@ private fun ModsList(
             }
 
             val list = modsList ?: emptyList()
-            items(list) { mod ->
+            val selectedFiles = remember(selectedMods.toList()) {
+                selectedMods.mapTo(HashSet()) { it.localMod.file.absolutePath }
+            }
+            items(
+                items = list,
+                key = { it.localMod.file.absolutePath },
+                contentType = { "installed_mod" }
+            ) { mod ->
                 ModItemLayout(
                     modifier = Modifier.fillMaxWidth(),
                     mod = mod,
@@ -1132,7 +1142,7 @@ private fun ModsList(
                     onDelete = {
                         onDelete(mod)
                     },
-                    selected = selectedMods.contains(mod)
+                    selected = mod.localMod.file.absolutePath in selectedFiles
                 )
             }
         }
@@ -1175,10 +1185,6 @@ private fun ModItemLayout(
         else (-1).dp
     )
 
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     val context = LocalContext.current
 
     val projectInfo = mod.projectInfo
@@ -1190,7 +1196,6 @@ private fun ModItemLayout(
 
     Surface(
         modifier = modifier
-            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
             .border(
                 width = borderWidth,
                 color = borderColor,
