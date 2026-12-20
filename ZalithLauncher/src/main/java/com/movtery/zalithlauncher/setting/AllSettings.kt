@@ -694,6 +694,16 @@ object AllSettings : SettingsRegistry() {
      */
     val musicIslandProgress = boolSetting("musicIslandProgress", true)
 
+    /** r0.2.0: saved draggable position of the music island, in dp. */
+    val musicIslandOffsetX = intSetting("musicIslandOffsetX", 0, -1000, 1000)
+    val musicIslandOffsetY = intSetting("musicIslandOffsetY", 0, -1000, 2000)
+
+    /** r0.2.0: island background (0 glass, 1 soft/translucent, 2 dark solid). */
+    val musicIslandBackground = intSetting("musicIslandBackground", 0, 0, 2)
+
+    /** r0.2.0: enable the island's size/content animations. */
+    val musicIslandAnimations = boolSetting("musicIslandAnimations", true)
+
     /**
      * Tokito Launcher: the Mini Wallpaper greets the player ("Bem-vindo", the time of the day and a warrior phrase)
      */
