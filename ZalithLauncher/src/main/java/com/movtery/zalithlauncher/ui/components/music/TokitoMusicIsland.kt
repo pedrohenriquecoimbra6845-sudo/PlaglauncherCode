@@ -621,15 +621,11 @@ private fun PlayingTab(track: MusicTrack) {
             MusicCategory.entries.forEach { category ->
                 val selected = selectedCategory == category
                 NeonButton(
+                    text = stringResource(category.nameRes),
                     onClick = { selectedCategory = category },
-                    enabled = true
-                ) {
-                    NeonText(
-                        text = stringResource(category.nameRes),
-                        color = if (selected) PixelColors.OnPink else PixelColors.Text,
-                        size = NeonTextSize.SMALL
-                    )
-                }
+                    enabled = true,
+                    selected = selected
+                )
             }
         }
         Column(
