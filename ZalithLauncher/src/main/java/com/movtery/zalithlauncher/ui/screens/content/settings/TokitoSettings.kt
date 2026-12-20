@@ -288,14 +288,6 @@ fun TokitoStyleSettings(
             }
         }
 
-        //ZIP pack: mouse pointers, wallpapers and control HUD
-        PackCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            backgroundViewModel = backgroundViewModel,
-            onImported = { libraryVersion++ }
-        )
-
         //calmer home screen
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
