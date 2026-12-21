@@ -121,16 +121,31 @@ fun Modifier.plagButtonSurface(
 ): Modifier {
     val palette = LocalPlagPalette.current ?: return this
     val phase = LocalPlagPhase.current
-    val background = MaterialTheme.colorScheme.background
-    val edgeColor = if (background.luminance() < 0.5f) Color.White else Color.Black
+    // The system supplies the neutral half (black in dark mode, white in light mode);
+    // the selected Plag palette supplies the colorful half. Unselected controls keep
+    // the same two-color identity, but with a softer accent so labels remain readable.
+    val systemColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        Color(0xFF080808)
+    } else {
+        Color(0xFFF8F8F8)
+    }
     val surface = if (selected) this.plagGradientFill(palette, shape, phase) else this
     return surface.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val width = strokeWidth.toPx()
+        onDrawBehind {
+            if (!selected) {
+                drawOutline(outline = outline, color = systemColor)
+                val brush = PlagColors.brush(palette, size, phase())
+                if (brush != null) {
+                    drawOutline(outline = outline, brush = brush, alpha = 0.24f)
+                }
+            }
+        }
         onDrawWithContent {
             drawContent()
             if (selected) {
-                drawOutline(outline = outline, color = edgeColor.copy(alpha = 0.72f), style = Stroke(width = width))
+                drawOutline(outline = outline, color = systemColor.copy(alpha = 0.72f), style = Stroke(width = width))
             } else {
                 val brush = PlagColors.brush(palette, size, phase())
                 if (brush != null) drawOutline(outline = outline, brush = brush, style = Stroke(width = width))
