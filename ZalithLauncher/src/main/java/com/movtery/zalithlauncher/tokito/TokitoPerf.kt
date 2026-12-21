@@ -169,7 +169,7 @@ object TokitoPerf {
      */
     fun applyGameOptions(version: Version) {
         // Apply the explicit VSync preference at game start. SpeedCap/Max FPS takes precedence and disables it.
-        if (effectiveVsync()) MCOptions.set("enableVsync", "true")
+        MCOptions.set("enableVsync", effectiveVsync().toString())
         TokitoUncap.applyToOptions(version)
     }
 
