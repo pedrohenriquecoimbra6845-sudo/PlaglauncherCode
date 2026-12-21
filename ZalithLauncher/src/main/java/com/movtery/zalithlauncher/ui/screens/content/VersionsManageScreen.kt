@@ -566,11 +566,7 @@ private fun VersionsLayout(
                                 orientation = Orientation.Vertical,
                             )
                             .clipToBounds()
-                            .topFade {
-                                (headerHeightPx + headerTopPaddingPx + 80f) *
-                                        listScrolledFraction.value *
-                                        barShownFraction.value
-                            },
+                            ,
                         contentPadding = PaddingValues(
                             start = 12.dp,
                             top = with(density) {
@@ -585,8 +581,7 @@ private fun VersionsLayout(
                         items(versions, key = { it.toString() }) { version ->
                             VersionItemLayout(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem(),
+                                    .fillMaxWidth(),
                                 version = version,
                                 selected = version == currentVersion,
                                 submitError = submitError,
