@@ -51,6 +51,7 @@ import androidx.compose.ui.util.lerp
 import androidx.core.graphics.withSave
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Job
@@ -73,6 +74,8 @@ fun Modifier.backgroundGlass(
     color: Color,
     enabled: Boolean = true,
 ): Modifier {
+    // Mali GPUs pay a high cost for repeated blur sampling and off-screen layers; use the solid glass tint instead.
+    if (TokitoPerf.lowGpuMode()) return this
     if (AllSettings.backgroundBlurType.state == BackgroundBlur.Background) return this
     if (!enabled) return this
     val background = LocalBackgroundViewModel.current?.takeIf { it.isValid } ?: return this
@@ -91,7 +94,7 @@ internal fun Modifier.backgroundCapture(
     recordContent: Boolean,
     blurRadiusPx: Float,
     whiteOverlayAlpha: Float,
-): Modifier = this then BackgroundCaptureElement(store, recordContent, blurRadiusPx, whiteOverlayAlpha)
+): Modifier = if (TokitoPerf.lowGpuMode()) this else this then BackgroundCaptureElement(store, recordContent, blurRadiusPx, whiteOverlayAlpha)
 
 internal fun whiteOverlayAlpha(blur: Int): Float {
     val t = (blur / 80f).coerceIn(0f, 1f)
