@@ -178,9 +178,9 @@ fun LauncherSettingsScreen(
                 title = { Text(selectedSection) },
                 text = {
                     Box(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
-                        Column(
+                        AnimatedColumn(
                             modifier = Modifier.fillMaxWidth().verticalScrollWithBar(state = rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            isVisible = true
                         ) {
                             when (selectedSection) {
                                 "Layouts" -> {
