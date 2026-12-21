@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.ui.screens.main
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -188,10 +190,15 @@ private fun TokitoRailEntry(
         TokitoDestination.IMPORT_JAR -> R.string.tokito_rail_import_jar
     }
     val active = destination == selected
+    val activeContainer by animateColorAsState(
+        targetValue = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f),
+        label = "main_navigation_active_color"
+    )
     val shape = MaterialTheme.shapes.small
     Row(
         modifier = Modifier.clip(shape)
-            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
+            .background(activeContainer)
             .plagButtonSurface(shape)
             .clickable { onSelect(destination) }
             .padding(horizontal = 9.dp, vertical = 6.dp),

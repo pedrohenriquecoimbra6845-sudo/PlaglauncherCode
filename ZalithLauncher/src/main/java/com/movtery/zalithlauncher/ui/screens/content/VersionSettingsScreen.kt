@@ -122,7 +122,7 @@ fun VersionSettingsScreen(
             screenKey = key,
             currentKey = backScreenViewModel.mainScreen.currentKey
         ) { isVisible ->
-            // Three-pane version manager: configuration, current page, and content managers.
+            // Version categories stay together in one compact navigation rail on the left.
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -130,13 +130,10 @@ fun VersionSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SideCategoryMenu(
-                    items = settingItems.filter {
-                        it.key == NormalNavKey.Versions.Config ||
-                                it.key == NormalNavKey.Versions.ModifyVersion
-                    },
+                    items = settingItems,
                     selectedKey = key.currentKey,
                     onSelect = { key.backStack.navigateOnce(it.key) },
-                    modifier = Modifier.width(116.dp).fillMaxHeight()
+                    modifier = Modifier.width(132.dp).fillMaxHeight()
                 )
                 NavigationUI(
                     modifier = Modifier
@@ -166,16 +163,6 @@ fun VersionSettingsScreen(
                     },
                     eventViewModel = eventViewModel,
                     submitError = submitError
-                )
-
-                SideCategoryMenu(
-                    items = settingItems.filter {
-                        it.key != NormalNavKey.Versions.Config &&
-                                it.key != NormalNavKey.Versions.ModifyVersion
-                    },
-                    selectedKey = key.currentKey,
-                    onSelect = { key.backStack.navigateOnce(it.key) },
-                    modifier = Modifier.width(132.dp).fillMaxHeight()
                 )
             }
         }

@@ -20,6 +20,8 @@
 package com.movtery.zalithlauncher.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,6 +47,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -161,8 +164,13 @@ private fun BottomTab(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val containerColor = animateColorAsState(
         targetValue = if (selected) accent else Color.Transparent,
-        animationSpec = tween(durationMillis = 160),
+        animationSpec = tween(durationMillis = 220),
         label = "download_tab_container"
+    ).value
+    val liquidScale = animateFloatAsState(
+        targetValue = if (selected) 1.035f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "liquid_glass_tab_scale"
     ).value
     val content = if (selected) MaterialTheme.colorScheme.onPrimary else onSurface
     val outline = onSurface.copy(alpha = 0.72f)
@@ -178,6 +186,10 @@ private fun BottomTab(
 
     Column(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = liquidScale
+                scaleY = liquidScale
+            }
             .widthIn(min = 64.dp, max = 104.dp)
             .clip(shape)
             .then(tabSurface)

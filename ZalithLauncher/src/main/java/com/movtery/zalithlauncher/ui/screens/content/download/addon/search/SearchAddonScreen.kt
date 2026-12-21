@@ -308,7 +308,7 @@ fun SearchAddonScreen(
             SearchFilter(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .weight(2.6f)
+                    .weight(2.0f)
                     .animated(filterCtx, from = AnimatedDirection.Left),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp),
                 enablePlatform = enablePlatform,
@@ -362,13 +362,15 @@ fun SearchAddonScreen(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .weight(7.4f)
+                    .weight(8.0f)
                     .animated(resultCtx)
             ) {
                 AddonSearchBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        
+                        .height(40.dp)
+                        .padding(horizontal = 12.dp, vertical = 3.dp),
                     value = viewModel.searchFilter.searchName,
                     suggestions = searchedMcMods,
                     onValueChange = { viewModel.updateNameFilter(it) },
