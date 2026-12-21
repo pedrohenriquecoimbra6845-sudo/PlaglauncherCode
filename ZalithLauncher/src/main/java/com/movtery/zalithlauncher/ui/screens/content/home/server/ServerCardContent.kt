@@ -87,7 +87,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.movtery.cardgrid.model.CardSize
 import com.movtery.cardgrid.model.CardSizeClass
 import com.movtery.cardgrid.model.CardState
@@ -108,7 +107,6 @@ import com.movtery.zalithlauncher.ui.components.MenuButtonLayout
 import com.movtery.zalithlauncher.ui.components.MenuSwitchButton
 import com.movtery.zalithlauncher.ui.components.MenuTextButton
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
-import com.movtery.zalithlauncher.ui.components.ShimmerBox
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.rememberDialogMaxHeight
@@ -563,8 +561,7 @@ private fun ServerCardIcon(
         ImageRequest.Builder(context)
             .data(icon)
             .size(pxSize)
-            .crossfade(true)
-            .build()
+                        .build()
     }
     val painter = rememberAsyncImagePainter(
         model = imageRequest,
@@ -575,7 +572,7 @@ private fun ServerCardIcon(
 
     when (state) {
         AsyncImagePainter.State.Empty -> Box(modifier = sizeModifier)
-        is AsyncImagePainter.State.Loading -> ShimmerBox(modifier = sizeModifier)
+        is AsyncImagePainter.State.Loading -> Box(modifier = sizeModifier)
         is AsyncImagePainter.State.Error,
         is AsyncImagePainter.State.Success -> {
             Image(
