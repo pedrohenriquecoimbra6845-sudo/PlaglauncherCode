@@ -60,17 +60,13 @@ object PlagFluid {
     var level by mutableIntStateOf(0)
         private set
 
-    /** How many of the last frames are looked at, and how many of them must be slow to call it a lag */
-    private const val RECENT_FRAMES = 10
-    private const val SLOW_IN_RECENT = 3
+    /** Only an exceptional frame stall is a hitch. Ordinary scroll/drag frames never trigger a pause. */
+    private const val HITCH_FACTOR = 6.0
+    private const val HITCH_MIN_NS = 100_000_000L
 
-    /** A frame is slow above 1.5 times the time that the refresh rate allows, and a hitch above 4 times (and 50 ms) */
-    private const val SLOW_FACTOR = 1.5
-    private const val HITCH_FACTOR = 4.0
-    private const val HITCH_MIN_NS = 50_000_000L
-
-    private const val RELIEF_MS = 700L
-    private const val COOLDOWN_MS = 1500L
+    /** Emergency animation relief is short; normal scrolling never enters it. */
+    private const val RELIEF_MS = 220L
+    private const val COOLDOWN_MS = 2500L
     private const val STARTUP_GRACE_MS = 4000L
 
     private var listener: Window.OnFrameMetricsAvailableListener? = null
@@ -78,14 +74,11 @@ object PlagFluid {
     private var display: Display? = null
     private var attachedAt = 0L
 
-    /** One bit for each of the last frames: 1 = slow */
-    private var recent = 0
     private var cooldownUntil = 0L
 
     private val handler = Handler(Looper.getMainLooper())
     private val endRelief = Runnable {
         level = 0
-        recent = 0
         cooldownUntil = SystemClock.elapsedRealtime() + COOLDOWN_MS
     }
 
@@ -147,7 +140,6 @@ object PlagFluid {
             val window = activity.window
             display = displayOf(activity)
             attachedAt = SystemClock.elapsedRealtime()
-            recent = 0
             cooldownUntil = 0L
             val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
                 val first = metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L
@@ -191,7 +183,6 @@ object PlagFluid {
                 handler.removeCallbacks(endRelief)
                 level = 0
             }
-            recent = 0
             return
         }
         //the first frames of a screen that opens are always slow and say nothing about the phone
@@ -199,11 +190,12 @@ object PlagFluid {
 
         val hz = display?.refreshRate?.takeIf { it >= 30f } ?: 60f
         val budgetNs = 1_000_000_000.0 / hz
-        val slow = totalNs > budgetNs * SLOW_FACTOR
+        // Scroll/drag naturally makes some frames more expensive. Freezing animations after
+        // a few merely-slow frames caused the visible pause/resume effect during dragging.
+        // React only to an exceptional stall of at least 100 ms and six frame budgets.
         val hitch = totalNs > budgetNs * HITCH_FACTOR && totalNs > HITCH_MIN_NS
-        recent = ((recent shl 1) or (if (slow) 1 else 0)) and ((1 shl RECENT_FRAMES) - 1)
 
-        if (level == 0 && now >= cooldownUntil && (hitch || Integer.bitCount(recent) >= SLOW_IN_RECENT)) {
+        if (level == 0 && now >= cooldownUntil && hitch) {
             level = 1
             handler.postDelayed(endRelief, RELIEF_MS)
         }
