@@ -1174,8 +1174,11 @@ object AllSettings : SettingsRegistry() {
      */
     val perfFpsCeiling = intSetting("perfFpsCeiling", 0, 0, 1000)
 
-    /** r0.1.8: uncapped high-refresh frame-fluidity mode. */
-    val perfSpeedCap = boolSetting("perfSpeedCap", false)
+    /**
+     * r0.1.8: uncapped high-refresh frame-fluidity mode (the game gets no FPS limit and no vertical sync).
+     * On by default since r0.2.0: the player asked for the game to run with no FPS limit; the switch still turns it off.
+     */
+    val perfSpeedCap = boolSetting("perfSpeedCap", true)
 
     /**
      * Plag Launcher (Performance): the refresh rate that the launcher asks the screen for, in Hz.
@@ -1191,6 +1194,14 @@ object AllSettings : SettingsRegistry() {
      * (native side) and the pauses of the garbage collector of Java, so a freeze can be matched with its cause.
      */
     val perfStallLog = boolSetting("perfStallLog", true)
+
+    /**
+     * Plag Launcher r0.2.0: "MobileGlues Fix". With the MobileGlues renderer the chunks are drawn through the safest path (so
+     * they do not vanish with Sodium), the game gets fewer background workers (so the screen does not freeze when a chunk loads
+     * again) and the loading screen of the game waits for the chunks around the player (Nucleo mod). It takes effect when the
+     * game starts.
+     */
+    val perfMobileGluesFix = boolSetting("perfMobileGluesFix", false)
 
     /**
      * Plag Launcher (Performance): vertical sync. It is applied when the game starts

@@ -63,7 +63,8 @@ object TokitoUncap {
         val backupFile = File(gameDir, BACKUP)
         val saved = readBackup(backupFile)
 
-        if (AllSettings.perfSpeedCap.getValue()) {
+        //SpeedCap and the Max FPS mode both mean "no FPS limit", so both lift the limit in the options of the game
+        if (AllSettings.perfSpeedCap.getValue() || AllSettings.perfMaxFpsMode.getValue()) {
             val result = linkedMapOf<String, Pair<String, String>>()
             LIFTED.forEach { (key, applied) ->
                 val current = MCOptions.get(key)

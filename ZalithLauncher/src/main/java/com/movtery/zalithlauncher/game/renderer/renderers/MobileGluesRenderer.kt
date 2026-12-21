@@ -25,6 +25,7 @@ import com.movtery.zalithlauncher.game.renderer.config.ConfigTarget
 import com.movtery.zalithlauncher.game.renderer.config.ResolvedRendererConfig
 import com.movtery.zalithlauncher.game.renderer.config.rendererConfigSpec
 import com.movtery.zalithlauncher.path.PathManager
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
 import org.json.JSONObject
 import java.io.File
@@ -251,9 +252,38 @@ object MobileGluesRenderer : ConfigurableRenderer {
 
     override fun getConfiguredEnv(config: ResolvedRendererConfig): Map<String, String> {
         val mgDir = File(PathManager.DIR_FILES_PRIVATE, "mobileglues")
-        writeMobileGluesConfig(mgDir, config.jsonFields)
+        writeMobileGluesConfig(mgDir, withFix(config.jsonFields))
         return config.environment + ("MG_DIR_PATH" to mgDir.absolutePath)
     }
+
+    /**
+     * Plag "MobileGlues Fix". Sodium draws every chunk of a pass with one multi-draw call, and MobileGlues has several ways
+     * to carry it out (the driver's own multi-draw, an indirect command buffer, a compute shader). A way that a driver does
+     * badly can leave sections undrawn without any error, which looks like chunks that vanish. With the fix on, the order
+     * asks first for the plain one-draw-per-section loop (it is the way that every driver does the same), then the indirect
+     * loop, then the unrolled one; the other ways stay only as the last fallbacks, and the compute shader is the very last.
+     * Mobile drivers run the driver's multi-draw as the same loop internally, so this costs almost nothing. The depth-clear
+     * fix of ANGLE is set to the explicit clear, which only acts when ANGLE is on. The per-function exceptions of the
+     * player are dropped while the fix is on. Nothing here is written when the switch is off.
+     */
+    private fun withFix(fields: Map<String, ConfigScalar>): Map<String, ConfigScalar> {
+        if (!AllSettings.perfMobileGluesFix.getValue()) return fields
+        return fields.toMutableMap().apply {
+            put("multidrawOrder", ConfigScalar.StringValue(FIX_MULTIDRAW_ORDER))
+            listOf(
+                "multidrawOrderArrays",
+                "multidrawOrderElements",
+                "multidrawOrderElementsBaseVertex",
+                "multidrawOrderArraysIndirect",
+                "multidrawOrderElementsIndirect"
+            ).forEach { key -> remove(key) }
+            put("angleDepthClearFixMode", ConfigScalar.IntValue(2))
+            Logger.info(TAG, "MobileGlues Fix is on: multidrawOrder=$FIX_MULTIDRAW_ORDER, angleDepthClearFixMode=2")
+        }
+    }
+
+    /** Missing backends are added after these by MobileGlues itself (native first, compute last). */
+    private const val FIX_MULTIDRAW_ORDER = "basevertex,indirect,unroll"
 
     override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
 

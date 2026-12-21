@@ -11,24 +11,46 @@ public final class NucleoLoadingClock {
     }
 
     private static Object owner;
-    private static long start;
+    private static long last;
+    private static long shown;
     private static boolean released;
 
+    /** The video never moves forward by more than this between two frames drawn (two frames of the video). */
+    public static final long MAX_STEP_MS = 100L;
+
     /**
-     * Milliseconds since the first frame of the startup overlay, or -1 when the Plag screen must not be drawn for
-     * this overlay (it is turned off, it is not the startup overlay, or the screen is over).
+     * Milliseconds of the Plag screen shown so far, or -1 when the Plag screen must not be drawn for this overlay (it
+     * is turned off, it is not the startup overlay, or the screen is over).
+     *
+     * <p>The time is the time of the frames that were really drawn, not the clock: while the game loads, its main
+     * thread is often busy and a frame can take a second. With the clock, the video would jump over those seconds and
+     * only a few of its pictures would ever show. Here a late frame moves the video by {@link #MAX_STEP_MS} at most,
+     * so every picture of the 4.5 seconds is drawn, and the video just waits for the game.
      */
     public static synchronized long elapsed(Object overlay) {
+        return elapsed(overlay, System.currentTimeMillis());
+    }
+
+    /** Same as {@link #elapsed(Object)} with the clock given (so it can be tested). */
+    static synchronized long elapsed(Object overlay, long now) {
         if (released || overlay == null || !NucleoLoading.enabled()) {
             return -1L;
         }
-        long now = System.currentTimeMillis();
         if (owner == null) {
             owner = overlay;
-            start = now;
+            last = now;
+            shown = 0L;
             NucleoLog.once("loading", "loading screen started (video " + NucleoIntro.DURATION_MS + " ms)");
         }
-        return owner == overlay ? now - start : -1L;
+        if (owner != overlay) {
+            return -1L;
+        }
+        long step = now - last;
+        last = now;
+        if (step > 0L) {
+            shown += Math.min(step, MAX_STEP_MS);
+        }
+        return shown;
     }
 
     /**

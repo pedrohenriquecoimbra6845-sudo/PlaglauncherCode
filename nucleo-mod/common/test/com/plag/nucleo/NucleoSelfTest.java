@@ -229,7 +229,13 @@ public final class NucleoSelfTest {
 
         Object first = new Object();
         Object second = new Object();
-        ensure("the first overlay gets a time", NucleoLoadingClock.elapsed(first) >= 0L);
+        ensure("the first overlay gets a time", NucleoLoadingClock.elapsed(first, 10_000L) == 0L);
+        ensure("a normal frame moves the video by its time", NucleoLoadingClock.elapsed(first, 10_016L) == 16L);
+        ensure("a frame that came a second late moves it by two video frames only",
+                NucleoLoadingClock.elapsed(first, 11_016L) == 16L + NucleoLoadingClock.MAX_STEP_MS);
+        long before = NucleoLoadingClock.elapsed(first, 11_020L);
+        ensure("and the video goes on from there", before == 16L + NucleoLoadingClock.MAX_STEP_MS + 4L);
+        ensure("a clock that goes back does not rewind the video", NucleoLoadingClock.elapsed(first, 5_000L) == before);
         ensure("another overlay gets no screen", NucleoLoadingClock.elapsed(second) == -1L);
         ensure("nothing is freed while the overlay shows", !NucleoLoadingClock.shouldRelease(true));
         ensure("the sheet is freed once", NucleoLoadingClock.shouldRelease(false));

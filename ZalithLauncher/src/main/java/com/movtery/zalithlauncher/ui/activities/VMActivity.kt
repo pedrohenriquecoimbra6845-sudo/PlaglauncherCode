@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.activities
 
 import android.view.MotionEvent
+import com.movtery.zalithlauncher.tokito.PlagFluid
 import com.movtery.zalithlauncher.tokito.TokitoAdpf
 import com.movtery.zalithlauncher.tokito.TokitoThreadBoost
 import com.movtery.zalithlauncher.tokito.TokitoStats
@@ -908,7 +909,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         val display = currentDisplay() ?: return
         if (!AllSettings.requestMaxRefreshRate.getValue()) {
             requestedRefreshRate = 0f
-            setPreferredDisplayModeId(0)
+            PlagFluid.clearWindowRate(window)
             clearSurfaceFrameRate()
             return
         }
@@ -926,7 +927,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         //the FPS limit, to an even rate when it can: the screen does not follow the FPS any more)
         val best = maxRefreshRateMode(display)
         requestedRefreshRate = best.refreshRate
-        setPreferredDisplayModeId(best.modeId)
+        PlagFluid.pinWindowRate(window, best)
         // Keep the panel at its preferred refresh mode without matching/capping game FPS to that Hz.
         clearSurfaceFrameRate()
     }

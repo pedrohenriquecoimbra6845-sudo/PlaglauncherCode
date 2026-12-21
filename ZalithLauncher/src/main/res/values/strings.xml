@@ -3895,6 +3895,8 @@
     <string name="perf_speedcap_summary">Lifts the two limits of Minecraft itself: \"Max Framerate\" goes to Unlimited and the game’s VSync is turned off (the launcher already puts no FPS cap). Only those two options change: distances, shaders and graphics stay as you set them. When turned off, both go back to what they were unless you changed them in the game. Actual FPS depends on the device and the game workload. Applies at the next game start.</string>
     <string name="perf_maxfps_title">Max FPS Mode</string>
     <string name="perf_maxfps_summary">No frame limit, vertical sync off and the highest refresh rate that the phone may ask for. More heat. It excludes the Battery Mode.</string>
+    <string name="perf_mgfix_title">MobileGlues Fix</string>
+    <string name="perf_mgfix_summary">For MobileGlues with Sodium: chunks are drawn through the safest path (they stop vanishing), the game uses fewer background tasks so the screen does not freeze when a chunk loads again, and the “Loading terrain” screen waits until the chunks around you are ready (8 s at most, needs the Nucleo mod). Applies the next time the game starts.</string>
     <string name="perf_touch_title">Zero-latency touch</string>
     <string name="perf_touch_summary">Android delivers the touch events as soon as they happen, not grouped with the frames of the screen. The camera and the buttons answer a little faster.</string>
     <string name="perf_chunks_title">Light and fluid chunks</string>

@@ -63,6 +63,12 @@ object PlagIntro {
     var handledInProcess = false
 
     /**
+     * A tap (or the back button) skips the video only after this time. The video lasts 4.5 s, so a touch while the
+     * launcher opens never cuts it; the skip is only there for a video that is stuck (a phone that cannot play it).
+     */
+    const val SKIP_AFTER_MS = 9000L
+
+    /**
      * true when the video really plays during this app process. The entry screen ([TokitoEntryOverlay]) uses it to go
      * straight to the launcher after the video when there is an account: the video is the loading screen, and the
      * launcher comes right after it, with no second splash (logo, name and welcome) in between.
@@ -139,7 +145,10 @@ fun PlagIntroOverlay() {
         val show = !PlagIntro.handledInProcess &&
             AllSettings.plagIntroVideo.getValue() &&
             !SwapTimeline.isSwapClosed()
-        PlagIntro.handledInProcess = true
+        //the video counts as handled only when it ends (see onDone below): if the activity is created again while it
+        //plays (the phone turns, a setting recreates the screen), the new screen plays it again from the start
+        //instead of dropping it halfway
+        if (!show) PlagIntro.handledInProcess = true
         if (show) PlagIntro.played = true
         mutableStateOf(show)
     }
@@ -148,7 +157,10 @@ fun PlagIntroOverlay() {
     LaunchedEffect(visible) { TokitoPerf.introPlaying = visible }
 
     if (visible) {
-        PlagIntroStage(onDone = { visible = false })
+        PlagIntroStage(onDone = {
+            PlagIntro.handledInProcess = true
+            visible = false
+        })
     } else {
         LaunchedEffect(Unit) {
             PlagIntro.releasePreloadedPlayer()
@@ -166,10 +178,13 @@ private fun PlagIntroStage(onDone: () -> Unit) {
     val sound = AllSettings.plagIntroSound.state
     val fade = remember { Animatable(1f) }
     var leaving by remember { mutableStateOf(false) }
+    var canSkip by remember { mutableStateOf(false) }
 
     //a video that cannot play (or that never ends) must not hold the launcher
     LaunchedEffect(Unit) {
-        delay(PlagIntro.HARD_LIMIT_MS)
+        delay(PlagIntro.SKIP_AFTER_MS)
+        canSkip = true
+        delay(PlagIntro.HARD_LIMIT_MS - PlagIntro.SKIP_AFTER_MS)
         leaving = true
     }
 
@@ -181,8 +196,9 @@ private fun PlagIntroStage(onDone: () -> Unit) {
         onDone()
     }
 
+    //the back button is taken by the video (it does nothing) until the video may be skipped
     BackHandler(enabled = !leaving) {
-        leaving = true
+        if (canSkip) leaving = true
     }
 
     Box(
@@ -219,7 +235,7 @@ private fun PlagIntroStage(onDone: () -> Unit) {
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
-                ) { leaving = true }
+                ) { if (canSkip) leaving = true }
         )
     }
 }

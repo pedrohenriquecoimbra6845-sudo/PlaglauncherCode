@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.ui.screens.content.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -276,6 +278,19 @@ fun PerformanceGraphicsCards() {
  */
 @Composable
 fun PerformanceExperimentalCards() {
+    //Plag r0.2.0: the fix for MobileGlues + Sodium (chunks that vanish, chunks ready before the world, freezes when a chunk loads)
+    SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Single,
+            unit = AllSettings.perfMobileGluesFix,
+            title = stringResource(R.string.perf_mgfix_title),
+            summary = stringResource(R.string.perf_mgfix_summary)
+        )
+    }
+
+    Spacer(modifier = Modifier.height(10.dp))
+
     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),

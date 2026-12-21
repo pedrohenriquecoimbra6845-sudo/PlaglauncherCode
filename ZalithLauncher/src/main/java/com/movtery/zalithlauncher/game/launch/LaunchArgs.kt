@@ -48,6 +48,7 @@ import com.movtery.zalithlauncher.utils.string.isLowerTo
 import com.movtery.zalithlauncher.utils.string.isNotEmptyOrBlank
 import com.movtery.zalithlauncher.utils.string.splitPreservingQuotes
 import com.movtery.zalithlauncher.utils.string.toUnicodeEscaped
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.Brand
 import java.io.File
 import java.util.Locale
@@ -241,6 +242,17 @@ class LaunchArgs(
         //Núcleo (mod): says which launcher this is and its language, so the mod does not have to guess
         argsList.add("-Dnucleo.launcher=${Brand.id}")
         argsList.add("-Dnucleo.lang=${Locale.getDefault().language}")
+
+        //Plag "MobileGlues Fix": the chunks must be ready before the player can move (the Nucleo mod holds the "loading
+        //terrain" screen, for 8 s at most), and the game gets fewer background workers (they build the chunks and load the
+        //world) so the render thread keeps its cores when a chunk loads again. Half of the cores, between 2 and 5.
+        if (AllSettings.perfMobileGluesFix.getValue()) {
+            argsList.add("-Dnucleo.preload=8")
+            if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
+                val workers = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
+                argsList.add("-Dmax.bg.threads=$workers")
+            }
+        }
 
         return argsList
     }

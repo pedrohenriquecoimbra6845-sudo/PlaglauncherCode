@@ -2368,6 +2368,8 @@
     <string name="perf_speedcap_summary">Tira os dois limites do próprio Minecraft: o \"Máx. de quadros\" vai para Ilimitado e o VSync do jogo é desligado (o launcher já não limita o FPS). Só essas duas opções mudam: distância, shaders e gráficos ficam como você deixou. Ao desligar, as duas voltam ao que eram, a não ser que você as tenha mudado dentro do jogo. O FPS real depende do aparelho e da carga do jogo. Vale na próxima vez que o jogo abrir.</string>
     <string name="perf_maxfps_title">Modo FPS Máximo</string>
     <string name="perf_maxfps_summary">Sem limite de quadros, VSync desligado e a maior taxa de atualização que o celular pode pedir. Esquenta mais. Exclui o Modo de Bateria.</string>
+    <string name="perf_mgfix_title">MobileGlues Fix</string>
+    <string name="perf_mgfix_summary">Para quem usa o renderizador MobileGlues com Sodium: as chunks são desenhadas pelo caminho mais seguro (não somem mais), o jogo usa menos tarefas em segundo plano para a tela não travar quando uma chunk volta a carregar, e a tela \"Carregando terreno\" espera as chunks em volta de você ficarem prontas (até 8 s, precisa do mod Núcleo). Vale na próxima vez que o jogo abrir.</string>
     <string name="perf_touch_title">Toque sem atraso</string>
     <string name="perf_touch_summary">O Android entrega os toques assim que acontecem, sem agrupar com os quadros da tela. A câmera e os botões respondem um pouco mais rápido.</string>
     <string name="perf_chunks_title">Chunks leves e fluidas</string>
