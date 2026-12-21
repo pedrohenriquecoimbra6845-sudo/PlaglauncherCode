@@ -198,7 +198,7 @@ private fun buttonLook(style: LauncherStyle, mode: GlassMode, c: ColorScheme): B
             corner = corner
         )
 
-        LauncherStyle.NEON -> ButtonLook(
+        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> ButtonLook(
             background = c.surface.copy(alpha = 0.55f),
             pressedBackground = c.primary.copy(alpha = 0.35f),
             content = c.primary,
@@ -280,7 +280,7 @@ private fun joystickLook(
         borderColor = Color.White.copy(alpha = 0.35f)
     )
 
-    LauncherStyle.NEON -> original.copy(
+    LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> original.copy(
         backgroundColor = c.surface.copy(alpha = 0.50f),
         joystickColor = c.primary.copy(alpha = 0.85f),
         joystickCanLockColor = c.tertiary.copy(alpha = 0.90f),

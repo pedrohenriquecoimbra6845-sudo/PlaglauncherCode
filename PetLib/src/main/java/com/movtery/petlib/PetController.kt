@@ -37,13 +37,8 @@ import kotlin.math.PI
 
 private const val TAG = "PetLib"
 
-/** 连续锁画布失败达到该次数后，判定表面已失效并停止帧驱动 */
+/** Stop the frame loop after repeated failures to lock the Android surface. */
 private const val SURFACE_FAILURE_LIMIT = 10
-
-/**
- * 帧间隔下限
- */
-private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 60L * 9L / 10L
 
 /** 归一化到 (-π, π]，供最短路径回正 */
 private fun wrapPi(angle: Float): Float {
@@ -416,10 +411,6 @@ class PetController(
 
         // 帧率上限：跳过的帧不推进计时基准，帧间隔随之累积，动画按真实时间推进不受采样率影响
         val startedNanos = System.nanoTime()
-        if (lastRenderNanos != 0L && startedNanos - lastRenderNanos < MIN_FRAME_INTERVAL_NANOS) {
-            return
-        }
-
         // 帧计时取自渲染线程的真实出帧间隔，帧率下降时动画仍按真实时间推进
         val dt = if (lastRenderNanos == 0L) {
             1f / 60f

@@ -43,6 +43,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -74,7 +75,7 @@ object PlagIntro {
      * original 4.5-second placeholder, so the timeout must leave enough room for the complete video.
      * Normal playback leaves the intro through STATE_ENDED; this limit is only a failure fallback.
      */
-    const val HARD_LIMIT_MS = 24000L
+    const val HARD_LIMIT_MS = 60000L
 
     @Volatile
     private var preloadedPlayer: ExoPlayer? = null
@@ -91,10 +92,15 @@ object PlagIntro {
                     .setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
                     .build()
+                // The bundled intro is local. A short startup buffer makes the first frame appear sooner
+                // while keeping enough headroom to avoid stalls during normal playback.
+                val loadControl = DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(500, 5_000, 250, 500)
+                    .build()
                 preloadedPlayer = ExoPlayer.Builder(
                     appContext,
                     DefaultRenderersFactory(appContext).setEnableDecoderFallback(true)
-                ).build().apply {
+                ).setLoadControl(loadControl).build().apply {
                     setAudioAttributes(audioAttributes, false)
                     setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
                     trackSelectionParameters = trackSelectionParameters.buildUpon()
@@ -184,18 +190,19 @@ private fun PlagIntroStage(onDone: () -> Unit) {
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        //Plag OverFix: the opening video goes to its own surface (SurfaceView). A TextureView needed the main thread of the
-        //app for every frame, and the launcher is loading under the video, so the video stuttered. The surface is handed
-        //to the screen compositor, and the frames of the video no longer wait for the launcher.
+        //Plag OverFix: use TextureView for the intro so Android/Compose can reliably layer the
+        //full-frame video, fade layer and touch layer together. SurfaceView has a separate
+        //composition plane and can cover or mis-layer those UI elements on some devices.
         VideoPlayer(
             videoUri = uri,
             modifier = Modifier.fillMaxSize(),
             autoPlay = true,
             loop = false,
             muted = !sound,
+            // Fit the complete video frame; never crop the intro edges.
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT,
             preparedPlayer = preparedPlayer,
-            useSurfaceView = true,
+            useSurfaceView = false,
             onEnded = { leaving = true }
         )
         //a video on a surface cannot be faded with its parent, so a black layer over it does the fade out

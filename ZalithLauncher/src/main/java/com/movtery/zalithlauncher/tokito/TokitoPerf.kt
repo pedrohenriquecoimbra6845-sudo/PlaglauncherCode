@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.movtery.zalithlauncher.game.launch.DeviceProfile
+import com.movtery.zalithlauncher.game.launch.MCOptions
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
@@ -87,10 +88,10 @@ object TokitoPerf {
     var introPlaying by mutableStateOf(false)
 
     /**
-     * The moving background is only stopped while the game is being opened (the launch screen covers it);
-     * it comes back by itself when the launch ends. It is never stopped by the adaptive launcher.
+     * Pause decorative background video during a detected UI frame hitch to free decoder/compositor
+     * work on weaker devices. Never pause the opening intro itself; it must play through smoothly.
      */
-    fun pauseVideo(): Boolean = launching
+    fun pauseVideo(): Boolean = launching || (PlagFluid.level >= 1 && !introPlaying)
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
     private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"
@@ -141,7 +142,7 @@ object TokitoPerf {
     fun effectiveCeiling(): Int = 0
 
     /** Vertical sync that is really used */
-    fun effectiveVsync(): Boolean = false // Native presentation stays uncapped, including inventory and menus.
+    fun effectiveVsync(): Boolean = AllSettings.perfVsync.getValue() && !maxFpsOn() && !AllSettings.perfSpeedCap.getValue()
 
     /** Android chooses its highest supported display mode; no fixed 120 Hz/FPS ceiling. */
     fun effectiveHz(): Int = 0
@@ -167,8 +168,8 @@ object TokitoPerf {
      * Kept as a no-op for existing GameHandler call sites and backward compatibility.
      */
     fun applyGameOptions(version: Version) {
-        // Intentionally do not modify Minecraft options, with one opt-in exception: while the SpeedCap switch is on, the two
-        // limits of the game itself (Max Framerate and its vertical sync) are lifted, and put back when it is turned off.
+        // Apply the explicit VSync preference at game start. SpeedCap/Max FPS takes precedence and disables it.
+        MCOptions.set("enableVsync", effectiveVsync().toString())
         TokitoUncap.applyToOptions(version)
     }
 

@@ -217,77 +217,7 @@ fun TokitoStyleSettings(
             }
         }
 
-        //mini wallpapers (the ones of the app and the ones that came in ZIP packs)
-        if (backgroundViewModel != null) {
-            SettingsCard(
-                modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Middle
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(all = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    TitleAndSummary(
-                        title = stringResource(R.string.tokito_wallpapers_title),
-                        summary = stringResource(R.string.tokito_wallpapers_summary)
-                    )
-
-                    val usedWallpaper = AllSettings.launcherWallpaper.state
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        LauncherWallpaper.entries.filter { it.listed }.forEach { wallpaper ->
-                            WallpaperTile(
-                                wallpaper = wallpaper,
-                                selected = backgroundViewModel.isValid && usedWallpaper == wallpaper.id,
-                                onClick = {
-                                    useWallpaper {
-                                        backgroundViewModel.importWallpaper(context, wallpaper, pickedByHand = true)
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    if (library.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.tokito_pack_library_title),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            library.forEach { file ->
-                                val id = TokitoPack.wallpaperId(file)
-                                LibraryWallpaperTile(
-                                    file = file,
-                                    selected = backgroundViewModel.isValid && usedWallpaper == id,
-                                    onClick = {
-                                        useWallpaper { backgroundViewModel.importWallpaperFile(file, id) }
-                                    },
-                                    onDelete = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) { TokitoPack.deleteWallpaper(file) }
-                                            libraryVersion++
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
+        // Mini Wallpapers were removed from the Launcher > Styles screen.
         //calmer home screen
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),

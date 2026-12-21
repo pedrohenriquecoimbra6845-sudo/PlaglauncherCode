@@ -31,11 +31,9 @@ import androidx.compose.material3.Surface
 import coil3.compose.AsyncImage
 import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,7 +42,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -124,7 +121,6 @@ private const val INTRO_MS = 2300f
 private const val FRAME_GAP_NS = 20_000_000L
 
 /** The default ready-made picture */
-private val DEFAULT_WALLPAPER = LauncherWallpaper.SAKURA
 
 /** The animation of the Mini Wallpaper plays once each time the app opens (this lives as long as the process) */
 private object MiniWallpaperIntro {
@@ -133,7 +129,6 @@ private object MiniWallpaperIntro {
 }
 
 /** The ready-made picture of the vertical Mini Wallpaper when the player did not choose one */
-private val DEFAULT_TALL_WALLPAPER = LauncherWallpaper.AURORA
 
 /** Two frames side by side need at least this height, or only the horizontal one is shown */
 private val MIN_PAIR_HEIGHT = 110.dp
@@ -163,8 +158,8 @@ private val WallSlot.readyId: String
     get() = if (tall) AllSettings.homeMiniWallpaperTall.state else AllSettings.homeMiniWallpaper.state
 
 /** The ready-made picture that is used when none was chosen */
-private val WallSlot.fallback: LauncherWallpaper
-    get() = if (tall) DEFAULT_TALL_WALLPAPER else DEFAULT_WALLPAPER
+private val WallSlot.fallback: LauncherWallpaper?
+    get() = null
 
 private fun WallSlot.saveShown(value: Boolean) {
     if (tall) AllSettings.homeMiniWallpaperTallOn.save(value) else AllSettings.homeMiniWallpaperOn.save(value)
@@ -580,14 +575,14 @@ private fun loadMiniWallpaper(
     context: Context,
     fileName: String,
     id: String,
-    fallback: LauncherWallpaper,
+    fallback: LauncherWallpaper?,
     maxSide: Int
 ): ImageBitmap? {
     val custom = TokitoHomeMedia.fileOf(fileName)
     val ready = LauncherWallpaper.fromId(id)?.takeIf { it.listed && !it.video } ?: fallback
     return try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        openWallpaper(context, custom, ready)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        openWallpaper(context, custom, ready)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
         val longest = max(bounds.outWidth, bounds.outHeight)
         if (longest <= 0) return null
         var sample = 1
@@ -602,8 +597,8 @@ private fun loadMiniWallpaper(
     }
 }
 
-private fun openWallpaper(context: Context, custom: File?, ready: LauncherWallpaper): InputStream? =
-    if (custom != null) custom.inputStream() else context.resources.openRawResource(ready.rawRes)
+private fun openWallpaper(context: Context, custom: File?, ready: LauncherWallpaper?): InputStream? =
+    custom?.inputStream() ?: ready?.let { context.resources.openRawResource(it.rawRes) }
 
 /**
  * Tokito Launcher: settings of the two Mini Wallpapers. The player picks which one to change (the horizontal one, that
@@ -622,7 +617,6 @@ fun HomeMiniWallpaperDialog(onDismiss: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     val slot = editing
     val fileName = slot.fileName
-    val readyId = slot.readyId
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !busy) {
@@ -685,41 +679,6 @@ fun HomeMiniWallpaperDialog(onDismiss: () -> Unit) {
                     checked = slot.shown,
                     onChange = { slot.saveShown(it) }
                 )
-
-                Text(
-                    text = stringResource(R.string.home_wall_ready),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    LauncherWallpaper.entries.filter { it.listed && !it.video }.forEach { wallpaper ->
-                        val selected = fileName.isEmpty() &&
-                                (readyId == wallpaper.id || (readyId.isEmpty() && wallpaper == slot.fallback))
-                        val tile = RoundedCornerShape(PlagCorners.of(12.dp))
-                        Image(
-                            modifier = Modifier
-                                .size(width = 84.dp, height = 52.dp)
-                                .clip(tile)
-                                .then(
-                                    if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, tile)
-                                    else Modifier
-                                )
-                                .clickable {
-                                    slot.saveReady(wallpaper.id)
-                                    slot.saveFile("")
-                                    slot.saveShown(true)
-                                    scope.launch(Dispatchers.IO) { TokitoHomeMedia.clear(slot.folderSlot) }
-                                },
-                            painter = painterResource(wallpaper.thumbRes),
-                            contentDescription = stringResource(wallpaper.nameRes),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
 
                 IconTextButton(
                     onClick = { picker.launch(arrayOf("image/*", "video/*")) },

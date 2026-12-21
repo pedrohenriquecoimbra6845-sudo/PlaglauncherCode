@@ -27,7 +27,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -75,6 +77,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -264,38 +267,22 @@ private fun IslandBody(
                 lights = lights,
                 glow = 6.dp,
                 line = 1.5.dp,
-                fillAlpha = when (backgroundMode) { 0 -> 0.94f; 1 -> 0.72f; else -> 1f },
+                fillAlpha = if (backgroundMode == 2) 1f else 0f,
                 flares = expanded && animationsEnabled,
-                ink = if (backgroundMode == 2) Color(0xFF171923) else PixelColors.Night,
+                ink = if (backgroundMode == 2) {
+                    if (AllSettings.musicIslandSolidColor.state == 1) Color.White else Color.Black
+                } else Color.Transparent,
                 solid = true
             )
             .then(if (animationsEnabled) Modifier.animateContentSize(animationSpec = tween(durationMillis = 220)) else Modifier)
     ) {
         Box(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
-            TrackCover(
-                track = track,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth(if (expanded) 0.72f else 1f)
-                    .height(if (expanded) maxCardHeight else PillHeight)
-                    .alpha(if (expanded) 0.48f else 0.38f),
-                badgeSize = 0.sp,
-                corner = 0.dp
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0xFF526B7A).copy(alpha = if (expanded) 0.48f else 0.38f),
-                                0.42f to Color(0xFF87999C).copy(alpha = if (expanded) 0.28f else 0.22f),
-                                0.70f to Color(0xFFE2B18A).copy(alpha = if (expanded) 0.34f else 0.28f),
-                                1.0f to Color(0xFFF49A45).copy(alpha = if (expanded) 0.58f else 0.46f)
-                            )
-                        )
-                    )
-            )
+            if (backgroundMode == 0) {
+                IslandArtwork(
+                    track = track,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
             Column(modifier = Modifier.fillMaxWidth()) {
             IslandHeader(track = track, mode = mode, expanded = expanded, onToggle = onToggle)
             if (expanded) {
@@ -326,6 +313,40 @@ private fun IslandBody(
                 }
             }
             }
+        }
+    }
+}
+
+/** The island's own artwork renderer. Fit preserves the complete album image without cropping or stretching. */
+@Composable
+private fun IslandArtwork(
+    track: MusicTrack,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var artwork by remember(track.id) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(track.id, track.uri) {
+        artwork = TokitoMusic.coverBitmap(context, track)
+    }
+    Box(
+        modifier = modifier.background(Brush.linearGradient(listOf(track.colorA, track.colorB))),
+        contentAlignment = Alignment.Center
+    ) {
+        val image = artwork
+        if (image != null) {
+            Image(
+                bitmap = image.asImageBitmap(),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                modifier = Modifier.fillMaxSize(0.42f),
+                painter = painterResource(R.drawable.ic_tk_music_note),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.48f)
+            )
         }
     }
 }
@@ -917,9 +938,15 @@ private fun IslandSettingsTab(track: MusicTrack, inGame: Boolean) {
         }
         NeonText(text = "Fundo da Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ChoiceButton("Vidro", AllSettings.musicIslandBackground.state == 0) { AllSettings.musicIslandBackground.save(0) }
-            ChoiceButton("Suave", AllSettings.musicIslandBackground.state == 1) { AllSettings.musicIslandBackground.save(1) }
-            ChoiceButton("Escuro", AllSettings.musicIslandBackground.state == 2) { AllSettings.musicIslandBackground.save(2) }
+            ChoiceButton("Foto", AllSettings.musicIslandBackground.state == 0) { AllSettings.musicIslandBackground.save(0) }
+            ChoiceButton("Transparente", AllSettings.musicIslandBackground.state == 1) { AllSettings.musicIslandBackground.save(1) }
+            ChoiceButton("Com Fundo", AllSettings.musicIslandBackground.state == 2) { AllSettings.musicIslandBackground.save(2) }
+        }
+        if (AllSettings.musicIslandBackground.state == 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChoiceButton("Preto", AllSettings.musicIslandSolidColor.state == 0) { AllSettings.musicIslandSolidColor.save(0) }
+                ChoiceButton("Branco", AllSettings.musicIslandSolidColor.state == 1) { AllSettings.musicIslandSolidColor.save(1) }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             NeonText(modifier = Modifier.weight(1f), text = "Animações da Ilha", color = PixelColors.TextDim, size = NeonTextSize.SMALL)

@@ -26,6 +26,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -37,12 +38,9 @@ import kotlinx.coroutines.delay
  *
  * Everything that moves by itself on the launcher (the gradient of the Plag Colors, the lines of the floor of the home,
  * the pulse of the festival title, the skeletons that wait for a list, the bars of the equalizer) share one clock.
- * It ticks at 30 Hz while the launcher is visible and sleeps when the activity is not resumed. Drawing reads the
+ * It follows Android's display frame callbacks (60/90/120/144 Hz as supported) while the launcher is visible and sleeps when the activity is not resumed. Drawing reads the
  * clock in the draw phase, so moving borders do not recompose their card contents.
  */
-
-/** How long the shared animation clock waits between two ticks (ms) */
-const val PLAG_CLOCK_STEP_MS = 33L
 
 /** A clock that never moves: what the decorations read where there is no theme to provide the real one */
 private val StillClock: State<Long> = mutableLongStateOf(0L)
@@ -67,8 +65,11 @@ fun rememberPlagClock(): State<Long> {
                     delay(250L)
                     continue
                 }
-                clock.longValue = SystemClock.uptimeMillis()
-                delay(PLAG_CLOCK_STEP_MS)
+                withFrameNanos { frameTimeNanos ->
+                    if (!TokitoPerf.gameplayUi) {
+                        clock.longValue = frameTimeNanos / 1_000_000L
+                    }
+                }
             }
         }
     }

@@ -54,6 +54,13 @@ fun MobiladorSettingsScreen(
                 SwitchSettingsCard(
                     modifier = Modifier.fillMaxWidth(),
                     position = CardPosition.Top,
+                    unit = AllSettings.perfVsync,
+                    title = stringResource(R.string.perf_vsync_title),
+                    summary = stringResource(R.string.perf_vsync_summary)
+                )
+                SwitchSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Top,
                     unit = AllSettings.perfZeroLatencyTouch,
                     title = stringResource(R.string.mobilador_zero_latency_title),
                     summary = stringResource(R.string.mobilador_zero_latency_summary)

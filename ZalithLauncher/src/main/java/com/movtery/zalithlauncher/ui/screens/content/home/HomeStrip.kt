@@ -287,7 +287,7 @@ internal fun HomeTilesHost(
                     )
                 )
 
-                //"Pop-ups" became the Mini Wallpaper: one still photo near the middle of the home screen
+                // Mini Wallpaper remains available on the home screen.
                 HomeMainItem.POPUPS -> add(
                     StripTile(
                         key = "wallpaper",
