@@ -102,9 +102,8 @@ object PlagFluid {
     /**
      * Asks Android to keep this window at [best] (the highest mode of the screen) and nothing lower:
      * - the display mode and the refresh rate of the window (every Android version);
-     * - the minimum and maximum rate of the window (Android 14+), so a screen that adapts its rate (LTPO) does not drop
-     *   to 60 Hz or less while the picture is still;
-     * - the "high" frame rate category of the window (Android 15+), the same vote that apps that scroll a lot give.
+     * - the "high" frame rate category of the window (Android 15+), the same vote that apps that scroll a lot give, so a
+     *   screen that adapts its rate (LTPO) does not drop to 60 Hz or less while the picture is still.
      * It never votes a frame rate for a surface, so it never becomes an FPS target of the game.
      */
     fun pinWindowRate(window: Window, best: Display.Mode) {
@@ -120,16 +119,6 @@ object PlagFluid {
             attributes.preferredRefreshRate = rate
             changed = true
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            if (attributes.preferredMinDisplayRefreshRate != rate) {
-                attributes.preferredMinDisplayRefreshRate = rate
-                changed = true
-            }
-            if (attributes.preferredMaxDisplayRefreshRate != rate) {
-                attributes.preferredMaxDisplayRefreshRate = rate
-                changed = true
-            }
-        }
         if (changed) window.attributes = attributes
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             window.decorView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH)
@@ -142,10 +131,6 @@ object PlagFluid {
             val attributes = window.attributes
             attributes.preferredDisplayModeId = 0
             attributes.preferredRefreshRate = 0f
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                attributes.preferredMinDisplayRefreshRate = 0f
-                attributes.preferredMaxDisplayRefreshRate = 0f
-            }
             window.attributes = attributes
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 window.decorView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_NO_PREFERENCE)
