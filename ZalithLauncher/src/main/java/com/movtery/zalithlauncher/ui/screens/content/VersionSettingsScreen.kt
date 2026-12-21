@@ -205,14 +205,21 @@ private fun SideCategoryMenu(
     val selectedContent = palette?.let { PlagColors.buttonContentColor(it) }
         ?: MaterialTheme.colorScheme.onSecondaryContainer
 
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Surface(
+        modifier = modifier.padding(horizontal = 2.dp, vertical = 3.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
+        tonalElevation = 1.dp
     ) {
-        items.forEach { item ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 5.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            items.forEach { item ->
             if (item.division) {
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -249,6 +256,7 @@ private fun SideCategoryMenu(
                         maxLines = 2
                     )
                 }
+            }
             }
         }
     }
