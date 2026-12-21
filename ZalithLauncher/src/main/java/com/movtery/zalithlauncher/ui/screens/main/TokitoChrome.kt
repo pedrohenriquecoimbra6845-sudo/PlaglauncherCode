@@ -199,7 +199,7 @@ private fun TokitoRailEntry(
     Row(
         modifier = Modifier.clip(shape)
             .background(activeContainer)
-            .plagButtonSurface(shape)
+            .plagButtonSurface(shape = shape, selected = active)
             .clickable { onSelect(destination) }
             .padding(horizontal = 9.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
