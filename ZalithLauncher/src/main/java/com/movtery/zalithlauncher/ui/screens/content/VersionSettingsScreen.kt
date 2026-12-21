@@ -191,7 +191,6 @@ private val settingItems = listOf(
 )
 
 @Composable
-@Composable
 private fun SideCategoryMenu(
     items: List<CategoryItem>,
     selectedKey: TitledNavKey?,
@@ -234,6 +233,7 @@ private fun SideCategoryMenu(
     }
 }
 
+@Composable
 private fun NavigationUI(
     modifier: Modifier = Modifier,
     key: NestedNavKey.VersionSettings,
