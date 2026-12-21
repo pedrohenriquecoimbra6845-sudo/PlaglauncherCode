@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.tokito.PlagColors
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.PlagPalette
 
 /** A phase that never moves (the colors are still) */
@@ -120,7 +121,7 @@ fun Modifier.plagButtonSurface(
     strokeWidth: Dp = 1.5.dp
 ): Modifier {
     val palette = LocalPlagPalette.current ?: return this
-    val phase = LocalPlagPhase.current
+    val phase = if (AllSettings.plagPunkAnimation.state) LocalPlagPhase.current else ZeroPhase
     // The system supplies the neutral half (black in dark mode, white in light mode);
     // the selected Plag palette supplies the colorful half. Unselected controls keep
     // the same two-color identity, but with a softer accent so labels remain readable.
@@ -162,7 +163,7 @@ fun Modifier.plagButtonSurface(
 fun Modifier.plagOutline(shape: Shape, width: Dp = 1.5.dp): Modifier {
     val palette = LocalPlagPalette.current
     if (palette == null || !palette.outline) return this
-    return this.plagGradientStroke(palette, shape, LocalPlagPhase.current, width)
+    return this.plagGradientStroke(palette, shape, if (AllSettings.plagPunkAnimation.state) LocalPlagPhase.current else ZeroPhase, width)
 }
 
 /** The Plag Colors as the fill of a small piece (a selected mark, an indicator). Nothing when the colors are not applied. */
