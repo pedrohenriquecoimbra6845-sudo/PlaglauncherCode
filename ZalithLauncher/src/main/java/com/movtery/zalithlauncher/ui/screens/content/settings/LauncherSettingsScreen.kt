@@ -179,7 +179,7 @@ fun LauncherSettingsScreen(
                 text = {
                     Box(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                            modifier = Modifier.fillMaxWidth().verticalScrollWithBar(state = rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             when (selectedSection) {
