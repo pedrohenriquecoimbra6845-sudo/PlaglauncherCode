@@ -2639,4 +2639,30 @@
     <string name="plag_keyboard_shortcuts">Atalhos do teclado</string>
     <string name="plag_keyboard_shortcuts_enabled">Ativar atalhos do Menu do Jogo</string>
     <string name="plag_keyboard_shortcuts_hint">F6 abre ou fecha o menu. Ctrl+1 até Ctrl+0 abre as dez primeiras abas.</string>
+
+    <!-- Plag r0.2.2: AntiTravadas da câmera -->
+    <string name="antistutter_title">AntiTravadas da câmera</string>
+    <string name="antistutter_summary">Tira as travadinhas da câmera, sem limite de FPS. Nível 1: a câmera recebe a posição exata do dedo (o original arredonda para pixel inteiro e a câmera \"dá degrau\") e o toque tem prioridade. Nível 2: os carregamentos de chunk, de partículas e de arquivos rodam um pouco atrás da thread que desenha, então não roubam CPU do quadro. Máximo: mais atrás ainda, menos workers do jogo (na próxima vez que abrir) e o sistema também recebe a dica das threads de interface.</string>
+    <string name="antistutter_chip_0">Desligado</string>
+    <string name="antistutter_chip_1">Câmera</string>
+    <string name="antistutter_chip_2">Carregam.</string>
+    <string name="antistutter_chip_3">Máximo</string>
+    <string name="antistutter_desc_0">Desligado: o jogo como ele é.</string>
+    <string name="antistutter_desc_1">Câmera suave: posição exata do dedo e toque com prioridade.</string>
+    <string name="antistutter_desc_2">Carregamentos atrás: nível 1 mais chunks e partículas carregando atrás do quadro.</string>
+    <string name="antistutter_desc_3">Máximo: nível 2 mais fundo, menos workers e dica para as threads de interface.</string>
+    <string name="antistutter_record">Registrar travadas</string>
+    <string name="antistutter_cancel">Cancelar o registro</string>
+    <string name="antistutter_hint">Feche este menu e mexa a câmera andando pelo mundo. O teste experimenta cada nível duas vezes (uns 2 minutos, pode demorar mais) e só conta o tempo em que a câmera mexe. No fim, o melhor nível fica salvo e ligado.</string>
+    <string name="antistutter_round">Teste %1$d de %2$d · nível %3$d · %4$d de 12 s de câmera</string>
+    <string name="antistutter_done_improved">Pronto: o nível %1$d teve %2$d%% menos tempo perdido em travadas que o jogo normal neste teste. Ele já está ligado e fica salvo.</string>
+    <string name="antistutter_done_nostutter">O jogo quase não travou durante o teste (menos de 0,4%% do tempo perdido). Deixei o nível 1, que só deixa a câmera mais suave.</string>
+    <string name="antistutter_done_little">Nenhum nível mudou muito as travadas neste teste. Deixei o nível 1 (câmera suave) ligado.</string>
+    <string name="antistutter_done_nomove">Quase não vi a câmera mexer, então não mudei nada. Feche o menu e mexa a câmera durante o teste.</string>
+    <string name="antistutter_done_error">Não consegui medir as travadas neste aparelho. Nada foi mudado.</string>
+    <string name="antistutter_only_game">O registro só funciona com o jogo aberto: entre no jogo, abra o menu, vá em Performance e aperte \"Registrar travadas\".</string>
+    <string name="antistutter_report">Último registro: %1$s</string>
+    <string name="antistutter_toast_start">AntiTravadas: registrando. Feche o menu e mexa a câmera pelo mundo.</string>
+    <string name="antistutter_toast_done">AntiTravadas: terminou, nível %1$d ligado.</string>
+    <string name="antistutter_toast_nomove">AntiTravadas: a câmera quase não mexeu, nada foi mudado.</string>
 </resources>

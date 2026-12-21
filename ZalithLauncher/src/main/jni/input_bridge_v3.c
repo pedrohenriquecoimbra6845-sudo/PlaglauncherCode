@@ -186,10 +186,26 @@ void updateWindowSize(void *window) {
             pojav_environ->method_internalWindowSizeChanged, (jlong) window);
 }
 
+/*
+ * Plag Launcher: 1 = the camera gets the exact position of the finger, with its decimals. The original code rounds it down
+ * to a whole pixel on every poll, so a slow move of the finger reaches the game in steps of one pixel (the camera "ticks"
+ * instead of gliding). Set from Java (ZLBridge.setSubPixelCamera) by AntiStutter.
+ */
+volatile int g_plagSubPixelCursor = 0;
+
+JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setSubPixelCamera(__attribute__((unused)) JNIEnv* env, __attribute__((unused)) jclass clazz, jboolean on) {
+    g_plagSubPixelCursor = on ? 1 : 0;
+}
+
 void pojavPumpEvents(void* window) {
     if(pojav_environ->shouldUpdateMouse) {
-        pojav_environ->GLFW_invoke_CursorPos(window, floor(pojav_environ->cursorX),
-                                             floor(pojav_environ->cursorY));
+        double cursorX = pojav_environ->cursorX;
+        double cursorY = pojav_environ->cursorY;
+        if (!g_plagSubPixelCursor) {
+            cursorX = floor(cursorX);
+            cursorY = floor(cursorY);
+        }
+        pojav_environ->GLFW_invoke_CursorPos(window, cursorX, cursorY);
     }
     if (pojav_environ->shouldUpdateMonitorSize) {
         updateWindowSize(window);

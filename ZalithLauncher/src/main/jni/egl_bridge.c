@@ -82,10 +82,22 @@ EXTERNAL_API void pojavTerminate() {
     }
 }
 
+static void plag_stall_stamp(char *out, size_t size, long *millis);
+
+/* Plag Launcher: a line in the log every time the window of the game is made or taken away. If the terrain of the world
+ * vanishes while the player stands still, this tells whether the surface of the game was recreated at that moment. */
+static void plag_surface_log(const char *what) {
+    char stamp[32];
+    long millis;
+    plag_stall_stamp(stamp, sizeof(stamp), &millis);
+    fprintf(stderr, "[PlagSurface] %s.%03ld %s\n", stamp, millis, what);
+}
+
 JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setupBridgeWindow(JNIEnv* env, ABI_COMPAT jclass clazz, jobject surface) {
     // 首个窗口由 pojavInit 应用交换间隔；此处处理窗口重建（旋转、分屏等）：
     // 生产者状态会随新窗口重置，若不重新应用，MC 不会再次发起交换间隔调用，帧率会退回锁定在屏幕刷新率
     bool windowRecreated = pojav_environ->pojavWindow != NULL;
+    plag_surface_log(windowRecreated ? "window of the game RECREATED (new surface)" : "window of the game created");
     pojav_environ->pojavWindow = ANativeWindow_fromSurface(env, surface);
     if (windowRecreated && pojav_environ->config_renderer != RENDERER_VULKAN) {
         if (lastSwapInterval >= 0) setNativeWindowSwapInterval(pojav_environ->pojavWindow, lastSwapInterval);
@@ -96,6 +108,7 @@ JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setupBrid
 
 JNIEXPORT void JNICALL
 Java_com_movtery_zalithlauncher_bridge_ZLBridge_releaseBridgeWindow(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass clazz) {
+    plag_surface_log("window of the game released");
     ANativeWindow_release(pojav_environ->pojavWindow);
 }
 
@@ -391,12 +404,78 @@ static void plag_check_stall(void) {
     g_lastSwapNs = now;
 }
 
+/*
+ * Plag Launcher: stutter statistics for the button "Registrar travadas" of the in-game Performance menu (see AntiStutter).
+ * They do not need the log: Java turns them on for a few seconds and reads them back. While they are off, the render loop does
+ * not even read the clock for them.
+ *
+ * A hitch is a frame that is much longer than the frames around it (more than 1.8 times the running average plus 4 ms, and
+ * at least 20 ms), so the count means the same at 30, 60 or 120 FPS. Hitch frames do not enter the average. "Lost" is the time
+ * that the hitches took above the normal frame time. A gap of 2 s or more is a world that loads or an app that was paused:
+ * it is not a sample.
+ */
+static volatile int g_statsOn = 0;
+static long long g_stLastNs = 0;
+static double g_stEmaMs = 0.0;
+static volatile long long g_stFrames = 0, g_stHitches = 0, g_stOver50 = 0, g_stLostUs = 0, g_stWorstUs = 0, g_stTotalUs = 0;
+
+static void plag_stats_frame(void) {
+    if (!g_statsOn) {
+        g_stLastNs = 0;
+        return;
+    }
+    long long now = tokito_now_ns();
+    if (g_stLastNs != 0) {
+        long long gapUs = (now - g_stLastNs) / 1000LL;
+        if (gapUs <= 0 || gapUs >= 2000000LL) {
+            g_stEmaMs = 0.0;
+        } else {
+            double gapMs = (double) gapUs / 1000.0;
+            if (g_stEmaMs <= 0.0) g_stEmaMs = gapMs;
+            if (gapMs >= 20.0 && gapMs > g_stEmaMs * 1.8 + 4.0) {
+                g_stHitches++;
+                g_stLostUs += (long long) ((gapMs - g_stEmaMs) * 1000.0);
+            } else {
+                g_stEmaMs += (gapMs - g_stEmaMs) * 0.05;
+            }
+            if (gapMs >= 50.0) g_stOver50++;
+            if (gapUs > g_stWorstUs) g_stWorstUs = gapUs;
+            g_stFrames++;
+            g_stTotalUs += gapUs;
+        }
+    }
+    g_stLastNs = now;
+}
+
+/** Starts (on = true, from zero) or stops the stutter statistics */
+JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setStallStats(JNIEnv* env, ABI_COMPAT jclass clazz, jboolean on) {
+    g_stFrames = g_stHitches = g_stOver50 = g_stLostUs = g_stWorstUs = g_stTotalUs = 0;
+    g_stEmaMs = 0.0;
+    g_stLastNs = 0;
+    g_statsOn = on ? 1 : 0;
+}
+
+/** frames, hitches, ms lost to hitches, worst frame in ms, total ms of the frames counted, frames of 50 ms or more */
+JNIEXPORT jlongArray JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_stallStats(JNIEnv* env, ABI_COMPAT jclass clazz) {
+    jlong values[6];
+    values[0] = (jlong) g_stFrames;
+    values[1] = (jlong) g_stHitches;
+    values[2] = (jlong) (g_stLostUs / 1000LL);
+    values[3] = (jlong) (g_stWorstUs / 1000LL);
+    values[4] = (jlong) (g_stTotalUs / 1000LL);
+    values[5] = (jlong) g_stOver50;
+    jlongArray out = (*env)->NewLongArray(env, 6);
+    if (out != NULL) (*env)->SetLongArrayRegion(env, out, 0, 6, values);
+    return out;
+}
+
 JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setFpsLimit(JNIEnv* env, ABI_COMPAT jclass clazz, jint limit) {
     g_fpsLimit = limit < 0 ? 0 : limit;
 }
 
 EXTERNAL_API void pojavSwapBuffers() {
     plag_check_stall();
+    plag_stats_frame();
     calculateFPS();
 
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK

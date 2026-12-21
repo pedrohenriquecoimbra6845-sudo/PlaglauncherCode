@@ -4167,4 +4167,30 @@
     <string name="plag_keyboard_shortcuts_enabled">Enable game menu keyboard shortcuts</string>
     <string name="plag_keyboard_shortcuts_hint">F6 opens or closes the game menu. Ctrl+1 through Ctrl+0 opens the first ten tabs.</string>
     <string name="tokito_style_plagpunk">PlagPunk</string>
+
+    <!-- Plag r0.2.2: camera AntiStutter -->
+    <string name="antistutter_title">Camera AntiStutter</string>
+    <string name="antistutter_summary">Removes the small camera stutters, with no FPS limit. Level 1: the camera gets the exact finger position (the original rounds it to a whole pixel, so the camera steps) and touch gets priority. Level 2: the loading of chunks, particles and files runs a little behind the thread that draws, so it cannot take CPU from the frame. Maximum: further behind, fewer game workers (next time the game opens) and the system also gets the hint for the interface threads.</string>
+    <string name="antistutter_chip_0">Off</string>
+    <string name="antistutter_chip_1">Camera</string>
+    <string name="antistutter_chip_2">Loading</string>
+    <string name="antistutter_chip_3">Maximum</string>
+    <string name="antistutter_desc_0">Off: the game as it is.</string>
+    <string name="antistutter_desc_1">Smooth camera: exact finger position and touch priority.</string>
+    <string name="antistutter_desc_2">Loaders behind: level 1 plus chunks and particles loading behind the frame.</string>
+    <string name="antistutter_desc_3">Maximum: level 2 pushed further, fewer workers and the hint for the interface threads.</string>
+    <string name="antistutter_record">Record stutters</string>
+    <string name="antistutter_cancel">Cancel the recording</string>
+    <string name="antistutter_hint">Close this menu and move the camera while walking around the world. The test tries each level twice (about 2 minutes, it can take longer) and only counts the time the camera moves. At the end the best level is saved and turned on.</string>
+    <string name="antistutter_round">Test %1$d of %2$d · level %3$d · %4$d of 12 s of camera</string>
+    <string name="antistutter_done_improved">Done: level %1$d lost %2$d%% less time to stutters than the normal game in this test. It is on now and saved.</string>
+    <string name="antistutter_done_nostutter">The game barely stuttered during the test (less than 0.4%% of the time lost). I left level 1, which only makes the camera smoother.</string>
+    <string name="antistutter_done_little">No level changed the stutters much in this test. I left level 1 (smooth camera) on.</string>
+    <string name="antistutter_done_nomove">I barely saw the camera move, so I changed nothing. Close the menu and move the camera during the test.</string>
+    <string name="antistutter_done_error">I could not measure the stutters on this device. Nothing was changed.</string>
+    <string name="antistutter_only_game">Recording only works with the game open: enter the game, open the menu, go to Performance and tap \"Record stutters\".</string>
+    <string name="antistutter_report">Last recording: %1$s</string>
+    <string name="antistutter_toast_start">AntiStutter: recording. Close the menu and move the camera around the world.</string>
+    <string name="antistutter_toast_done">AntiStutter: finished, level %1$d is on.</string>
+    <string name="antistutter_toast_nomove">AntiStutter: the camera barely moved, nothing was changed.</string>
 </resources>

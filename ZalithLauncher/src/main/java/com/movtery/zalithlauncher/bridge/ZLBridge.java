@@ -82,6 +82,15 @@ public final class ZLBridge {
     /** Tokito Launcher: frame limiter of the launcher, in FPS (0 = no limit); can change while the game runs */
     @Keep public static native void setFpsLimit(int limit);
 
+    /** Plag Launcher: starts (from zero) or stops the stutter statistics of the frames of the game (see AntiStutter) */
+    @Keep public static native void setStallStats(boolean on);
+
+    /** Plag Launcher: frames, hitches, ms lost to hitches, worst frame (ms), total ms counted, frames of 50 ms or more */
+    @Keep public static native long[] stallStats();
+
+    /** Plag Launcher: the camera receives the finger position with its decimals instead of whole pixels */
+    @Keep public static native void setSubPixelCamera(boolean on);
+
     //Narrator (flite)
     /**
      * 返回当前（Dalvik/ART）JavaVM 指针，供游戏 JVM 侧原生代码经环境变量 attach 回安卓运行时

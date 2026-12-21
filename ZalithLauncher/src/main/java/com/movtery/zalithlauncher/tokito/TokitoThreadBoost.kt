@@ -42,8 +42,9 @@ private const val TAG = "TokitoThreadBoost"
  * Android (that would move them to the slow cores and the chunks would take forever): they only go a few steps behind.
  *
  * It is a hint to the scheduler of Android, not a promise: on a phone with free cores it changes little, and on a weak
- * phone the chunks may appear a little later. It runs while the game runs, only when the strong optimization or the switch
- * "Light and fluid chunks" is on, and it puts everything back when it is turned off.
+ * phone the chunks may appear a little later. It runs while the game runs, when the strong optimization is on or the
+ * AntiStutter level is 1 or more (the level also decides how far behind the loaders of chunks and particles run), and it puts
+ * everything back when it is turned off.
  */
 object TokitoThreadBoost {
     /**
@@ -59,6 +60,9 @@ object TokitoThreadBoost {
     // the server and other game workers. This avoids delaying chunk completion
     // on devices with limited CPU headroom, without promoting them to display priority.
     private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
+    // AntiStutter levels 2 and 3: the loaders of chunks and particles run behind the render thread
+    private const val LOADER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 2
+    private const val LOADER_PRIORITY_MAX = Process.THREAD_PRIORITY_DEFAULT + 4
     // Recheck periodically so newly-created chunk workers are picked up without
     // continuously polling /proc during gameplay.
     private const val SCAN_EVERY_MS = 500L
@@ -82,7 +86,7 @@ object TokitoThreadBoost {
     fun launchIn(scope: CoroutineScope): Job = scope.launch(Dispatchers.Default) {
         try {
             while (isActive) {
-                if (foreground && OptimizationProfile.lightChunks()) scan() else restore()
+                if (foreground && (AntiStutter.level() >= AntiStutter.LEVEL_CAMERA || OptimizationProfile.lightChunks())) scan() else restore()
                 delay(SCAN_EVERY_MS)
             }
         } finally {
@@ -90,27 +94,48 @@ object TokitoThreadBoost {
         }
     }
 
-    private fun priorityFor(name: String): Int? = when {
-        name == "Render thread" || name == "Client thread" -> RENDER_PRIORITY
-        name == "Server thread" -> SERVER_PRIORITY
+    /** The threads that load things: chunk builders, the workers of the world and the loaders of files */
+    private fun isLoader(name: String): Boolean =
         name.startsWith("Worker-Main") ||
             name.startsWith("Chunk Batcher") ||
+            name.startsWith("IO-Worker") ||
+            name.startsWith("Download-") ||
             name.contains("Chunk Build", ignoreCase = true) ||
             name.contains("Chunk Render", ignoreCase = true) ||
             name.contains("Chunk Worker", ignoreCase = true) ||
             name.contains("Chunk-Worker", ignoreCase = true) ||
-            name.contains("Chunk Builder", ignoreCase = true) -> WORKER_PRIORITY
+            name.contains("Chunk Builder", ignoreCase = true)
+
+    /**
+     * What a thread should have. [level] is the AntiStutter level (0 to 3, see [AntiStutter]) and [strong] is the strong
+     * optimization profile. A level 2 and 3 loader runs a few steps behind the render thread (the nice value of a normal
+     * thread is 0): it still stays in the foreground group of Android, so it is never moved to the slow cores.
+     */
+    private fun priorityFor(tid: Int, name: String, level: Int, strong: Boolean): Int? = when {
+        tid == Process.myPid() -> if (level >= AntiStutter.LEVEL_CAMERA) Process.THREAD_PRIORITY_DISPLAY else null
+        name == "RenderThread" -> if (level >= AntiStutter.LEVEL_MAX) Process.THREAD_PRIORITY_DISPLAY else null
+        name == "Render thread" || name == "Client thread" ->
+            if (level >= AntiStutter.LEVEL_CAMERA || strong) RENDER_PRIORITY else null
+        name == "Server thread" -> if (strong) SERVER_PRIORITY else null
+        isLoader(name) -> when {
+            level >= AntiStutter.LEVEL_MAX -> LOADER_PRIORITY_MAX
+            level >= AntiStutter.LEVEL_LOADERS -> LOADER_PRIORITY
+            strong -> WORKER_PRIORITY
+            else -> null
+        }
         else -> null
     }
 
     private fun scan() = synchronized(lock) {
+        val level = AntiStutter.level()
+        val strong = OptimizationProfile.lightChunks()
         val alive = HashSet<Int>()
         runCatching {
             File("/proc/self/task").listFiles()?.forEach { dir ->
                 val tid = dir.name.toIntOrNull() ?: return@forEach
                 alive.add(tid)
                 val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("")
-                val wanted = priorityFor(name) ?: return@forEach
+                val wanted = priorityFor(tid, name, level, strong) ?: return@forEach
                 val previous = changed[tid]
                 if (previous?.applied == wanted) return@forEach
 
@@ -130,7 +155,7 @@ object TokitoThreadBoost {
         val stale = changed.keys.filter { tid ->
             if (tid !in alive) return@filter true
             val name = runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("")
-            priorityFor(name) == null
+            priorityFor(tid, name, level, strong) == null
         }
         stale.forEach { tid ->
             val previous = changed.remove(tid) ?: return@forEach

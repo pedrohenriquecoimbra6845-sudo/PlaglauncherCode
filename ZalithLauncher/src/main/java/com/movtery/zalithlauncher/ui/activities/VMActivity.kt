@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.ui.activities
 
 import android.view.MotionEvent
 import com.movtery.zalithlauncher.tokito.PlagFluid
+import com.movtery.zalithlauncher.tokito.AntiStutter
 import com.movtery.zalithlauncher.tokito.TokitoAdpf
 import com.movtery.zalithlauncher.tokito.TokitoThreadBoost
 import com.movtery.zalithlauncher.tokito.TokitoStats
@@ -769,6 +770,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         adpf = null
         threadBoostJob?.cancel()
         threadBoostJob = null
+        AntiStutter.detach()
         voiceBridge?.stop()
         voiceBridge = null
         getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
@@ -1027,6 +1029,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         }
         //Plag Launcher: "light and fluid chunks" = priority of the threads of the game (no JVM argument), only while the option is on
         threadBoostJob = TokitoThreadBoost.launchIn(lifecycleScope)
+        //Plag Launcher: AntiStutter of the camera (sub-pixel camera and the button "Registrar travadas" of the Performance menu)
+        AntiStutter.attach(this, lifecycleScope)
         //Plag Launcher: "My voice in the live" (headphones needed; it follows the switch and the voice mode)
         voiceBridge = TokitoVoiceBridge(this).also { it.start() }
         //Plag Launcher: the statistics of the player (time played, times opened, FPS): real numbers, kept on this phone

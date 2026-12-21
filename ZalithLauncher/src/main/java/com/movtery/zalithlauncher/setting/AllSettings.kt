@@ -1204,6 +1204,16 @@ object AllSettings : SettingsRegistry() {
     val perfMobileGluesFix = boolSetting("perfMobileGluesFix", false)
 
     /**
+     * Plag Launcher r0.2.2: AntiStutter of the camera (see AntiStutter). 0 = off, 1 = smooth camera, 2 = also the loaders of
+     * chunks and particles run behind the render thread, 3 = maximum. The button "Registrar travadas" of the Performance menu
+     * of the game measures the hitches of the phone with each level and saves the best one here. 2 until it is recorded.
+     */
+    val antiStutterLevel = intSetting("antiStutterLevel", 2, 0, 3)
+
+    /** What the last recording measured (one short line, for the Performance screens) */
+    val antiStutterReport = stringSetting("antiStutterReport", "")
+
+    /**
      * Plag Launcher (Performance): vertical sync. It is applied when the game starts
      * (the swap interval of the screen and the `enableVsync` option of the game).
      */

@@ -246,8 +246,9 @@ class LaunchArgs(
         //Plag "MobileGlues Fix": the chunks must be ready before the player can move (the Nucleo mod holds the "loading
         //terrain" screen, for 8 s at most), and the game gets fewer background workers (they build the chunks and load the
         //world) so the render thread keeps its cores when a chunk loads again. Half of the cores, between 2 and 5.
-        if (AllSettings.perfMobileGluesFix.getValue()) {
-            argsList.add("-Dnucleo.preload=8")
+        if (AllSettings.perfMobileGluesFix.getValue()) argsList.add("-Dnucleo.preload=8")
+        //also AntiStutter at its maximum level: the workers that load chunks and particles must not flood the CPU
+        if (AllSettings.perfMobileGluesFix.getValue() || AllSettings.antiStutterLevel.getValue() >= 3) {
             if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
                 val workers = (java.lang.Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
                 argsList.add("-Dmax.bg.threads=$workers")

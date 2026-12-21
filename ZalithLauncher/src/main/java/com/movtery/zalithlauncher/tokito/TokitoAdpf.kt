@@ -46,6 +46,8 @@ class TokitoAdpf(private val context: Context) {
     private var session: Any? = null
     private var targetNanos = 0L
     private var smoothedFps = 0.0
+    /** The open session also holds the main thread and the render thread of Android (AntiStutter level 3) */
+    private var sessionMax = false
 
     /** true while a hint session is open */
     val active: Boolean get() = session != null
@@ -55,10 +57,13 @@ class TokitoAdpf(private val context: Context) {
         try {
             while (isActive) {
                 delay(SAMPLE_INTERVAL_MS)
-                if (!AllSettings.perfAdpf.getValue() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                val wantMax = AntiStutter.level() >= AntiStutter.LEVEL_MAX
+                if (!(AllSettings.perfAdpf.getValue() || wantMax) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     close()
                     continue
                 }
+                //AntiStutter level 3 adds the main thread and the render thread of Android to the session: a new session
+                if (session != null && wantMax != sessionMax) dropSession()
                 val measuredFps = CallbackBridge.getCurrentFps()
                 if (measuredFps <= 0) continue
                 // FPS counters are commonly updated in windows; smooth them to avoid scheduler hints oscillating
@@ -96,10 +101,12 @@ class TokitoAdpf(private val context: Context) {
         var hint = session as? PerformanceHintManager.Session
         if (hint == null) {
             val manager = context.getSystemService(PerformanceHintManager::class.java) ?: return
-            val threads = gameThreads()
+            val wantMax = AntiStutter.level() >= AntiStutter.LEVEL_MAX
+            val threads = gameThreads(wantMax)
             if (threads.isEmpty()) return
             hint = manager.createHintSession(threads, target) ?: return
             session = hint
+            sessionMax = wantMax
             targetNanos = target
             Logger.info(TAG, "ADPF session opened with ${threads.size} thread(s), target ${targetFps} FPS")
         } else if (target != targetNanos) {
@@ -110,16 +117,30 @@ class TokitoAdpf(private val context: Context) {
     }
 
     /** The threads of the game that draw: the render thread (and the server thread of the single player world) */
-    private fun gameThreads(): IntArray {
+    private fun gameThreads(withUiThreads: Boolean): IntArray {
         val result = mutableListOf<Int>()
         runCatching {
             File("/proc/self/task").listFiles()?.forEach { dir ->
                 val tid = dir.name.toIntOrNull() ?: return@forEach
                 val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("")
-                if (name == "Render thread" || name == "Server thread") result.add(tid)
+                if (name == "Render thread" || name == "Server thread") {
+                    result.add(tid)
+                } else if (withUiThreads && (tid == android.os.Process.myPid() || name == "RenderThread")) {
+                    result.add(tid)
+                }
             }
         }
         return result.toIntArray()
+    }
+
+    /** Closes the session only; the smoothed FPS stays, the next sample opens a new one */
+    private fun dropSession() {
+        val hint = session
+        session = null
+        targetNanos = 0L
+        if (hint != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { closeApi31(hint) }
+        }
     }
 
     fun close() {
