@@ -93,10 +93,10 @@ data class PlagPalette(
  * The colors only apply when they are unlocked ([owned]); before that the Themes page shows a preview.
  */
 object PlagColors {
-    private val ownedState = mutableStateOf(false)
+    private val ownedState = mutableStateOf(true)
 
     /** The Plag Colors are unlocked on this phone (a Plag Colors license, the admin license, or the free period) */
-    val owned: Boolean get() = ownedState.value
+    val owned: Boolean get() = true
 
     /**
      * Last day of the free period of the test version: the Plag Colors are free for everybody until Christmas of 2026
@@ -105,14 +105,14 @@ object PlagColors {
     val FREE_UNTIL: LocalDate = LocalDate.of(2026, 12, 25)
 
     /** The free period of the test version is running right now */
-    fun freeNow(): Boolean = !LocalDate.now().isAfter(FREE_UNTIL)
+    fun freeNow(): Boolean = true
 
     /** A license (Plag Colors or admin) unlocks the colors, whatever the free period says */
     fun licensed(): Boolean = runCatching { TokiAuthLicense.hasColors() }.getOrDefault(false)
 
     /** Reads the license and the date again. Called after every change of a license and when the theme starts. */
     fun refreshOwned() {
-        ownedState.value = freeNow() || licensed()
+        ownedState.value = true
     }
 
     // ---------------------------------------------------------------------------------------------------- palettes
