@@ -88,7 +88,7 @@ fun SettingsScreen(
     ) { isVisible ->
 
         //Plag Launcher: the tabs of the settings are a bar at the bottom of the screen
-        Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize()) {
             NavigationUI(
                 key = key,
                 mainScreenKey = backStackViewModel.mainScreen.currentKey,
@@ -101,10 +101,10 @@ fun SettingsScreen(
                 submitError = submitError,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxHeight()
             )
             TabMenu(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.width(108.dp).fillMaxHeight(),
                 isVisible = isVisible,
                 settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
                 navigateTo = { settingKey ->
@@ -141,7 +141,8 @@ private fun TabMenu(
         modifier = modifier.animated(ctx, from = AnimatedDirection.Bottom),
         items = settingItems,
         isSelected = { settingsScreenKey == it.key },
-        onSelect = { navigateTo(it.key) }
+        onSelect = { navigateTo(it.key) },
+        vertical = true
     )
 }
 
