@@ -377,7 +377,7 @@ fun MainScreen(
                 festivals = festivals.filterNot { it == Festival.CHRISTMAS },
                 modifier = Modifier.fillMaxSize().zIndex(40f)
             )
-            if (Festival.CHRISTMAS in festivals) {
+            if (Festival.CHRISTMAS in festivals && AllSettings.christmasAnimation.state) {
                 ChristmasLightsOverlay(modifier = Modifier.fillMaxSize().zIndex(50f))
             }
         }
