@@ -106,6 +106,7 @@ fun Modifier.fadeEdge(
     position: EdgeSide = EdgeSide.Both,
     style: FadeStyle = createDefaultFadeStyle(direction)
 ): Modifier {
+    if (TokitoPerf.thermalUiConstrained()) return this
     val fadePx = with(LocalDensity.current) { length.toPx() }
 
     return this
