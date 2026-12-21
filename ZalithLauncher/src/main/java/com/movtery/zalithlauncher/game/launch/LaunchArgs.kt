@@ -249,7 +249,7 @@ class LaunchArgs(
         if (AllSettings.perfMobileGluesFix.getValue()) {
             argsList.add("-Dnucleo.preload=8")
             if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
-                val workers = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
+                val workers = (java.lang.Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
                 argsList.add("-Dmax.bg.threads=$workers")
             }
         }
