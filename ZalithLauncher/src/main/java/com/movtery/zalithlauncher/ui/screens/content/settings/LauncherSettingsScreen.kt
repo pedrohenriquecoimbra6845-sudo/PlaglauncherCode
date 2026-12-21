@@ -158,6 +158,32 @@ fun LauncherSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) {
+            var selectedSection by remember { mutableStateOf("Layouts") }
+            var overlayOpen by remember { mutableStateOf(false) }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Layouts", "Gráficos", "Outros").forEach { section ->
+                    FilledTonalButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedSection = section; overlayOpen = true }
+                    ) { Text(section, maxLines = 1) }
+                }
+            }
+
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { overlayOpen = false },
+                title = { Text(selectedSection) },
+                text = {
+                    Box(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            when (selectedSection) {
+                                "Layouts" -> {
             Text("Estilos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
             //Tokito Launcher: estilos, mini wallpapers, Modo PVP e controles no estilo do launcher
             AnimatedItem { ctx ->
@@ -383,6 +409,9 @@ fun LauncherSettingsScreen(
                 }
             }
 
+
+                                }
+                                "Gráficos" -> {
             Text("Gráficos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             AnimatedItem { ctx ->
                 SettingsCardColumn(
@@ -467,6 +496,9 @@ fun LauncherSettingsScreen(
                 }
             }
 
+
+                                }
+                                else -> {
             //Plag Launcher: the Microsoft login needs an app registered with Microsoft and approved by Mojang
             AnimatedItem { ctx ->
                 SettingsCardColumn(
@@ -575,6 +607,17 @@ fun LauncherSettingsScreen(
                     )
                 }
             }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { overlayOpen = false }) { Text("Fechar") }
+                }
+            )
+            if (overlayOpen) { /* overlay content is hosted by the dialog above */ }
+
         }
     }
 }
