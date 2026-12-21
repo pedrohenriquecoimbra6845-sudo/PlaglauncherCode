@@ -37,6 +37,9 @@ import kotlin.math.PI
 
 private const val TAG = "PetLib"
 
+/** Stop the frame loop after repeated failures to lock the Android surface. */
+private const val SURFACE_FAILURE_LIMIT = 10
+
 /** 归一化到 (-π, π]，供最短路径回正 */
 private fun wrapPi(angle: Float): Float {
     val twoPi = (2 * PI).toFloat()

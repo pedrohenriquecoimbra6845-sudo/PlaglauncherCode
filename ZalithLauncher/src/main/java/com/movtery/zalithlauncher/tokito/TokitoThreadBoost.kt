@@ -61,7 +61,7 @@ object TokitoThreadBoost {
     private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
     // Recheck periodically so newly-created chunk workers are picked up without
     // continuously polling /proc during gameplay.
-    private const val SCAN_EVERY_MS = 2000L
+    private const val SCAN_EVERY_MS = 500L
 
     private data class PriorityChange(
         val original: Int,

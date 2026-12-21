@@ -345,6 +345,14 @@ fun RendererSettingsScreen(
                         summary = stringResource(R.string.settings_renderer_max_refresh_rate_summary)
                     )
 
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = AllSettings.perfVsync,
+                        title = stringResource(R.string.perf_vsync_title),
+                        summary = stringResource(R.string.perf_vsync_summary)
+                    )
+
                     //Tokito Launcher: takes the place of the Zink vertical sync option
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
