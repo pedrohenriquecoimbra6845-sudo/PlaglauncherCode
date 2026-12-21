@@ -242,11 +242,11 @@ private fun BottomTab(
     val gestureModifier = if (dragEnabled) {
         Modifier.pointerInput(dragEnabled, vertical) {
             var dragDistance = 0f
-            val threshold = 34f
             detectDragGestures(
                 onDragEnd = {
-                    if (dragDistance >= threshold) onDragSelect(1)
-                    else if (dragDistance <= -threshold) onDragSelect(-1)
+                    if (kotlin.math.abs(dragDistance) >= 34f) {
+                        onDragSelect(if (dragDistance > 0f) 1 else -1)
+                    }
                     dragDistance = 0f
                 },
                 onDragCancel = { dragDistance = 0f },
