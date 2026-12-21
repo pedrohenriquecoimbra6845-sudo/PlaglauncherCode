@@ -31,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import androidx.compose.foundation.clickable
@@ -392,6 +393,27 @@ private fun ResultList(
     installedInfo: ((Platform, projectId: String) -> InstalledMod?)? = null
 ) {
     val context = LocalContext.current
+
+    // Preload only the first visible page of launcher search cards. Coil's application
+    // loader stores these in its memory/disk caches; Minecraft's renderer/resources
+    // are not involved.
+    androidx.compose.runtime.LaunchedEffect(data) {
+        val imageLoader = SingletonImageLoader.get(context)
+        data.take(12).forEach { (item, _) ->
+            listOfNotNull(
+                item.platformIconUrl()?.takeIf { it.isNotBlank() },
+                item.platformPreviewUrl()?.takeIf { it.isNotBlank() }
+            ).distinct().forEach { imageUrl ->
+                imageLoader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(imageUrl)
+                        .size(384)
+                        .build()
+                )
+            }
+        }
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = modifier,
