@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 import com.movtery.zalithlauncher.ui.components.BackdropSection
 import com.movtery.zalithlauncher.ui.components.TokitoSectionBackdrop
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -34,9 +35,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +51,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.entryProvider
 import com.movtery.zalithlauncher.R
@@ -57,12 +60,8 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.notification.NotificationManager
 import com.movtery.zalithlauncher.ui.base.BaseScreen
-import com.movtery.zalithlauncher.ui.components.TokitoBottomTabs
 import com.movtery.zalithlauncher.ui.base.VersionViewModelStoreScope
-import com.movtery.zalithlauncher.ui.components.AnimatedDirection
-import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
-import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -119,12 +118,26 @@ fun VersionSettingsScreen(
             screenKey = key,
             currentKey = backScreenViewModel.mainScreen.currentKey
         ) { isVisible ->
-            //Plag Launcher: the tabs of the version are a bar at the bottom of the screen
-            Column(modifier = Modifier.fillMaxSize()) {
+            // Three-pane version manager: configuration, current page, and content managers.
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SideCategoryMenu(
+                    items = settingItems.filter {
+                        it.key == NormalNavKey.Versions.Config ||
+                                it.key == NormalNavKey.Versions.ModifyVersion
+                    },
+                    selectedKey = key.currentKey,
+                    onSelect = { key.backStack.navigateOnce(it.key) },
+                    modifier = Modifier.width(116.dp).fillMaxHeight()
+                )
                 NavigationUI(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxHeight(),
                     key = key,
                     modifyViewModel = modifyViewModel,
                     backScreenViewModel = backScreenViewModel,
@@ -151,11 +164,14 @@ fun VersionSettingsScreen(
                     submitError = submitError
                 )
 
-                TabMenu(
-                    isVisible = isVisible,
-                    backStack = key.backStack,
-                    versionsScreenKey = key.currentKey,
-                    modifier = Modifier.fillMaxWidth()
+                SideCategoryMenu(
+                    items = settingItems.filter {
+                        it.key != NormalNavKey.Versions.Config &&
+                                it.key != NormalNavKey.Versions.ModifyVersion
+                    },
+                    selectedKey = key.currentKey,
+                    onSelect = { key.backStack.navigateOnce(it.key) },
+                    modifier = Modifier.width(132.dp).fillMaxHeight()
                 )
             }
         }
@@ -175,23 +191,48 @@ private val settingItems = listOf(
 )
 
 @Composable
-private fun TabMenu(
-    isVisible: Boolean,
-    backStack: NavBackStack<TitledNavKey>,
-    versionsScreenKey: TitledNavKey?,
+private fun SideCategoryMenu(
+    items: List<CategoryItem>,
+    selectedKey: TitledNavKey?,
+    onSelect: (CategoryItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val ctx = rememberAnimatedContext(isVisible = isVisible)
-
-    TokitoBottomTabs(
-        modifier = modifier.animated(ctx, from = AnimatedDirection.Bottom),
-        items = settingItems,
-        isSelected = { versionsScreenKey === it.key },
-        onSelect = { backStack.navigateOnce(it.key) }
-    )
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 3.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items.forEach { item ->
+            val selected = selectedKey === item.key
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clickable { onSelect(item) },
+                shape = MaterialTheme.shapes.medium,
+                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    item.icon()
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(item.title),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 2
+                    )
+                }
+            }
+        }
+    }
 }
 
-@Composable
 private fun NavigationUI(
     modifier: Modifier = Modifier,
     key: NestedNavKey.VersionSettings,
