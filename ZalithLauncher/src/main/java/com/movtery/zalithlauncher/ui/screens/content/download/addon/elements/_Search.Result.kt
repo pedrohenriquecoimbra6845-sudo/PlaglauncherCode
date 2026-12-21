@@ -394,24 +394,26 @@ private fun ResultList(
 ) {
     val context = LocalContext.current
 
-    // Preload only the first visible page of launcher search cards. Coil's application
-    // loader stores these in its memory/disk caches; Minecraft's renderer/resources
-    // are not involved.
-    androidx.compose.runtime.LaunchedEffect(data) {
+    // Preload only the first six preview covers. Project icons already have their
+    // own preload in AddonIcon; duplicating them here would waste network and decode work.
+    val previewUrls = remember(data) {
+        data.asSequence()
+            .take(6)
+            .mapNotNull { (item, _) -> item.platformPreviewUrl()?.takeIf { it.isNotBlank() } }
+            .distinct()
+            .toList()
+    }
+    androidx.compose.runtime.DisposableEffect(previewUrls) {
         val imageLoader = SingletonImageLoader.get(context)
-        data.take(12).forEach { (item, _) ->
-            listOfNotNull(
-                item.platformIconUrl()?.takeIf { it.isNotBlank() },
-                item.platformPreviewUrl()?.takeIf { it.isNotBlank() }
-            ).distinct().forEach { imageUrl ->
-                imageLoader.enqueue(
-                    ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .size(384)
-                        .build()
-                )
-            }
+        val requests = previewUrls.map { imageUrl ->
+            imageLoader.enqueue(
+                ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .size(480)
+                    .build()
+            )
         }
+        onDispose { requests.forEach { it.dispose() } }
     }
 
     LazyVerticalGrid(
