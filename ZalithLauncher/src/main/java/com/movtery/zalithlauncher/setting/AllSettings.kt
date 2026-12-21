@@ -1051,6 +1051,12 @@ object AllSettings : SettingsRegistry() {
      */
     val seasonIcon = boolSetting("seasonIcon", true)
 
+    /** Plag Launcher: independently enable the PlagPunk animation. */
+    val plagPunkAnimation = boolSetting("plagPunkAnimation", true)
+
+    /** Plag Launcher: independently enable Christmas snow and lights. */
+    val christmasAnimation = boolSetting("christmasAnimation", true)
+
     /**
      * Plag Launcher: run the Plag Booster by itself right before the game starts
      */
