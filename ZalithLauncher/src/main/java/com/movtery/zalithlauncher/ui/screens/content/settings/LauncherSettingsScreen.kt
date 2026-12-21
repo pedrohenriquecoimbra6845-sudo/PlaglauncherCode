@@ -383,7 +383,27 @@ fun LauncherSettingsScreen(
                 }
             }
 
-            Text("Animações e Outros", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+            Text("Gráficos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+            AnimatedItem { ctx ->
+                SettingsCardColumn(
+                    modifier = Modifier.fillMaxWidth().animated(ctx)
+                ) {
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Top,
+                        unit = AllSettings.plagPunkAnimation,
+                        title = "Animação PlagPunk",
+                        summary = "Ativa ou desativa a animação visual PlagPunk do launcher."
+                    )
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = AllSettings.christmasAnimation,
+                        title = "Animação natalina",
+                        summary = "Ativa ou desativa a neve e as luzes de Natal."
+                    )
+                }
+            }
             //动画设置板块
             AnimatedItem { ctx ->
                 SettingsCardColumn(
