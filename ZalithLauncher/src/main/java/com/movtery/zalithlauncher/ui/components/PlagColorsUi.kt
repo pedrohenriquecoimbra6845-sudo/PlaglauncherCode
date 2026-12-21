@@ -34,14 +34,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import com.movtery.zalithlauncher.ui.components.NeonSlider as Slider
 import com.movtery.zalithlauncher.ui.components.NeonSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,13 +60,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.colorpicker.rememberColorPickerController
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.PlagColorMode
 import com.movtery.zalithlauncher.tokito.PlagColors
 import com.movtery.zalithlauncher.tokito.PlagPalette
-import com.movtery.zalithlauncher.tokito.TokiAuthLicense
-import com.movtery.zalithlauncher.tokito.TokitoLinks
 import com.movtery.zalithlauncher.ui.theme.plagGradientFill
 import com.movtery.zalithlauncher.ui.theme.rememberPlagPhase
 import kotlin.math.roundToInt
@@ -91,8 +84,6 @@ import kotlin.math.roundToInt
 fun PlagColorsContent(
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val licenseChanges by TokiAuthLicense.changes.collectAsStateWithLifecycle()
     val owned = PlagColors.owned
     val info = remember(licenseChanges, owned) { TokiAuthLicense.colorsInfo() }
@@ -108,7 +99,6 @@ fun PlagColorsContent(
 
     var editing by remember { mutableIntStateOf(-1) }
     var keyDialog by remember { mutableStateOf(false) }
-    var shopFailed by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -297,67 +287,11 @@ fun PlagColorsContent(
             }
         }
 
-        if (owned) {
-            Text(
-                text = when {
-                    viaFree -> stringResource(
-                        R.string.plag_colors_free_note,
-                        PlagColors.FREE_UNTIL.dayOfMonth,
-                        PlagColors.FREE_UNTIL.monthValue,
-                        TokiAuthLicense.PRICE_COLORS_BRL
-                    )
-                    viaAdmin -> stringResource(R.string.plag_colors_owner_admin)
-                    else -> stringResource(R.string.plag_colors_owner, info?.name.orEmpty())
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant
-            )
-        } else {
-            var buyName by remember(account?.username) { mutableStateOf(account?.username.orEmpty()) }
-            Text(
-                text = stringResource(R.string.plag_colors_locked, TokiAuthLicense.PRICE_COLORS_BRL),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = buyName,
-                onValueChange = { buyName = it.take(16) },
-                singleLine = true,
-                label = { Text(text = stringResource(R.string.plag_colors_buy_name)) }
-            )
-            Text(
-                text = stringResource(R.string.plag_colors_buy_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = scheme.onSurfaceVariant
-            )
-            if (shopFailed) {
-                Text(
-                    text = stringResource(R.string.tokiauth_license_shop_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.error
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    shape = PlagCorners.buttonShape,
-                    modifier = Modifier.weight(1f),
-                    enabled = buyName.isNotBlank(),
-                    onClick = { shopFailed = !TokitoLinks.open(context, TokiAuthLicense.buyColorsUrl(buyName)) }
-                ) {
-                    Text(
-                        text = stringResource(R.string.plag_colors_buy, TokiAuthLicense.PRICE_COLORS_BRL),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                TextButton(shape = PlagCorners.buttonShape, onClick = { keyDialog = true }) {
-                    Text(text = stringResource(R.string.tokiauth_license_have_key))
-                }
-            }
-        }
+        Text(
+            text = "Todas as cores Plag Colors são gratuitas e desbloqueadas permanentemente.",
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant
+        )
     }
 
     if (editing >= 0) {
