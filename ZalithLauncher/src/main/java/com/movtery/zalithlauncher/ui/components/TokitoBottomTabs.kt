@@ -243,16 +243,18 @@ private fun BottomTab(
         Modifier.pointerInput(dragEnabled, vertical) {
             var dragDistance = 0f
             detectDragGestures(
-                onDragEnd = {
-                    if (kotlin.math.abs(dragDistance) >= 34f) {
-                        onDragSelect(if (dragDistance > 0f) 1 else -1)
-                    }
-                    dragDistance = 0f
-                },
+                onDragEnd = { dragDistance = 0f },
                 onDragCancel = { dragDistance = 0f },
                 onDrag = { change, amount ->
                     change.consume()
                     dragDistance += if (vertical) amount.y else amount.x
+                    // Advance as the finger crosses each tab-sized threshold, rather than
+                    // waiting for gesture end (which could be consumed by the scroll parent).
+                    while (kotlin.math.abs(dragDistance) >= 42f) {
+                        val direction = if (dragDistance > 0f) 1 else -1
+                        onDragSelect(direction)
+                        dragDistance -= direction * 42f
+                    }
                 }
             )
         }
