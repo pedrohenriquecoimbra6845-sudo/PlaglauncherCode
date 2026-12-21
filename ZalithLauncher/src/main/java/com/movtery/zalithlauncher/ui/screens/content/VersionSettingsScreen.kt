@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import com.movtery.zalithlauncher.ui.components.BackdropSection
 import com.movtery.zalithlauncher.ui.components.TokitoSectionBackdrop
+import com.movtery.zalithlauncher.ui.components.TokitoBottomTabs
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,11 +130,12 @@ fun VersionSettingsScreen(
                     .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SideCategoryMenu(
+                TokitoBottomTabs(
                     items = settingItems,
-                    selectedKey = key.currentKey,
+                    isSelected = { key.currentKey == it.key },
                     onSelect = { key.backStack.navigateOnce(it.key) },
-                    modifier = Modifier.width(132.dp).fillMaxHeight()
+                    modifier = Modifier.width(132.dp).fillMaxHeight(),
+                    vertical = true
                 )
                 NavigationUI(
                     modifier = Modifier
