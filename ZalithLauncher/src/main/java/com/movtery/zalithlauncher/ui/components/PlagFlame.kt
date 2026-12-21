@@ -70,7 +70,7 @@ object PlagFlame {
      * It does nothing when the player turned the flames off in the Plag Colors page.
      */
     fun fire(colors: List<Color>, origin: Offset?) {
-        if (!AllSettings.plagColorFlame.getValue()) return
+        if (!AllSettings.plagColorFlame.getValue() || !AllSettings.plagPunkAnimation.state) return
         if (colors.size < 2) return
         counter += 1L
         burst.value = Burst(counter, colors, origin)
