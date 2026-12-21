@@ -713,7 +713,7 @@
     <string name="settings_tab_game">Jogo</string>
     <string name="settings_tab_control">Controles</string>
     <string name="settings_tab_gamepad">Controle Físico</string>
-    <string name="settings_tab_launcher">Launcher</string>
+    <string name="settings_tab_launcher">Layout</string>
     <string name="settings_tab_java_manage">Java</string>
     <string name="settings_tab_control_manage">Controles</string>
     <string name="settings_tab_info_about">Sobre</string>
