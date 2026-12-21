@@ -57,13 +57,11 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.download.addon.platform.Platform
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformDisplayLabel
 import com.movtery.zalithlauncher.game.download.modpack.platform.PackPlatform
-import com.movtery.zalithlauncher.ui.components.ShimmerBox
 import com.movtery.zalithlauncher.utils.logging.Logger
 
 private const val TAG = "AddonCommonElements"
@@ -242,8 +240,7 @@ fun AddonIcon(
                 .listener(
                     onError = { _, result -> Logger.warning(TAG, "Coil: error = ${result.throwable}") }
                 )
-                .crossfade(true)
-                .build()
+                                .build()
         }
     }
 
@@ -266,9 +263,7 @@ fun AddonIcon(
             Box(modifier = sizeModifier)
         }
         is AsyncImagePainter.State.Loading -> {
-            ShimmerBox(
-                modifier = sizeModifier
-            )
+            Box(modifier = sizeModifier)
         }
         is AsyncImagePainter.State.Error,
         is AsyncImagePainter.State.Success -> {
@@ -297,8 +292,7 @@ fun AddonPreviewImage(modifier: Modifier = Modifier, imageUrl: String?) {
                 .data(it)
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
-                .crossfade(true)
-                .build()
+                                .build()
         }
     }
     if (request == null) Box(modifier = modifier)
