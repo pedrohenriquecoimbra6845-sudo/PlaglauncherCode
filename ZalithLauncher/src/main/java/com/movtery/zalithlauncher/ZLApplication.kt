@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.res.Configuration
 import android.os.Process
@@ -121,18 +122,22 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
+        // Keep the launcher image cache proportional to the app heap. A fixed 64 MB
+        // cache can pressure low-memory phones; the cap still retains covers on larger devices.
+        val memoryClassBytes = (context.getSystemService(ActivityManager::class.java)?.memoryClass ?: 256).toLong() * 1024L * 1024L
+        val memoryCacheBytes = (memoryClassBytes / 8L).coerceIn(16L * 1024L * 1024L, 64L * 1024L * 1024L)
         return ImageLoader.Builder(context)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizeBytes(64L * 1024 * 1024) // Tokito r0.1.9: retain more thumbnails and covers for faster revisits
+                    .maxSizeBytes(memoryCacheBytes) // 12.5% of app heap, bounded between 16 and 64 MB
                     .weakReferencesEnabled(true) //弱引用
                     .build()
             }
             .diskCachePolicy(CachePolicy.ENABLED)
             .diskCache {
                 DiskCache.Builder()
-                    .maxSizeBytes(512L * 1024 * 1024) // 512MB
+                    .maxSizeBytes(256L * 1024 * 1024) // 256 MB persistent launcher image cache
                     .directory(PathManager.DIR_IMAGE_CACHE.toOkioPath())
                     .build()
             }
