@@ -173,7 +173,7 @@ fun LauncherSettingsScreen(
                 }
             }
 
-            androidx.compose.material3.AlertDialog(
+            if (overlayOpen) androidx.compose.material3.AlertDialog(
                 onDismissRequest = { overlayOpen = false },
                 title = { Text(selectedSection) },
                 text = {
@@ -616,7 +616,6 @@ fun LauncherSettingsScreen(
                     Button(onClick = { overlayOpen = false }) { Text("Fechar") }
                 }
             )
-            if (overlayOpen) { /* overlay content is hosted by the dialog above */ }
 
         }
     }
