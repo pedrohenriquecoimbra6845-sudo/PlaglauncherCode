@@ -138,7 +138,7 @@ private fun TabMenu(
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
     TokitoBottomTabs(
-        modifier = modifier.animated(ctx, from = AnimatedDirection.Bottom),
+        modifier = modifier.animated(ctx, from = AnimatedDirection.Left),
         items = settingItems,
         isSelected = { settingsScreenKey == it.key },
         onSelect = { navigateTo(it.key) },
