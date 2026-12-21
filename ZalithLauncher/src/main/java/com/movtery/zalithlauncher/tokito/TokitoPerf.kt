@@ -169,10 +169,12 @@ object TokitoPerf {
     var introPlaying by mutableStateOf(false)
 
     /**
-     * Pause decorative background video during a detected UI frame hitch to free decoder/compositor
-     * work on weaker devices. Never pause the opening intro itself; it must play through smoothly.
+     * Pause decorative background video only while Minecraft is launching and the launcher is covered.
+     * Mali/thermal and transient UI-load modes may reduce expensive glass/decoration effects, but must
+     * never freeze the user's animated wallpaper or Mini Wallpapers. The activity lifecycle already
+     * pauses playback when the app leaves the foreground.
      */
-    fun pauseVideo(): Boolean = !introPlaying && (launching || lowGpuMode() || PlagFluid.level >= 1)
+    fun pauseVideo(): Boolean = launching && !introPlaying
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
     private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"
