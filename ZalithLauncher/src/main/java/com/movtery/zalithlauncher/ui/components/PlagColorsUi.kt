@@ -57,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.colorpicker.rememberColorPickerController
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -84,13 +83,7 @@ import kotlin.math.roundToInt
 fun PlagColorsContent(
     modifier: Modifier = Modifier
 ) {
-    val licenseChanges by TokiAuthLicense.changes.collectAsStateWithLifecycle()
-    val owned = PlagColors.owned
-    val info = remember(licenseChanges, owned) { TokiAuthLicense.colorsInfo() }
-    val licensed = remember(licenseChanges, owned) { PlagColors.licensed() }
-    //open only because of the free period of the test version (no license at all)
-    val viaFree = owned && !licensed
-    val viaAdmin = licensed && info == null
+    val owned = true
 
     val saved = PlagColors.settingsPalette()
     //one animation for the three tiles (it stays still while the launcher lightens itself for a recording)
@@ -98,7 +91,6 @@ fun PlagColorsContent(
     val scheme = MaterialTheme.colorScheme
 
     var editing by remember { mutableIntStateOf(-1) }
-    var keyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -126,10 +118,7 @@ fun PlagColorsContent(
                     .background(if (owned) scheme.tertiaryContainer else scheme.secondaryContainer)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 text = when {
-                    viaFree -> stringResource(R.string.plag_colors_badge_free)
-                    viaAdmin -> stringResource(R.string.plag_colors_badge_admin)
-                    owned -> stringResource(R.string.plag_colors_badge_owned)
-                    else -> stringResource(R.string.plag_colors_badge_price, TokiAuthLicense.PRICE_COLORS_BRL)
+                    else -> "GRÁTIS"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = if (owned) scheme.onTertiaryContainer else scheme.onSecondaryContainer
@@ -158,7 +147,7 @@ fun PlagColorsContent(
                 )
             }
         }
-        if (!owned && saved.mode != PlagColorMode.OFF) {
+        if (false && saved.mode != PlagColorMode.OFF) {
             Text(
                 text = stringResource(R.string.plag_colors_preview_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -311,10 +300,6 @@ fun PlagColorsContent(
             showAlpha = false
         )
     }
-
-    if (keyDialog) {
-        ColorsKeyDialog(onDismiss = { keyDialog = false })
-    }
 }
 
 /** One of the four choices: a small live preview of the kind of colors and its name */
@@ -394,46 +379,4 @@ private fun SwitchLine(
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }
-}
-
-/** Fallback of the purchase: a phone whose browser did not bring the player back can paste the key by hand */
-@Composable
-private fun ColorsKeyDialog(
-    onDismiss: () -> Unit
-) {
-    var key by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(false) }
-
-    SimpleAlertDialog(
-        title = stringResource(R.string.plag_colors_key_title),
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.plag_colors_key_text),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = key,
-                    onValueChange = {
-                        key = it.take(700)
-                        error = false
-                    },
-                    maxLines = 3,
-                    isError = error,
-                    label = { Text(text = stringResource(R.string.tokiauth_license_key_label)) },
-                    placeholder = { Text(text = stringResource(R.string.tokiauth_license_key_hint)) },
-                    supportingText = {
-                        if (error) Text(text = stringResource(R.string.plag_colors_key_invalid))
-                    }
-                )
-            }
-        },
-        confirmText = stringResource(R.string.tokiauth_license_activate),
-        onConfirm = {
-            if (TokiAuthLicense.activateColors(key)) onDismiss() else error = true
-        },
-        onCancel = onDismiss,
-        onDismissRequest = onDismiss
-    )
 }
