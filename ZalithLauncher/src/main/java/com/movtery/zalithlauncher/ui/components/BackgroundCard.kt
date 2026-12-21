@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -40,6 +41,8 @@ import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.cardTitleColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.plagOutline
+import com.movtery.zalithlauncher.ui.theme.LocalPlagPalette
+import com.movtery.zalithlauncher.tokito.PlagColors
 
 @Composable
 private fun flatCardElevation() = CardDefaults.cardElevation(
@@ -51,6 +54,15 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
     disabledElevation = 0.dp
 )
 
+/** Mixes the system black/white surface with the currently selected Plag launcher color. */
+@Composable
+private fun plagCardColor(influenced: Boolean): Color {
+    val base = cardColor(influenced)
+    val palette = LocalPlagPalette.current ?: return base
+    val launcherColor = PlagColors.stops(palette).firstOrNull() ?: return base
+    return lerp(base, launcherColor, 0.10f)
+}
+
 /**
  * 背景卡片组件，
  * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
@@ -61,7 +73,7 @@ fun BackgroundCard(
     influencedByBackground: Boolean = true,
     shape: Shape = CardDefaults.shape,
     colors: CardColors = CardDefaults.cardColors(
-        containerColor = cardColor(influencedByBackground),
+        containerColor = plagCardColor(influencedByBackground),
         contentColor = onCardColor()
     ),
     elevation: CardElevation = flatCardElevation(),
@@ -96,7 +108,7 @@ fun BackgroundCard(
     colors: CardColors = CardDefaults.cardColors(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor(),
-        disabledContainerColor = cardColor(influencedByBackground)
+        disabledContainerColor = plagCardColor(influencedByBackground)
     ),
     elevation: CardElevation = flatCardElevation(),
     blur: Int = AllSettings.backgroundBlur.state,
