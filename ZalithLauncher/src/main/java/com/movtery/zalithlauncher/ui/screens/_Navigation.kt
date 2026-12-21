@@ -32,7 +32,6 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.scene.Scene
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.animation.SwapTimeline
-import com.movtery.zalithlauncher.tokito.TokitoPerf
 import kotlin.reflect.KClass
 
 /**
@@ -124,21 +123,15 @@ fun rememberSwapTween(): FiniteAnimationSpec<Float> {
 @Composable
 fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform {
     val level = AllSettings.launcherAnimateSpeedLevel.state
-    val gpuLite = TokitoPerf.lowGpuMode()
     val animationsEnabled = !SwapTimeline.isSwapClosed()
-    return remember(level, gpuLite, animationsEnabled) {
-        val enterDuration = if (gpuLite) 105 else SwapTimeline.time(125).coerceIn(65, 155)
-        val exitDuration = if (gpuLite) 85 else SwapTimeline.time(95).coerceIn(50, 120)
+    return remember(level, animationsEnabled) {
+        val enterDuration = SwapTimeline.time(125).coerceIn(65, 155)
+        val exitDuration = SwapTimeline.time(95).coerceIn(50, 120)
         val transform: AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
             when {
                 !animationsEnabled -> ContentTransform(
                     targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 0)),
                     initialContentExit = fadeOut(animationSpec = tween(durationMillis = 0)),
-                    sizeTransform = null
-                )
-                gpuLite -> ContentTransform(
-                    targetContentEnter = fadeIn(animationSpec = tween(durationMillis = enterDuration)),
-                    initialContentExit = fadeOut(animationSpec = tween(durationMillis = exitDuration)),
                     sizeTransform = null
                 )
                 else -> ContentTransform(
