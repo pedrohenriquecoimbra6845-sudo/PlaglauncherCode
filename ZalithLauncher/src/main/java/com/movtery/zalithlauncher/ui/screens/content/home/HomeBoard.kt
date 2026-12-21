@@ -65,7 +65,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -193,6 +195,23 @@ private fun HomeBoardContent(
     tilesModifier: Modifier
 ) {
     val updates by TokitoUpdates.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val homeUpdateIcons = remember(updates) {
+        val changed = updates.mine.filter { it.hasUpdate }.take(2).map { it.pack.iconUrl }
+        val recent = if (changed.isEmpty()) updates.recent.take(2).map { it.iconUrl } else emptyList()
+        (changed + recent).filter { it.isNotBlank() }.distinct()
+    }
+    LaunchedEffect(homeUpdateIcons) {
+        val imageLoader = SingletonImageLoader.get(context)
+        homeUpdateIcons.forEach { imageUrl ->
+            imageLoader.enqueue(
+                ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .size(96)
+                    .build()
+            )
+        }
+    }
     val latestNotice by TokitoNotices.latest.collectAsStateWithLifecycle()
     val lastSeenNotice = AllSettings.tokitoLastNoticeId.state
     val playedMs = AllSettings.statsPlayedMs.state
