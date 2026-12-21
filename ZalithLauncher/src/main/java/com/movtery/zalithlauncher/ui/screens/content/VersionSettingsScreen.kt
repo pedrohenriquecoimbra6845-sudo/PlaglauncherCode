@@ -191,6 +191,7 @@ private val settingItems = listOf(
 )
 
 @Composable
+@Composable
 private fun SideCategoryMenu(
     items: List<CategoryItem>,
     selectedKey: TitledNavKey?,
@@ -223,7 +224,7 @@ private fun SideCategoryMenu(
                     item.icon()
                     Text(
                         modifier = Modifier.weight(1f),
-                        text = stringResource(item.title),
+                        text = stringResource(item.textRes),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 2
                     )
