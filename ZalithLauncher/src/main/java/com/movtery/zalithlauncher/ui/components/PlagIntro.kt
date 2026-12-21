@@ -18,7 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -30,6 +32,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -173,6 +177,24 @@ fun PlagIntroOverlay() {
 @Composable
 private fun PlagIntroStage(onDone: () -> Unit) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val window = remember(context) { context.findActivity()?.window }
+
+    // Request the device's highest supported display refresh rate only while the intro is visible.
+    // This does not change the video's playback speed or invent frames; it lets Android present
+    // the 30 FPS source on the fastest available display mode without lowering the launcher rate.
+    DisposableEffect(window, view) {
+        val previousRate = window?.attributes?.preferredRefreshRate ?: 0f
+        val maxRate = view.display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0f
+        if (window != null && maxRate > 0f) {
+            window.attributes = window.attributes.apply { preferredRefreshRate = maxRate }
+        }
+        onDispose {
+            if (window != null) {
+                window.attributes = window.attributes.apply { preferredRefreshRate = previousRate }
+            }
+        }
+    }
     val preparedPlayer = remember { PlagIntro.takePreloadedPlayer() }
     val uri = remember { Uri.parse("android.resource://${context.packageName}/${R.raw.plag_intro}") }
     val sound = AllSettings.plagIntroSound.state
@@ -238,4 +260,14 @@ private fun PlagIntroStage(onDone: () -> Unit) {
                 ) { if (canSkip) leaving = true }
         )
     }
+}
+
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
