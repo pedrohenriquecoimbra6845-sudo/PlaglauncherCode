@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 
 /**
  * 为可滚动的组件增加边缘渐隐的效果，可以很直观的提醒用户这里可以被滑动，
@@ -66,6 +67,7 @@ fun Modifier.fadeEdge(
     position: EdgeSide = EdgeSide.Both,
     style: FadeStyle = createDefaultFadeStyle(direction)
 ): Modifier {
+    if (TokitoPerf.thermalUiConstrained()) return this
     val fadePx = with(LocalDensity.current) { length.toPx() }
 
     return this
@@ -254,10 +256,10 @@ fun Modifier.verticalScrollWithBar(
     enabled: Boolean = true,
     flingBehavior: FlingBehavior? = null,
     reverseScrolling: Boolean = false
-): Modifier = this.nonInteractiveScrollbar(
+): Modifier = (if (TokitoPerf.thermalUiConstrained()) this else this.nonInteractiveScrollbar(
     state = state.scrollIndicatorState!!,
     orientation = Orientation.Vertical
-).verticalScroll(
+)).verticalScroll(
     state = state,
     //Avoid the extra stretch/overscroll rendering layer while dragging through launcher settings and panels.
     overscrollEffect = null,
@@ -273,10 +275,10 @@ fun Modifier.verticalScrollWithBar(
     enabled: Boolean = true,
     flingBehavior: FlingBehavior? = null,
     reverseScrolling: Boolean = false
-): Modifier = this.nonInteractiveScrollbar(
+): Modifier = (if (TokitoPerf.thermalUiConstrained()) this else this.nonInteractiveScrollbar(
     state = state.scrollIndicatorState!!,
     orientation = Orientation.Vertical
-).verticalScroll(
+)).verticalScroll(
     state = state,
     overscrollEffect = overscrollEffect,
     enabled = enabled,

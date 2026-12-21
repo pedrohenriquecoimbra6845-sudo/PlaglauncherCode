@@ -19,6 +19,8 @@
 package com.movtery.zalithlauncher.ui.screens.main
 
 import android.app.Activity
+import android.os.Build
+import android.os.PowerManager
 import android.widget.Toast
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,6 +59,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,6 +94,7 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoReleaseUpdates
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
@@ -200,6 +204,24 @@ fun MainScreen(
 
     //Plag Launcher: the "Importar Jar" button of the rail picks a .jar and runs it (same as Settings > Java > Execute Jar)
     val context = LocalContext.current
+    DisposableEffect(context) {
+        val powerManager = context.getSystemService(PowerManager::class.java)
+        val listener = PowerManager.OnThermalStatusChangedListener { status ->
+            TokitoPerf.updateThermalStatus(status)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && powerManager != null) {
+            TokitoPerf.updateThermalStatus(powerManager.currentThermalStatus)
+            powerManager.addThermalStatusListener(listener)
+        } else {
+            TokitoPerf.updateThermalStatus(0)
+        }
+        onDispose {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && powerManager != null) {
+                powerManager.removeThermalStatusListener(listener)
+            }
+            TokitoPerf.updateThermalStatus(0)
+        }
+    }
     val jarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val fileName = context.getFileName(uri).orEmpty()
@@ -348,12 +370,14 @@ fun MainScreen(
         val festivals = LocalFestivals.current
         //Christmas snow and bulbs are drawn by a Compose overlay above every card, button and mini wallpaper.
         //Keep the native particle surface for the other festivals only.
-        FestivalEffects(
-            festivals = festivals.filterNot { it == Festival.CHRISTMAS },
-            modifier = Modifier.fillMaxSize().zIndex(40f)
-        )
-        if (Festival.CHRISTMAS in festivals) {
-            ChristmasLightsOverlay(modifier = Modifier.fillMaxSize().zIndex(50f))
+        if (!TokitoPerf.thermalUiConstrained()) {
+            FestivalEffects(
+                festivals = festivals.filterNot { it == Festival.CHRISTMAS },
+                modifier = Modifier.fillMaxSize().zIndex(40f)
+            )
+            if (Festival.CHRISTMAS in festivals) {
+                ChristmasLightsOverlay(modifier = Modifier.fillMaxSize().zIndex(50f))
+            }
         }
 
         //Plag Launcher: the island of the music floats over the whole launcher while a song is loaded

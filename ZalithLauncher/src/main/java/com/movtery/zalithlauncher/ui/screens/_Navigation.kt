@@ -22,6 +22,8 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
@@ -30,6 +32,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.scene.Scene
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.animation.SwapTimeline
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import kotlin.reflect.KClass
 
 /**
@@ -121,16 +124,35 @@ fun rememberSwapTween(): FiniteAnimationSpec<Float> {
 @Composable
 fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform {
     val level = AllSettings.launcherAnimateSpeedLevel.state
-    return remember(level) {
-        // Plag OverFix: start both page fades immediately. The old serialized exit/enter
-        // clock left a visible blank pause between screens on slower devices.
+    val thermalLite = TokitoPerf.thermalUiConstrained()
+    val animationsEnabled = !SwapTimeline.isSwapClosed()
+    return remember(level, thermalLite, animationsEnabled) {
+        val enterDuration = if (thermalLite) 55 else SwapTimeline.time(125).coerceIn(65, 155)
+        val exitDuration = if (thermalLite) 45 else SwapTimeline.time(95).coerceIn(50, 120)
         val transform: AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
-            ContentTransform(
-                targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 90)),
-                initialContentExit = fadeOut(animationSpec = tween(durationMillis = 70)),
-                //every page fills the same space: no size animation and no clip layer while the pages change
-                sizeTransform = null
-            )
+            when {
+                !animationsEnabled -> ContentTransform(
+                    targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 0)),
+                    initialContentExit = fadeOut(animationSpec = tween(durationMillis = 0)),
+                    sizeTransform = null
+                )
+                thermalLite -> ContentTransform(
+                    targetContentEnter = fadeIn(animationSpec = tween(durationMillis = enterDuration)),
+                    initialContentExit = fadeOut(animationSpec = tween(durationMillis = exitDuration)),
+                    sizeTransform = null
+                )
+                else -> ContentTransform(
+                    targetContentEnter = slideInHorizontally(
+                        animationSpec = tween(durationMillis = enterDuration),
+                        initialOffsetX = { fullWidth -> fullWidth / 28 }
+                    ) + fadeIn(animationSpec = tween(durationMillis = enterDuration)),
+                    initialContentExit = slideOutHorizontally(
+                        animationSpec = tween(durationMillis = exitDuration),
+                        targetOffsetX = { fullWidth -> -fullWidth / 36 }
+                    ) + fadeOut(animationSpec = tween(durationMillis = exitDuration)),
+                    sizeTransform = null
+                )
+            }
         }
         transform
     }

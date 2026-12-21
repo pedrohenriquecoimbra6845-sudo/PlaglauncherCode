@@ -23,6 +23,7 @@ import android.hardware.display.DisplayManager
 import android.view.Display
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.movtery.zalithlauncher.game.launch.DeviceProfile
 import com.movtery.zalithlauncher.game.launch.MCOptions
@@ -62,13 +63,23 @@ object TokitoPerf {
     /** The Twitch or YouTube account of the player says that the live is on (read by the Live accounts screen) */
     var detectedLive by mutableStateOf(false)
 
+    /** Android thermal status (API 29+). Moderate and above activates the lightweight launcher mode. */
+    var thermalStatus by mutableIntStateOf(0)
+        private set
+
+    fun updateThermalStatus(status: Int) {
+        thermalStatus = status.coerceIn(0, 6)
+    }
+
+    fun thermalUiConstrained(): Boolean = thermalStatus >= 2
+
     /**
      * A short lag was seen a moment ago ([PlagFluid]): the animations that move on their own (the flowing colors of the
      * borders, the hue of the theme) are held still for under a second, and then they go on from where they stopped.
      * Nothing else changes (the moving background, the blur and the flames stay as they are). It is a state read,
      * so the animations that read it inside their draw scopes change by themselves.
      */
-    fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1
+    fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1 || thermalUiConstrained()
 
     /**
      * true (in the game process) while the game is simply being played: the game menu is closed and the control editor is
@@ -91,7 +102,7 @@ object TokitoPerf {
      * Pause decorative background video during a detected UI frame hitch to free decoder/compositor
      * work on weaker devices. Never pause the opening intro itself; it must play through smoothly.
      */
-    fun pauseVideo(): Boolean = launching || (PlagFluid.level >= 1 && !introPlaying)
+    fun pauseVideo(): Boolean = launching || thermalUiConstrained() || (PlagFluid.level >= 1 && !introPlaying)
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
     private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"
