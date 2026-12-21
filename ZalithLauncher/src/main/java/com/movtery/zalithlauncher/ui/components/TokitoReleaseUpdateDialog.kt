@@ -19,9 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -40,7 +37,6 @@ fun TokitoReleaseUpdateDialog(
     onOpenRelease: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
-    var showDownloadDetails by remember(release.tagName) { mutableStateOf(false) }
     val downloadAsset = release.assets.firstOrNull { it.fileName.endsWith(".apk", ignoreCase = true) }
         ?: release.assets.firstOrNull()
 
@@ -117,32 +113,26 @@ fun TokitoReleaseUpdateDialog(
                         maxLines = 7,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (showDownloadDetails) {
-                        Text(
-                            text = downloadAsset?.fileName ?: "Nenhum arquivo anexado a esta versão.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                runCatching {
-                                    uriHandler.openUri(downloadAsset?.downloadUrl ?: release.htmlUrl)
-                                }
-                                onOpenRelease()
+                    Text(
+                        text = downloadAsset?.fileName ?: "Esta versão ainda não possui APK anexado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = downloadAsset != null,
+                        onClick = {
+                            runCatching {
+                                uriHandler.openUri(downloadAsset?.downloadUrl ?: release.htmlUrl)
+                            }.onFailure {
+                                uriHandler.openUri(release.htmlUrl)
                             }
-                        ) {
-                            Text("GitHub")
+                            onOpenRelease()
                         }
-                    } else {
-                        Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { showDownloadDetails = true }
-                        ) {
-                            Text("Baixar")
-                        }
+                    ) {
+                        Text(if (downloadAsset != null) "Baixar APK" else "APK indisponível")
                     }
                     TextButton(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
