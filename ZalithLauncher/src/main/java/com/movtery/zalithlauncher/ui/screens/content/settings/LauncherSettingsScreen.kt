@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -44,7 +45,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -163,21 +165,34 @@ fun LauncherSettingsScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 listOf("Layouts", "Gráficos", "Outros").forEach { section ->
-                    FilledTonalButton(
-                        modifier = Modifier.weight(1f),
-                        onClick = { selectedSection = section; overlayOpen = true }
-                    ) { Text(section, maxLines = 1) }
+                    Card(
+                        modifier = Modifier.weight(1f).height(64.dp).clickable {
+                            selectedSection = section
+                            overlayOpen = true
+                        },
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(section, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        }
+                    }
                 }
             }
 
             if (overlayOpen) androidx.compose.material3.AlertDialog(
+                modifier = Modifier.widthIn(min = 320.dp, max = 1040.dp),
+                properties = DialogProperties(usePlatformDefaultWidth = false),
                 onDismissRequest = { overlayOpen = false },
                 title = { Text(selectedSection) },
                 text = {
-                    Box(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 760.dp)) {
                         AnimatedColumn(
                             modifier = Modifier.fillMaxWidth().verticalScrollWithBar(state = rememberScrollState()),
                             isVisible = true
