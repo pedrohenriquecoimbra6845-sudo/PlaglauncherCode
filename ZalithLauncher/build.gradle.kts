@@ -23,8 +23,9 @@ val launcherUrl = project.findProperty("url_home") as? String ?: error("The \"ur
 //Plag Launcher: "plag" (default of this branch) or "tokito": decides the look and the defaults of the build (see tokito/Brand.kt)
 val launcherBrand = project.findProperty("launcher_brand") as? String ?: "tokito"
 
-val launcherVersionCode = (project.findProperty("launcher_version_code") as? String)?.toIntOrNull() ?: error("The \"launcher_version_code\" property is not set as an integer in gradle.properties.")
-val launcherVersionName = project.findProperty("launcher_version_name") as? String ?: error("The \"launcher_version_name\" property is not set in gradle.properties.")
+// Plag Launcher release version. Keep in sync with the published GitHub Release.
+val launcherVersionCode = 202
+val launcherVersionName = "r0.2.2 OverFix"
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
 val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
