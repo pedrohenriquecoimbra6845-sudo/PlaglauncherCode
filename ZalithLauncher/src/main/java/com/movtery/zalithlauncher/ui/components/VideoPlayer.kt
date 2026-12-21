@@ -90,7 +90,8 @@ fun VideoPlayer(
             .setEnableDecoderFallback(true) //开启解码器 fallback
 
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(5_000, 30_000, 1_000, 3_000)
+            .setBufferDurationsMs(1_500, 4_000, 500, 1_000)
+            .setTargetBufferBytes(6 * 1024 * 1024)
             .build()
 
         ExoPlayer.Builder(context, renderersFactory)
