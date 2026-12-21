@@ -41,9 +41,11 @@ private const val TAG = "PetLib"
 private const val SURFACE_FAILURE_LIMIT = 10
 
 /**
- * 帧间隔下限
+ * Render the launcher character preview at 30 FPS maximum. The native model renderer
+ * is continuous work even when the rest of the Compose UI is idle; 30 FPS halves its
+ * CPU/GPU and bitmap-copy workload while keeping the idle animation visually smooth.
  */
-private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 60L * 9L / 10L
+private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 30L
 
 /** 归一化到 (-π, π]，供最短路径回正 */
 private fun wrapPi(angle: Float): Float {
