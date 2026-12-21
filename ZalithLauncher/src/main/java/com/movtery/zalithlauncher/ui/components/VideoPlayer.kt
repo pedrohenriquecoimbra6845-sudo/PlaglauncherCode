@@ -81,6 +81,7 @@ fun VideoPlayer(
     colorAdjust: Boolean = false,
     useSurfaceView: Boolean = false,
     preparedPlayer: ExoPlayer? = null,
+    ignoreAdaptivePause: Boolean = false,
     onEnded: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -134,7 +135,7 @@ fun VideoPlayer(
     }
 
     //Plag Launcher: the video stops on its frame only at the lightest level of the adaptive launcher (see PlagFluid)
-    val lightOn = TokitoPerf.pauseVideo()
+    val lightOn = !ignoreAdaptivePause && TokitoPerf.pauseVideo()
     LaunchedEffect(autoPlay, lightOn) {
         player.playWhenReady = autoPlay && !lightOn
     }
@@ -188,7 +189,7 @@ fun VideoPlayer(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
-                    player.playWhenReady = autoPlay && !TokitoPerf.pauseVideo()
+                    player.playWhenReady = autoPlay && (ignoreAdaptivePause || !TokitoPerf.pauseVideo())
                 }
                 Lifecycle.Event.ON_STOP -> {
                     player.playWhenReady = false

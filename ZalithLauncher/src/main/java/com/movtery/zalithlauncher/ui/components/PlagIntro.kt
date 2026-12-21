@@ -85,7 +85,7 @@ object PlagIntro {
      * original 4.5-second placeholder, so the timeout must leave enough room for the complete video.
      * Normal playback leaves the intro through STATE_ENDED; this limit is only a failure fallback.
      */
-    const val HARD_LIMIT_MS = 60000L
+    const val HARD_LIMIT_MS = 25000L
 
     @Volatile
     private var preloadedPlayer: ExoPlayer? = null
@@ -240,6 +240,7 @@ private fun PlagIntroStage(onDone: () -> Unit) {
             // Fit the complete video frame; never crop the intro edges.
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT,
             preparedPlayer = preparedPlayer,
+            ignoreAdaptivePause = true,
             useSurfaceView = false,
             onEnded = { leaving = true }
         )

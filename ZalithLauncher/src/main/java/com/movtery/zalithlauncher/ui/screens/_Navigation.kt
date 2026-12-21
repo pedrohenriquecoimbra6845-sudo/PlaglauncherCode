@@ -124,11 +124,11 @@ fun rememberSwapTween(): FiniteAnimationSpec<Float> {
 @Composable
 fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform {
     val level = AllSettings.launcherAnimateSpeedLevel.state
-    val thermalLite = TokitoPerf.thermalUiConstrained()
+    val gpuLite = TokitoPerf.lowGpuMode()
     val animationsEnabled = !SwapTimeline.isSwapClosed()
-    return remember(level, thermalLite, animationsEnabled) {
-        val enterDuration = if (thermalLite) 55 else SwapTimeline.time(125).coerceIn(65, 155)
-        val exitDuration = if (thermalLite) 45 else SwapTimeline.time(95).coerceIn(50, 120)
+    return remember(level, gpuLite, animationsEnabled) {
+        val enterDuration = if (gpuLite) 105 else SwapTimeline.time(125).coerceIn(65, 155)
+        val exitDuration = if (gpuLite) 85 else SwapTimeline.time(95).coerceIn(50, 120)
         val transform: AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
             when {
                 !animationsEnabled -> ContentTransform(
@@ -136,7 +136,7 @@ fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>
                     initialContentExit = fadeOut(animationSpec = tween(durationMillis = 0)),
                     sizeTransform = null
                 )
-                thermalLite -> ContentTransform(
+                gpuLite -> ContentTransform(
                     targetContentEnter = fadeIn(animationSpec = tween(durationMillis = enterDuration)),
                     initialContentExit = fadeOut(animationSpec = tween(durationMillis = exitDuration)),
                     sizeTransform = null

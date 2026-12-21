@@ -67,7 +67,7 @@ fun Modifier.fadeEdge(
     position: EdgeSide = EdgeSide.Both,
     style: FadeStyle = createDefaultFadeStyle(direction)
 ): Modifier {
-    if (TokitoPerf.thermalUiConstrained()) return this
+    if (TokitoPerf.lowGpuMode()) return this
     val fadePx = with(LocalDensity.current) { length.toPx() }
 
     return this
@@ -291,7 +291,7 @@ fun Modifier.verticalScrollWithBar(
 fun Modifier.lazyScrollWithBar(
     state: LazyListState,
     orientation: Orientation = Orientation.Vertical
-): Modifier = this.nonInteractiveScrollbar(
+): Modifier = if (TokitoPerf.lowGpuMode()) this else this.nonInteractiveScrollbar(
     state = state.scrollIndicatorState!!,
     orientation = orientation
 )

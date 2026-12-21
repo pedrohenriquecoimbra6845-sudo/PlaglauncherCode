@@ -20,6 +20,14 @@ package com.movtery.zalithlauncher.tokito
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLSurface
+import android.opengl.GLES20
+import android.os.Handler
+import android.os.Looper
 import android.view.Display
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +75,68 @@ object TokitoPerf {
     var thermalStatus by mutableIntStateOf(0)
         private set
 
+    /** Detected from GL_RENDERER, not guessed from the phone model or chipset. */
+    var maliGpuDetected by mutableStateOf(false)
+        private set
+
+    @Volatile
+    private var gpuDetectionStarted = false
+
+    /** Query the actual OpenGL renderer on a tiny background EGL context (never on the UI thread). */
+    @Synchronized
+    fun detectGpu(context: Context) {
+        if (gpuDetectionStarted) return
+        gpuDetectionStarted = true
+        Thread({
+            val renderer = runCatching { queryGlRenderer() }.getOrNull().orEmpty()
+            val isMali = renderer.contains("mali", ignoreCase = true)
+            Handler(Looper.getMainLooper()).post { maliGpuDetected = isMali }
+        }, "Plag-GPU-Detect").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+            start()
+        }
+    }
+
+    private fun queryGlRenderer(): String {
+        val display: EGLDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        check(display != EGL14.EGL_NO_DISPLAY) { "No EGL display" }
+        val versions = IntArray(2)
+        check(EGL14.eglInitialize(display, versions, 0, versions, 1)) { "EGL init failed" }
+        var surface: EGLSurface = EGL14.EGL_NO_SURFACE
+        var context: EGLContext = EGL14.EGL_NO_CONTEXT
+        try {
+            val configAttrs = intArrayOf(
+                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+                EGL14.EGL_NONE
+            )
+            val configs = arrayOfNulls<EGLConfig>(1)
+            val count = IntArray(1)
+            check(EGL14.eglChooseConfig(display, configAttrs, 0, configs, 0, 1, count, 0) && count[0] > 0) { "No EGL config" }
+            val config = requireNotNull(configs[0])
+            context = EGL14.eglCreateContext(
+                display, config, EGL14.EGL_NO_CONTEXT,
+                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0
+            )
+            check(context != EGL14.EGL_NO_CONTEXT) { "EGL context failed" }
+            surface = EGL14.eglCreatePbufferSurface(
+                display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0
+            )
+            check(surface != EGL14.EGL_NO_SURFACE) { "EGL surface failed" }
+            check(EGL14.eglMakeCurrent(display, surface, surface, context)) { "EGL make-current failed" }
+            return GLES20.glGetString(GLES20.GL_RENDERER).orEmpty()
+        } finally {
+            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+            if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
+            if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
+            EGL14.eglTerminate(display)
+        }
+    }
+
+    /** True for Mali GPUs or when Android reports moderate-or-higher thermal pressure. */
+    fun lowGpuMode(): Boolean = maliGpuDetected || thermalUiConstrained()
+
     fun updateThermalStatus(status: Int) {
         thermalStatus = status.coerceIn(0, 6)
     }
@@ -79,7 +149,7 @@ object TokitoPerf {
      * Nothing else changes (the moving background, the blur and the flames stay as they are). It is a state read,
      * so the animations that read it inside their draw scopes change by themselves.
      */
-    fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1 || thermalUiConstrained()
+    fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1 || lowGpuMode()
 
     /**
      * true (in the game process) while the game is simply being played: the game menu is closed and the control editor is
@@ -102,7 +172,7 @@ object TokitoPerf {
      * Pause decorative background video during a detected UI frame hitch to free decoder/compositor
      * work on weaker devices. Never pause the opening intro itself; it must play through smoothly.
      */
-    fun pauseVideo(): Boolean = launching || thermalUiConstrained() || (PlagFluid.level >= 1 && !introPlaying)
+    fun pauseVideo(): Boolean = !introPlaying && (launching || lowGpuMode() || PlagFluid.level >= 1)
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
     private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"

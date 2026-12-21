@@ -205,6 +205,7 @@ fun MainScreen(
     //Plag Launcher: the "Importar Jar" button of the rail picks a .jar and runs it (same as Settings > Java > Execute Jar)
     val context = LocalContext.current
     DisposableEffect(context) {
+        TokitoPerf.detectGpu(context.applicationContext)
         val powerManager = context.getSystemService(PowerManager::class.java)
         val listener = PowerManager.OnThermalStatusChangedListener { status ->
             TokitoPerf.updateThermalStatus(status)
