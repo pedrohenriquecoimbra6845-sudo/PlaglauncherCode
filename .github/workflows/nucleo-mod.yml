@@ -110,7 +110,7 @@ jobs:
   release:
     name: Publish the jars
     needs: build
-    if: ${{ !cancelled() && needs.build.result != 'skipped' && (github.ref_name == 'plag' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.build.result != 'skipped' && (github.ref_name == 'plag' || github.ref_name == 'plag-r002' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Download the jars

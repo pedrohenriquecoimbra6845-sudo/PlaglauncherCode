@@ -38,7 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.DialogProperties
-import com.movtery.zalithlauncher.ui.components.TokitoNucleoDialog
+import com.movtery.zalithlauncher.ui.components.TokitoPlagModsDialog
 import com.movtery.zalithlauncher.ui.components.TokitoStatsDialog
 import com.movtery.zalithlauncher.ui.components.music.TokitoMusicDialog
 import com.movtery.zalithlauncher.ui.components.pixel.DialogSurface
@@ -326,8 +326,8 @@ internal fun HomeTilesHost(
 
                 HomeMainItem.NUCLEO -> add(
                     StripTile(
-                        key = "nucleo",
-                        iconRes = R.drawable.ic_dashboard_filled,
+                        key = "plagmods",
+                        iconRes = R.drawable.ic_extension_outlined,
                         label = stringResource(R.string.tokito_main_item_nucleo),
                         onClick = { dialog = StripDialog.NUCLEO }
                     )
@@ -438,7 +438,7 @@ internal fun HomeTilesHost(
         StripDialog.NEWS -> TokitoWhatsNewDialog(onDismiss = { dialog = null })
         StripDialog.MUSIC -> TokitoMusicDialog(onDismiss = { dialog = null })
         StripDialog.STATS -> TokitoStatsDialog(onDismiss = { dialog = null })
-        StripDialog.NUCLEO -> TokitoNucleoDialog(onOpenLink = openLink, onDismiss = { dialog = null })
+        StripDialog.NUCLEO -> TokitoPlagModsDialog(versions = versions, onDismiss = { dialog = null })
         StripDialog.TOKIAUTH -> {
             val name = account?.username
             if (name != null) TokiAuthPasswordDialog(userName = name, onDismiss = { dialog = null })
