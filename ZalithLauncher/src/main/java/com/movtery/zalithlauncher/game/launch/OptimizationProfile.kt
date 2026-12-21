@@ -52,9 +52,8 @@ object OptimizationProfile {
 
     fun currentMode(): OptimizationMode = AllSettings.launcherOptimizationMode.getValue()
 
-    /** Legacy hook kept for compatibility; the removed chunk-thread boost is disabled. */
-    @Deprecated("Light and fluid chunks optimization was removed in r0.1.9")
-    fun lightChunks(mode: OptimizationMode = currentMode()): Boolean = false
+    /** Enables the balanced render/server thread scheduling hint in the strong optimization profile. */
+    fun lightChunks(mode: OptimizationMode = currentMode()): Boolean = mode.includesLightChunks
 
     fun wantsSustainedPerformance(): Boolean = currentMode().keepsSteadyClock
 

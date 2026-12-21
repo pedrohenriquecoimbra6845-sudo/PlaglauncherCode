@@ -87,10 +87,10 @@ object TokitoPerf {
     var introPlaying by mutableStateOf(false)
 
     /**
-     * The moving background is only stopped while the game is being opened (the launch screen covers it);
-     * it comes back by itself when the launch ends. It is never stopped by the adaptive launcher.
+     * Pause decorative background video during a detected UI frame hitch to free decoder/compositor
+     * work on weaker devices. Never pause the opening intro itself; it must play through smoothly.
      */
-    fun pauseVideo(): Boolean = launching
+    fun pauseVideo(): Boolean = launching || (PlagFluid.level >= 1 && !introPlaying)
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
     private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"
