@@ -6,6 +6,7 @@
 		"ChatComponentMixin",
 		"ChatListenerMixin",
 		"EntityMixin",
+		"LevelLoadingScreenMixin",
 		"LoadingOverlayMixin",
 		"PlayerInfoMixin",
 		"PlayerMixin"

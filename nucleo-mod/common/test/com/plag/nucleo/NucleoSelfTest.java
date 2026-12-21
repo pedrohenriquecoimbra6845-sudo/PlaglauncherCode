@@ -237,6 +237,66 @@ public final class NucleoSelfTest {
         ensure("the screen is over afterwards", NucleoLoadingClock.elapsed(first) == -1L);
     }
 
+    private static void preload() {
+        ensure("no wait without the launcher option", NucleoPreload.maxSeconds() == 0);
+        NucleoPreload off = new NucleoPreload(0L);
+        ensure("a limit of 0 never waits", !off.hold(0L, true, 50, true));
+
+        // the player is not in the world yet: no wait, and the clock does not start
+        NucleoPreload early = new NucleoPreload(8000L);
+        ensure("no wait before the world exists", !early.hold(0L, false, 0, true));
+        ensure("the clock did not start", early.waited(500L) == 0L);
+
+        // chunks arrive for 2 s (one more every tick), then everything is built
+        NucleoPreload run = new NucleoPreload(8000L);
+        long t = 1000L;
+        boolean held = true;
+        int chunks = 0;
+        long releasedAt = -1L;
+        for (int tick = 0; tick < 400 && held; tick++) {
+            if (tick < 40) {
+                chunks += 4;
+            }
+            held = run.hold(t, true, chunks, tick >= 40);
+            if (!held) {
+                releasedAt = t - 1000L;
+            }
+            t += 50L;
+        }
+        ensure("it waits while the chunks arrive", releasedAt >= 2000L + NucleoPreload.QUIET_TICKS * 50L - 100L);
+        ensure("it is released well before the limit (" + releasedAt + " ms)", releasedAt > 0L && releasedAt < 4000L);
+        ensure("it stays released", !run.hold(t, true, chunks + 4, false) && run.released());
+
+        // the game keeps building and never finishes: the limit releases the screen
+        NucleoPreload stuck = new NucleoPreload(3000L);
+        long end = -1L;
+        for (long now = 0L; now < 10000L && end < 0L; now += 50L) {
+            if (!stuck.hold(now, true, 100, false)) {
+                end = now;
+            }
+        }
+        ensure("the limit releases a screen that never gets ready (" + end + " ms)", end >= 3000L && end <= 3050L);
+
+        // a quiet world still waits the minimum time
+        NucleoPreload quick = new NucleoPreload(8000L);
+        long first = -1L;
+        for (long now = 0L; now < 8000L && first < 0L; now += 50L) {
+            if (!quick.hold(now, true, 60, true)) {
+                first = now;
+            }
+        }
+        ensure("the minimum time is respected (" + first + " ms)", first >= NucleoPreload.MIN_MS);
+        ensure("and a quiet world is released soon after it", first <= NucleoPreload.MIN_MS + 100L);
+
+        // no chunk at all is not "ready" (the server has not sent anything yet)
+        NucleoPreload none = new NucleoPreload(2000L);
+        boolean heldAll = true;
+        for (long now = 0L; now < 1900L; now += 50L) {
+            heldAll &= none.hold(now, true, 0, true);
+        }
+        ensure("it keeps waiting while there is no chunk", heldAll);
+    }
+
     private static void icons() {
         for (NucleoLauncher launcher : NucleoLauncher.values()) {
             ensure("picture id of " + launcher.id, NucleoIcons.glyph(launcher.id) != 0);
@@ -594,6 +654,7 @@ public final class NucleoSelfTest {
         icons();
         badges();
         tagsAndClock();
+        preload();
         banner();
         loading();
         drawing();
