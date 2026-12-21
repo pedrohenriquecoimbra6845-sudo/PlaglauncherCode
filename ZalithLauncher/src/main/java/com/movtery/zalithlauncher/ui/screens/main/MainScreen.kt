@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -98,6 +99,7 @@ import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
+import com.movtery.zalithlauncher.ui.components.PlagFrameKeeper
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.TokitoReleaseUpdateDialog
@@ -205,7 +207,6 @@ fun MainScreen(
     //Plag Launcher: the "Importar Jar" button of the rail picks a .jar and runs it (same as Settings > Java > Execute Jar)
     val context = LocalContext.current
     DisposableEffect(context) {
-        TokitoPerf.detectGpu(context.applicationContext)
         val powerManager = context.getSystemService(PowerManager::class.java)
         val listener = PowerManager.OnThermalStatusChangedListener { status ->
             TokitoPerf.updateThermalStatus(status)
@@ -383,6 +384,9 @@ fun MainScreen(
 
         //Plag Launcher: the island of the music floats over the whole launcher while a song is loaded
         TokitoMusicIsland(topPadding = 6.dp)
+
+        //Plag Launcher: the menu draws a frame on every refresh of the screen (the Hz of the phone), also when it is still
+        PlagFrameKeeper(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.BottomEnd))
     }
 }
 

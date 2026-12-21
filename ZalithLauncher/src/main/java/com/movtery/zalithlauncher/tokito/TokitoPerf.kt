@@ -134,14 +134,20 @@ object TokitoPerf {
         }
     }
 
-    /** True for Mali GPUs or when Android reports moderate-or-higher thermal pressure. */
-    fun lowGpuMode(): Boolean = maliGpuDetected || thermalUiConstrained()
+    /**
+     * Emergency brake only: true when Android itself reports SEVERE (or worse) thermal throttling.
+     * Mali GPUs and a merely warm phone keep every animation, blur, fade and transition (the r0.2.2 "Mali mode" took
+     * them away and the launcher lost its fluid look). It is a state read, so the effects come back by themselves.
+     */
+    fun lowGpuMode(): Boolean = thermalUiConstrained()
 
     fun updateThermalStatus(status: Int) {
         thermalStatus = status.coerceIn(0, 6)
     }
 
-    fun thermalUiConstrained(): Boolean = thermalStatus >= 2
+    fun thermalUiConstrained(): Boolean = thermalStatus >= THERMAL_SEVERE
+
+    private const val THERMAL_SEVERE = 3
 
     /**
      * A short lag was seen a moment ago ([PlagFluid]): the animations that move on their own (the flowing colors of the
