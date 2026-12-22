@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.background
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -275,7 +278,8 @@ fun AddonSearchBar(
         modifier = modifier,
         value = value,
         onValueChange = onValueChange,
-        label = stringResource(R.string.download_addon_filter_search_name),
+        label = stringResource(R.string.plag_search_placeholder),
+        searchStyle = true,
         onSearch = onSearch,
         suggestions = suggestions,
         suggestionLabel = { item ->
@@ -317,6 +321,7 @@ private fun <E> SuggestionsText(
     suggestionLabel: @Composable FlowRowScope.(E) -> Unit,
     onSuggestionClick: (E) -> Unit,
     modifier: Modifier = Modifier,
+    searchStyle: Boolean = false,
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -339,13 +344,43 @@ private fun <E> SuggestionsText(
             modifier = modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                .then(
+                    if (searchStyle) Modifier.background(
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                        fieldShape
+                    ) else Modifier
+                )
                 .plagButtonSurface(fieldShape, selected = false, strokeWidth = 1.8.dp),
             value = value,
             onValueChange = onValueChange,
             shape = fieldShape,
-            label = {
+            //Plag Launcher r0.2.4: the search bar has no old border; the text that is typed and "Pesquisar" are always visible
+            textStyle = if (searchStyle) {
+                MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+            } else LocalTextStyle.current,
+            colors = if (searchStyle) {
+                OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    disabledBorderColor = Color.Transparent,
+                    errorBorderColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    errorContainerColor = Color.Transparent,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    cursorColor = MaterialTheme.colorScheme.primary
+                )
+            } else OutlinedTextFieldDefaults.colors(),
+            label = if (searchStyle) null else ({
                 Text(text = label)
-            },
+            }),
+            placeholder = if (searchStyle) ({
+                Text(text = label)
+            }) else null,
             trailingIcon = {
                 IconButton(
                     onClick = onSearch

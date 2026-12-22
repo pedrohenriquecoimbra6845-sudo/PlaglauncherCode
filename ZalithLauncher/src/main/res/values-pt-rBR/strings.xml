@@ -2709,4 +2709,5 @@
     <!-- Plag Launcher r0.2.4: botões do vídeo/imagem de fundo -->
     <string name="plag_load_video">Carregar vídeo</string>
     <string name="plag_load_image">Carregar imagem</string>
+    <string name="plag_search_placeholder">Pesquisar</string>
 </resources>

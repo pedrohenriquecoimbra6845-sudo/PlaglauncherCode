@@ -4237,4 +4237,5 @@
     <!-- Plag Launcher r0.2.4: background video/image buttons -->
     <string name="plag_load_video">Load video</string>
     <string name="plag_load_image">Load image</string>
+    <string name="plag_search_placeholder">Search</string>
 </resources>
