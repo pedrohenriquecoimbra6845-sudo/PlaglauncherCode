@@ -54,6 +54,9 @@ import com.movtery.zalithlauncher.ui.theme.GlassMode
 import com.movtery.zalithlauncher.ui.theme.LauncherStyle
 
 
+enum class LauncherButtonCorners { POINTED, ROUNDED }
+enum class LauncherButtonBackground { TRANSPARENT, SOLID, THEME }
+
 object AllSettings : SettingsRegistry() {
     //Renderer
     /**
@@ -396,10 +399,10 @@ object AllSettings : SettingsRegistry() {
     val launcherStyle = enumSetting("launcherStyle", LauncherStyle.TRANSPARENT)
 
     /** Plag r0.2.4: launcher button corner style (only Liquid Glass, Neon, Transparent and Minecraft). */
-    val launcherButtonCorners = intSetting("launcherButtonCorners", 1, 0..1)
+    val launcherButtonCorners = enumSetting("launcherButtonCorners", LauncherButtonCorners.ROUNDED)
 
     /** Plag r0.2.4: button background mode: 0 transparent, 1 single color, 2 theme surface. */
-    val launcherButtonBackground = intSetting("launcherButtonBackground", 2, 0..2)
+    val launcherButtonBackground = enumSetting("launcherButtonBackground", LauncherButtonBackground.THEME)
 
     /** Plag r0.2.4: button custom background ARGB color. */
     val launcherButtonBackgroundColor = intSetting("launcherButtonBackgroundColor", Color(0xFF252525).toArgb())
