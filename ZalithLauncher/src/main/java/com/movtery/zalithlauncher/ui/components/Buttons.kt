@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.ui.theme.LauncherStyle
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
 import com.movtery.zalithlauncher.ui.theme.LocalPlagPalette
@@ -104,14 +106,24 @@ fun ScalingActionButton(
     )
     val palette = LocalPlagPalette.current
     val paletteContent = palette?.let { PlagColors.buttonContentColor(it) }
-    val resolvedColors = if (paletteContent != null) {
-        ButtonDefaults.buttonColors(
+    val customSurface = AllSettings.launcherStyle.state in setOf(
+        LauncherStyle.LIQUID_GLASS, LauncherStyle.NEON, LauncherStyle.TRANSPARENT, LauncherStyle.MINECRAFT
+    )
+    val resolvedColors = when {
+        paletteContent != null -> ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             contentColor = paletteContent,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = paletteContent.copy(alpha = DisabledAlpha)
         )
-    } else colors
+        customSurface -> ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = colors.contentColor,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = colors.disabledContentColor
+        )
+        else -> colors
+    }
 
     Button(
         onClick = onClick,
@@ -253,13 +265,17 @@ fun TouchableButton(
 ) {
     val palette = LocalPlagPalette.current
     val defaults = ButtonDefaults.buttonColors()
-    val contentColor = palette?.let { PlagColors.buttonContentColor(it) } ?: defaults.contentColor
+    val customSurface = AllSettings.launcherStyle.state in setOf(
+        LauncherStyle.LIQUID_GLASS, LauncherStyle.NEON, LauncherStyle.TRANSPARENT, LauncherStyle.MINECRAFT
+    )
+    val contentColor = palette?.let { PlagColors.buttonContentColor(it) }
+        ?: if (customSurface) MaterialTheme.colorScheme.onSurface else defaults.contentColor
     Surface(
-        shape = CircleShape,
-        color = if (palette != null) Color.Transparent else defaults.containerColor,
+        shape = launcherButtonShape(CircleShape),
+        color = if (palette != null || customSurface) Color.Transparent else defaults.containerColor,
         contentColor = contentColor,
         modifier = modifier
-            .plagButtonSurface(CircleShape)
+            .plagButtonSurface(launcherButtonShape(CircleShape))
             .semantics { role = Role.Button }
             .pointerInput(Unit) {
                 awaitEachGesture {
