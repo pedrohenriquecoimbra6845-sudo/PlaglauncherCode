@@ -112,50 +112,8 @@ private fun HeroScrim() {
  */
 @Composable
 fun HomeHeroSettingsDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val savedWidth = AllSettings.homeHeroWidthPx.state
-    val mode = AllSettings.homeHeroBackdrop.state
-    //while the slider moves only this value changes; it is saved when the finger is lifted
     var sliding by remember { mutableFloatStateOf(savedWidth.toFloat()) }
-    var busy by remember { mutableStateOf(false) }
-
-    fun handle(result: TokitoHomeMedia.Imported, newMode: String) {
-        val name = result.name
-        when {
-            result.status == TokitoHomeMedia.Status.OK && name != null -> {
-                AllSettings.homeHeroBackdropFile.save(name)
-                AllSettings.homeHeroBackdrop.save(newMode)
-                Toast.makeText(context, R.string.home_pick_done, Toast.LENGTH_SHORT).show()
-            }
-
-            result.status == TokitoHomeMedia.Status.TOO_BIG -> {
-                val text = context.getString(R.string.home_pick_video_big, TokitoHomeMedia.MAX_VIDEO_MB)
-                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-            }
-
-            else -> Toast.makeText(context, R.string.home_pick_failed, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !busy) {
-            busy = true
-            scope.launch {
-                handle(TokitoHomeMedia.importPhoto(context, uri, TokitoHomeMedia.SLOT_HERO), BACKDROP_PHOTO)
-                busy = false
-            }
-        }
-    }
-    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !busy) {
-            busy = true
-            scope.launch {
-                handle(TokitoHomeMedia.importVideo(context, uri, TokitoHomeMedia.SLOT_HERO), BACKDROP_VIDEO)
-                busy = false
-            }
-        }
-    }
 
     SimpleAlertDialog(
         title = stringResource(R.string.home_hero_settings_title),
@@ -171,44 +129,15 @@ fun HomeHeroSettingsDialog(onDismiss: () -> Unit) {
                     onValueChangeFinished = { AllSettings.homeHeroWidthPx.save(sliding.roundToInt()) },
                     valueRange = 300f..900f
                 )
-
                 Text(
-                    text = stringResource(R.string.home_hero_backdrop),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = mode != BACKDROP_PHOTO && mode != BACKDROP_VIDEO,
-                        onClick = { AllSettings.homeHeroBackdrop.save("") },
-                        label = { Text(stringResource(R.string.home_hero_bd_default)) }
-                    )
-                    FilterChip(
-                        selected = mode == BACKDROP_PHOTO,
-                        onClick = { photoPicker.launch(arrayOf("image/*")) },
-                        label = { Text(stringResource(R.string.home_hero_bd_photo)) }
-                    )
-                    FilterChip(
-                        selected = mode == BACKDROP_VIDEO,
-                        onClick = { videoPicker.launch(arrayOf("video/*")) },
-                        label = { Text(stringResource(R.string.home_hero_bd_video)) }
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.home_hero_bd_hint, TokitoHomeMedia.MAX_VIDEO_MB),
+                    text = "O fundo padrão do cartão PLAY é fixo para evitar falhas de renderização no Launcher.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (busy) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-
                 IconTextButton(
                     onClick = {
                         sliding = AllSettings.homeHeroWidthPx.defaultValue.toFloat()
                         AllSettings.homeHeroWidthPx.save(AllSettings.homeHeroWidthPx.defaultValue)
-                        AllSettings.homeHeroBackdrop.save("")
-                        AllSettings.homeHeroBackdropFile.save("")
-                        scope.launch(Dispatchers.IO) { TokitoHomeMedia.clear(TokitoHomeMedia.SLOT_HERO) }
                     },
                     painter = painterResource(R.drawable.ic_update),
                     text = stringResource(R.string.home_reset)
