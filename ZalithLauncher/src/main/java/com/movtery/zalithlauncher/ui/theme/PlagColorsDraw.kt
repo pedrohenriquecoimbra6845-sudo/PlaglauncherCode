@@ -30,6 +30,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import coil3.compose.rememberAsyncImagePainter
+import com.movtery.zalithlauncher.tokito.TokitoHomeMedia
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawOutline
@@ -115,42 +122,85 @@ fun Modifier.plagGradientFill(
  * The Plag Colors button treatment: the selected palette fills the button and draws its animated edge.
  * It is rendered in the draw phase, so the moving gradient does not recompose the button content.
  */
+/** Shape selected by the Plag Launcher button editor. */
+@Composable
+fun launcherButtonShape(fallback: Shape): Shape {
+    val style = AllSettings.launcherStyle.state
+    val supported = style == LauncherStyle.LIQUID_GLASS ||
+        style == LauncherStyle.NEON ||
+        style == LauncherStyle.TRANSPARENT ||
+        style == LauncherStyle.MINECRAFT
+    if (!supported) return fallback
+    return if (AllSettings.launcherButtonCorners.state == 0) {
+        CutCornerShape(12.dp)
+    } else {
+        RoundedCornerShape(PlagCorners.of(16.dp))
+    }
+}
+
+/**
+ * Shared launcher button treatment. Custom button settings are only applied to the four supported launcher themes;
+ * the in-game control layer does not use this modifier.
+ */
 @Composable
 fun Modifier.plagButtonSurface(
     shape: Shape,
     selected: Boolean = false,
     strokeWidth: Dp = 1.5.dp
 ): Modifier {
-    val palette = LocalPlagPalette.current ?: return this
+    val style = AllSettings.launcherStyle.state
+    val supported = style == LauncherStyle.LIQUID_GLASS ||
+        style == LauncherStyle.NEON ||
+        style == LauncherStyle.TRANSPARENT ||
+        style == LauncherStyle.MINECRAFT
+    val customBackground = AllSettings.launcherButtonBackground.state
+    val customColor = Color(AllSettings.launcherButtonBackgroundColor.state)
+    val gifName = AllSettings.launcherButtonCornerGif.state
+    val gifFile = remember(gifName) { TokitoHomeMedia.fileOf(gifName) }
+    val gifPainter = if (supported && gifFile != null) rememberAsyncImagePainter(gifFile) else null
+    val palette = LocalPlagPalette.current
     val phase = if (AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
-    // The system supplies the neutral half (black in dark mode, white in light mode);
-    // the selected Plag palette supplies the colorful half. Unselected controls keep
-    // the same two-color identity, but with a softer accent so labels remain readable.
     val systemColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
         Color(0xFF080808)
     } else {
         Color(0xFFF8F8F8)
     }
-    val surface = if (selected) this.plagGradientFill(palette, shape, phase) else this
+    val base = if (supported && customBackground == 1) {
+        this.drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawBehind { drawOutline(outline = outline, color = customColor) }
+        }
+    } else this
+    val surface = if (palette != null && selected) base.plagGradientFill(palette, shape, phase) else base
     return surface.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val width = strokeWidth.toPx()
-        onDrawBehind {
-            if (!selected) {
-                drawOutline(outline = outline, color = systemColor)
-                val brush = PlagColors.brush(palette, size, phase())
-                if (brush != null) {
-                    drawOutline(outline = outline, brush = brush, alpha = 0.24f)
-                }
-            }
-        }
+        val corner = 18.dp.toPx().coerceAtMost(size.minDimension / 2f)
         onDrawWithContent {
             drawContent()
-            if (selected) {
-                drawOutline(outline = outline, color = systemColor.copy(alpha = 0.72f), style = Stroke(width = width))
-            } else {
-                val brush = PlagColors.brush(palette, size, phase())
-                if (brush != null) drawOutline(outline = outline, brush = brush, style = Stroke(width = width))
+            if (supported && palette == null && customBackground == 0) {
+                //Transparent means no additional fill; the button keeps only its own content.
+            }
+            if (palette != null) {
+                if (!selected) {
+                    drawOutline(outline = outline, color = systemColor)
+                    val brush = PlagColors.brush(palette, size, phase())
+                    if (brush != null) drawOutline(outline = outline, brush = brush, alpha = 0.24f)
+                }
+                if (selected) {
+                    drawOutline(outline = outline, color = systemColor.copy(alpha = 0.72f), style = Stroke(width = width))
+                } else {
+                    val brush = PlagColors.brush(palette, size, phase())
+                    if (brush != null) drawOutline(outline = outline, brush = brush, style = Stroke(width = width))
+                }
+            }
+            if (supported && gifPainter != null && gifFile != null) {
+                translate(left = 0f, top = 0f) {
+                    with(gifPainter) { draw(size = Size(corner, corner)) }
+                }
+                translate(left = size.width - corner, top = size.height - corner) {
+                    with(gifPainter) { draw(size = Size(corner, corner)) }
+                }
             }
         }
     }
