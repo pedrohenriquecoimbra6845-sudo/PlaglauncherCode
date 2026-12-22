@@ -410,6 +410,15 @@ object AllSettings : SettingsRegistry() {
     /** Plag r0.2.4: optional animated GIF in the two upper/lower corners of launcher buttons. */
     val launcherButtonCornerGif = stringSetting("launcherButtonCornerGif", "")
 
+    /** Opacity of the custom launcher button background, from transparent to opaque. */
+    val launcherButtonOpacity = intSetting("launcherButtonOpacity", 72, 0..100)
+
+    /** Continuous corner control: 0 = sharp, 100 = fully rounded. */
+    val launcherButtonCornerRoundness = intSetting("launcherButtonCornerRoundness", 72, 0..100)
+
+    /** Number of decorative GIF/PNG corner elements, capped at ten. */
+    val launcherButtonCornerImageCount = intSetting("launcherButtonCornerImageCount", 4, 1..10)
+
 
     /**
      * Plag Launcher: the font of the launcher. "launcher" (the own look of the launcher; the Minecraft font comes by itself
