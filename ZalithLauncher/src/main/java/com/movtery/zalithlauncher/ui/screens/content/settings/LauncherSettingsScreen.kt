@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -177,6 +178,7 @@ fun LauncherSettingsScreen(
                 )
                 optionCards.forEach { (section, iconRes, description) ->
                     val colors = MaterialTheme.colorScheme
+                    val contrastColor = if (colors.primary.luminance() > 0.52f) Color.Black else Color.White
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -195,9 +197,9 @@ fun LauncherSettingsScreen(
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(
-                                            colors.primary.copy(alpha = 0.94f),
-                                            colors.secondary.copy(alpha = 0.82f),
-                                            colors.tertiary.copy(alpha = 0.72f)
+                                            colors.primary.copy(alpha = 0.96f),
+                                            colors.primary.copy(alpha = 0.76f),
+                                            contrastColor.copy(alpha = 0.58f)
                                         )
                                     )
                                 )
@@ -209,7 +211,7 @@ fun LauncherSettingsScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .background(
-                                        colors.onPrimary.copy(alpha = 0.16f),
+                                        contrastColor.copy(alpha = 0.16f),
                                         MaterialTheme.shapes.medium
                                     ),
                                 contentAlignment = Alignment.Center
@@ -217,7 +219,7 @@ fun LauncherSettingsScreen(
                                 Icon(
                                     painter = painterResource(iconRes),
                                     contentDescription = null,
-                                    tint = colors.onPrimary,
+                                    tint = contrastColor,
                                     modifier = Modifier.size(27.dp)
                                 )
                             }
@@ -228,13 +230,13 @@ fun LauncherSettingsScreen(
                                 Text(
                                     text = section,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = colors.onPrimary,
+                                    color = contrastColor,
                                     maxLines = 1
                                 )
                                 Text(
                                     text = description,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onPrimary.copy(alpha = 0.88f),
+                                    color = contrastColor.copy(alpha = 0.88f),
                                     maxLines = 2
                                 )
                             }
