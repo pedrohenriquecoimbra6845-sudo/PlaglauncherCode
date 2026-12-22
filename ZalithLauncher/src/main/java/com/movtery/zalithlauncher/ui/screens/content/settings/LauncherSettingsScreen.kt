@@ -65,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -169,20 +170,56 @@ fun LauncherSettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                listOf("Layouts", "Gráficos", "Outros").forEach { section ->
+                val optionCards = listOf(
+                    Triple("Layouts", R.drawable.ic_setting_launcher, "Aparência, cartões, fontes e papel de parede."),
+                    Triple("Gráficos", R.drawable.ic_video_settings, "Animações, transições e efeitos visuais."),
+                    Triple("Outros", R.drawable.ic_info_outlined, "Idioma, conta Microsoft, downloads e registros.")
+                )
+                optionCards.forEach { (section, iconRes, description) ->
+                    val colors = MaterialTheme.colorScheme
                     Card(
-                        modifier = Modifier.weight(1f).height(64.dp).clickable {
+                        modifier = Modifier.weight(1f).height(104.dp).clickable {
                             selectedSection = section
                             overlayOpen = true
                         },
                         shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(section, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            colors.primary.copy(alpha = 0.92f),
+                                            colors.secondary.copy(alpha = 0.78f),
+                                            colors.tertiary.copy(alpha = 0.72f)
+                                        )
+                                    )
+                                )
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = null,
+                                tint = colors.onPrimary,
+                                modifier = Modifier.size(25.dp)
+                            )
+                            Text(
+                                text = section,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.onPrimary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onPrimary.copy(alpha = 0.88f),
+                                maxLines = 2
+                            )
                         }
                     }
                 }
