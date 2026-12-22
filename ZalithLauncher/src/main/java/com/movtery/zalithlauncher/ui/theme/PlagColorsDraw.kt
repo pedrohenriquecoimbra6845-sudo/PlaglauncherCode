@@ -136,8 +136,8 @@ fun launcherButtonShape(fallback: Shape): Shape {
 }
 
 /**
- * Shared launcher button treatment. Backgrounds and corner images are drawn behind content so icons and labels
- * remain visible and readable. This modifier is used only by launcher controls, never by in-game controls.
+ * Shared launcher button treatment. Backgrounds and corner images are drawn before button content so icons and labels
+ * remain visible. Only launcher controls use this modifier; in-game controls are not affected.
  */
 @Composable
 fun Modifier.plagButtonSurface(
@@ -169,12 +169,16 @@ fun Modifier.plagButtonSurface(
         val outline = shape.createOutline(size, layoutDirection, this)
         val stroke = strokeWidth.toPx()
         val decorationSize = 18.dp.toPx().coerceAtMost(size.minDimension / 3f)
-        onDrawBehind {
+        onDrawWithContent {
             if (supported && mode != com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT && opacity > 0f) {
                 drawOutline(outline = outline, color = baseColor.copy(alpha = baseColor.alpha * opacity))
             } else if (!supported && palette != null && selected) {
                 val brush = PlagColors.brush(palette, size, phase())
                 if (brush != null) drawOutline(outline = outline, brush = brush)
+            }
+            if (palette != null && supported && selected) {
+                val brush = PlagColors.brush(palette, size, phase())
+                if (brush != null) drawOutline(outline = outline, brush = brush, alpha = 0.22f)
             }
             if (supported && imagePainter != null && imageFile != null && size.minDimension > 0f) {
                 val positions = listOf(
@@ -190,8 +194,6 @@ fun Modifier.plagButtonSurface(
                     }
                 }
             }
-        }
-        onDrawWithContent {
             drawContent()
             if (palette != null) {
                 val brush = PlagColors.brush(palette, size, phase())
