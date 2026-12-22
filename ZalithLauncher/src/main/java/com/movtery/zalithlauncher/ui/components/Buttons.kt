@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.components
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
 import com.movtery.zalithlauncher.ui.theme.LocalPlagPalette
 import com.movtery.zalithlauncher.ui.theme.plagButtonSurface
 import com.movtery.zalithlauncher.tokito.PlagColors
