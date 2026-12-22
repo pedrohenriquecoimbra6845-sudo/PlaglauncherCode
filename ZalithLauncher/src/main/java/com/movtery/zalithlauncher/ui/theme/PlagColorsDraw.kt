@@ -158,7 +158,7 @@ fun Modifier.plagButtonSurface(
     val imagePainter = if (supported && imageFile != null) rememberAsyncImagePainter(imageFile) else null
     val imageCount = AllSettings.launcherButtonCornerImageCount.state.coerceIn(1, 10)
     val palette = LocalPlagPalette.current
-    val phase = if (AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
+    val phase = if (!TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
     val themeSurface = MaterialTheme.colorScheme.surface
     val baseColor = when (mode) {
         com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> customColor
@@ -195,7 +195,7 @@ fun Modifier.plagButtonSurface(
                 }
             }
             drawContent()
-            if (palette != null) {
+            if (palette != null && AllSettings.plagPunkAnimation.state) {
                 val brush = PlagColors.brush(palette, size, phase())
                 if (brush != null) {
                     drawOutline(
@@ -217,7 +217,7 @@ fun Modifier.plagButtonSurface(
 @Composable
 fun Modifier.plagOutline(shape: Shape, width: Dp = 1.5.dp): Modifier {
     val palette = LocalPlagPalette.current
-    if (palette == null || !palette.outline) return this
+    if (palette == null || !palette.outline || !AllSettings.plagPunkAnimation.state) return this
     return this.plagGradientStroke(palette, shape, if (AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase, width)
 }
 
