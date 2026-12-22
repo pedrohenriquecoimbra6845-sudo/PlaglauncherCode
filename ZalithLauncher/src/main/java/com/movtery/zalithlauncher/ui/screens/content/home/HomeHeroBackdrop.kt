@@ -112,35 +112,18 @@ private fun HeroScrim() {
  */
 @Composable
 fun HomeHeroSettingsDialog(onDismiss: () -> Unit) {
-    val savedWidth = AllSettings.homeHeroWidthPx.state
-    var sliding by remember { mutableFloatStateOf(savedWidth.toFloat()) }
-
     SimpleAlertDialog(
         title = stringResource(R.string.home_hero_settings_title),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = stringResource(R.string.home_hero_size, sliding.roundToInt()),
+                    text = "Tamanho fixo do cartão PLAY: 453 px",
                     style = MaterialTheme.typography.titleSmall
                 )
-                Slider(
-                    value = sliding,
-                    onValueChange = { sliding = it },
-                    onValueChangeFinished = { AllSettings.homeHeroWidthPx.save(sliding.roundToInt()) },
-                    valueRange = 300f..900f
-                )
                 Text(
-                    text = "O fundo padrão do cartão PLAY é fixo para evitar falhas de renderização no Launcher.",
+                    text = "O fundo padrão é permanente. A importação de fotos e vídeos foi removida para evitar falhas de renderização e travamentos no Launcher.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                IconTextButton(
-                    onClick = {
-                        sliding = AllSettings.homeHeroWidthPx.defaultValue.toFloat()
-                        AllSettings.homeHeroWidthPx.save(AllSettings.homeHeroWidthPx.defaultValue)
-                    },
-                    painter = painterResource(R.drawable.ic_update),
-                    text = stringResource(R.string.home_reset)
                 )
             }
         },
