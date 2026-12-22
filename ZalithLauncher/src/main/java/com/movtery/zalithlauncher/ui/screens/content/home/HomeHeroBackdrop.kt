@@ -32,11 +32,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.movtery.zalithlauncher.ui.components.NeonSlider as Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,7 +57,6 @@ import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import com.movtery.zalithlauncher.ui.theme.LauncherStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** Value of [AllSettings.homeHeroBackdrop] for a photo and for a video (anything else is the default backdrop) */
 private const val BACKDROP_PHOTO = "photo"
@@ -81,13 +78,54 @@ internal fun HomeHeroBackdrop(
     playVideo: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // The PLAY card uses the stable built-in backdrop. User-selected media caused rendering
-    // and lifecycle issues on some devices, so this card no longer loads photo/video files.
-    TokitoGridBackdrop(
-        modifier = modifier,
-        style = style,
-        backgroundShown = backgroundShown
-    )
+    val mode = AllSettings.homeHeroBackdrop.state
+    val fileName = AllSettings.homeHeroBackdropFile.state
+    val file = remember(fileName) { TokitoHomeMedia.fileOf(fileName) }
+
+    when {
+        mode == BACKDROP_PHOTO && file != null -> Box(modifier = modifier) {
+            AsyncImage(
+                modifier = Modifier.fillMaxSize(),
+                model = file,
+                contentDescription = null,
+                contentScale = ContentScale.Crop
+            )
+            HeroScrim()
+        }
+
+        mode == BACKDROP_VIDEO && file != null -> Box(modifier = modifier) {
+            //a still gradient under the video: it is what shows until the first frame is ready or when the video is paused
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.background,
+                                MaterialTheme.colorScheme.surfaceContainer
+                            )
+                        )
+                    )
+            )
+            if (playVideo) {
+                VideoPlayer(
+                    videoUri = Uri.fromFile(file),
+                    modifier = Modifier.fillMaxSize(),
+                    autoPlay = true,
+                    loop = true,
+                    muted = true,
+                    colorAdjust = true
+                )
+            }
+            HeroScrim()
+        }
+
+        else -> TokitoGridBackdrop(
+            modifier = modifier,
+            style = style,
+            backgroundShown = backgroundShown
+        )
+    }
 }
 
 /** Dark at the top (chips) and at the bottom (PLAY bar), clear in the middle (the character) */
@@ -112,18 +150,98 @@ private fun HeroScrim() {
  */
 @Composable
 fun HomeHeroSettingsDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val savedWidth = AllSettings.homeHeroWidthPx.state
+    val mode = AllSettings.homeHeroBackdrop.state
+    //while the slider moves only this value changes; it is saved when the finger is lifted
+    var sliding by remember { mutableFloatStateOf(savedWidth.toFloat()) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun handle(result: TokitoHomeMedia.Imported, newMode: String) {
+        val name = result.name
+        when {
+            result.status == TokitoHomeMedia.Status.OK && name != null -> {
+                AllSettings.homeHeroBackdropFile.save(name)
+                AllSettings.homeHeroBackdrop.save(newMode)
+                Toast.makeText(context, R.string.home_pick_done, Toast.LENGTH_SHORT).show()
+            }
+
+            result.status == TokitoHomeMedia.Status.TOO_BIG -> {
+                val text = context.getString(R.string.home_pick_video_big, TokitoHomeMedia.MAX_VIDEO_MB)
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            }
+
+            else -> Toast.makeText(context, R.string.home_pick_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy) {
+            busy = true
+            scope.launch {
+                handle(TokitoHomeMedia.importPhoto(context, uri, TokitoHomeMedia.SLOT_HERO), BACKDROP_PHOTO)
+                busy = false
+            }
+        }
+    }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy) {
+            busy = true
+            scope.launch {
+                handle(TokitoHomeMedia.importVideo(context, uri, TokitoHomeMedia.SLOT_HERO), BACKDROP_VIDEO)
+                busy = false
+            }
+        }
+    }
+
     SimpleAlertDialog(
         title = stringResource(R.string.home_hero_settings_title),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Tamanho fixo do cartão PLAY: 453 px",
+                    text = "Tamanho do cartão PLAY fixado em 453 px para manter o layout alinhado.",
                     style = MaterialTheme.typography.titleSmall
                 )
+
                 Text(
-                    text = "O fundo padrão é permanente. A importação de fotos e vídeos foi removida para evitar falhas de renderização e travamentos no Launcher.",
+                    text = stringResource(R.string.home_hero_backdrop),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = mode != BACKDROP_PHOTO && mode != BACKDROP_VIDEO,
+                        onClick = { AllSettings.homeHeroBackdrop.save("") },
+                        label = { Text(stringResource(R.string.home_hero_bd_default)) }
+                    )
+                    FilterChip(
+                        selected = mode == BACKDROP_PHOTO,
+                        onClick = { photoPicker.launch(arrayOf("image/*")) },
+                        label = { Text(stringResource(R.string.home_hero_bd_photo)) }
+                    )
+                    FilterChip(
+                        selected = mode == BACKDROP_VIDEO,
+                        onClick = { videoPicker.launch(arrayOf("video/*")) },
+                        label = { Text(stringResource(R.string.home_hero_bd_video)) }
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.home_hero_bd_hint, TokitoHomeMedia.MAX_VIDEO_MB),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (busy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+
+                IconTextButton(
+                    onClick = {
+                        AllSettings.homeHeroBackdrop.save("")
+                        AllSettings.homeHeroBackdropFile.save("")
+                        scope.launch(Dispatchers.IO) { TokitoHomeMedia.clear(TokitoHomeMedia.SLOT_HERO) }
+                    },
+                    painter = painterResource(R.drawable.ic_update),
+                    text = stringResource(R.string.home_reset)
                 )
             }
         },
