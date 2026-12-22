@@ -197,9 +197,22 @@ private fun HomeBoardContent(
     val updates by TokitoUpdates.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val homeUpdateIcons = remember(updates) {
-        val changed = updates.mine.filter { it.hasUpdate }.take(2).map { it.pack.iconUrl }
-        val recent = if (changed.isEmpty()) updates.recent.take(2).map { it.iconUrl } else emptyList()
-        (changed + recent).filter { it.isNotBlank() }.distinct()
+        val changed = updates.mine
+            .asSequence()
+            .filter { it.hasUpdate }
+            .take(2)
+            .mapNotNull { it.pack.iconUrl?.takeIf(String::isNotBlank) }
+            .toList()
+        val recent = if (changed.isEmpty()) {
+            updates.recent
+                .asSequence()
+                .take(2)
+                .mapNotNull { it.iconUrl?.takeIf(String::isNotBlank) }
+                .toList()
+        } else {
+            emptyList()
+        }
+        (changed + recent).distinct()
     }
     LaunchedEffect(homeUpdateIcons) {
         val imageLoader = SingletonImageLoader.get(context)
