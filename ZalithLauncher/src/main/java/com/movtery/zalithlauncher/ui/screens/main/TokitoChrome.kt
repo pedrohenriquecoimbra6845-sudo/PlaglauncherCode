@@ -79,6 +79,7 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
+import com.movtery.zalithlauncher.ui.components.PlagStatusCluster
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -129,8 +130,9 @@ internal fun TokitoSideRail(
     } else {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
     }
+    Row(modifier = modifier, verticalAlignment = Alignment.Top) {
     Column(
-        modifier = modifier,
+        modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
@@ -164,6 +166,10 @@ internal fun TokitoSideRail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+    //Plag Launcher: the clock, the FPS of the menu and the Rest mode button, beside the navigation bar
+    Spacer(modifier = Modifier.width(6.dp))
+    PlagStatusCluster(panel = panel, shape = panelShape)
     }
 }
 

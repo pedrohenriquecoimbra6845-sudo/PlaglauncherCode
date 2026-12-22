@@ -2686,4 +2686,9 @@
     <string name="clean_menu_desc_0_ok">Automático: este celular está bem, então o menu mantém todos os efeitos. Só liga sozinho em celular velho ou fraco.</string>
     <string name="clean_menu_desc_1">Sempre limpo: sem vidro com blur, sem cores em movimento, sem efeitos de festa.</string>
     <string name="clean_menu_desc_2">Nunca limpo: todos os efeitos ficam, mesmo em celular fraco.</string>
+
+    <!-- Plag Launcher: Modo Repouso -->
+    <string name="rest_mode_button">Modo Repouso</string>
+    <string name="rest_mode_hint">Modo Repouso · toque duas vezes para sair</string>
+    <string name="rest_mode_fps">%1$d FPS</string>
 </resources>

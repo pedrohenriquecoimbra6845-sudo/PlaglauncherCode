@@ -100,6 +100,7 @@ import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.PlagFrameKeeper
+import com.movtery.zalithlauncher.ui.components.PlagRestOverlay
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.TokitoReleaseUpdateDialog
@@ -374,7 +375,7 @@ fun MainScreen(
         val festivals = LocalFestivals.current
         //Christmas snow and bulbs are drawn by a Compose overlay above every card, button and mini wallpaper.
         //Keep the native particle surface for the other festivals only.
-        if (!TokitoPerf.thermalUiConstrained()) {
+        if (!TokitoPerf.thermalUiConstrained() && !TokitoPerf.resting) {
             FestivalEffects(
                 festivals = festivals.filterNot { it == Festival.CHRISTMAS },
                 modifier = Modifier.fillMaxSize().zIndex(40f)
@@ -395,6 +396,9 @@ fun MainScreen(
 
         //Plag Launcher: the menu draws a frame on every refresh of the screen (the Hz of the phone), also when it is still
         PlagFrameKeeper(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.BottomEnd))
+
+        //Plag Launcher: the Rest mode (black screen, lowest brightness) over everything
+        PlagRestOverlay()
     }
 }
 

@@ -200,7 +200,7 @@ object TokitoPerf {
      * Nothing else changes (the moving background, the blur and the flames stay as they are). It is a state read,
      * so the animations that read it inside their draw scopes change by themselves.
      */
-    fun lightUi(): Boolean = launching || introPlaying || PlagFluid.level >= 1 || lowGpuMode()
+    fun lightUi(): Boolean = launching || introPlaying || resting || PlagFluid.level >= 1 || lowGpuMode()
 
     /**
      * true (in the game process) while the game is simply being played: the game menu is closed and the control editor is
@@ -216,6 +216,12 @@ object TokitoPerf {
      */
     var launching by mutableStateOf(false)
 
+    /**
+     * true while the Rest mode is on (black screen, lowest brightness): what moves on its own is held still and the
+     * background video is paused. The settings of the animations and videos are not touched.
+     */
+    var resting by mutableStateOf(false)
+
     /** true while the opening video plays over the launcher (the launcher under it holds its moving colors still) */
     var introPlaying by mutableStateOf(false)
 
@@ -225,7 +231,7 @@ object TokitoPerf {
      * never freeze the user's animated wallpaper or Mini Wallpapers. The activity lifecycle already
      * pauses playback when the app leaves the foreground.
      */
-    fun pauseVideo(): Boolean = launching && !introPlaying
+    fun pauseVideo(): Boolean = (launching && !introPlaying) || resting
 
     private const val SUPER_BACKUP = "tokito_super_backup.txt"
     private const val UNCAP_BACKUP = "tokito_uncap_backup.txt"

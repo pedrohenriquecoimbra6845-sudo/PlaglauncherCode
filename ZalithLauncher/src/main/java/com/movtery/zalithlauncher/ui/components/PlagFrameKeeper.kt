@@ -34,7 +34,8 @@ import kotlinx.coroutines.delay
  *
  * It is one 2 dp box that redraws itself once per frame with a color that is invisible (1/255 of opacity). The clock is read
  * only in the draw phase, so nothing is recomposed and nothing else is redrawn. There is no FPS limit anywhere in it.
- * It sleeps while the game is launching, while the game itself is shown and when Android reports a severe thermal state.
+ * It sleeps while the game is launching, while the game itself is shown, in the Rest mode and in the Clean menu
+ * (the heat of the phone does not matter).
  */
 @Composable
 fun PlagFrameKeeper(modifier: Modifier = Modifier) {
@@ -43,7 +44,7 @@ fun PlagFrameKeeper(modifier: Modifier = Modifier) {
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                if (TokitoPerf.launching || TokitoPerf.gameplayUi || TokitoPerf.thermalUiConstrained()) {
+                if (TokitoPerf.launching || TokitoPerf.gameplayUi || TokitoPerf.resting || TokitoPerf.thermalUiConstrained()) {
                     delay(250L)
                     continue
                 }

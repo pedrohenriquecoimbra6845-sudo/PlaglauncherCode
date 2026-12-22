@@ -4214,4 +4214,9 @@
     <string name="clean_menu_desc_0_ok">Automatic: this phone is fine, so the menu keeps every effect. It only turns on by itself on an old or weak phone.</string>
     <string name="clean_menu_desc_1">Always clean: no blur glass, no flowing colors, no festival effects.</string>
     <string name="clean_menu_desc_2">Never clean: every effect stays, even on a weak phone.</string>
+
+    <!-- Plag Launcher: Rest mode -->
+    <string name="rest_mode_button">Rest mode</string>
+    <string name="rest_mode_hint">Rest mode · double tap to leave</string>
+    <string name="rest_mode_fps">%1$d FPS</string>
 </resources>
