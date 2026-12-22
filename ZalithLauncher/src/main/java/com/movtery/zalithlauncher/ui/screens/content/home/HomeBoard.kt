@@ -411,14 +411,22 @@ private fun HomeBoardContent(
                             onClick = onOpenWallpaperSettings
                         )
                     }
-                    FlowRow(
+                    Row(
                         modifier = tilesModifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        rightTiles.forEachIndexed { index, tile ->
-                            StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
+                        FlowRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rightTiles.forEachIndexed { index, tile ->
+                                StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
+                            }
                         }
+                        // Keep the vertical mini wallpaper in its own fixed slot. It must never
+                        // become a FlowRow child, otherwise it can wrap over the action buttons.
                         if (tallOn) {
                             HomeBoardWallpaper(
                                 tall = true,
@@ -470,20 +478,23 @@ private fun HomeBoardContent(
                     restTiles.forEachIndexed { index, tile ->
                         StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
                     }
-                    if (tallOn) {
-                        HomeBoardWallpaper(
-                            tall = true,
-                            frameWidth = homeBoardWallpaperWidth(tall = true, height = CompactBigTileHeight),
-                            frameHeight = CompactBigTileHeight,
-                            visible = isVisible,
-                            modifier = Modifier.graphicsLayer {
+                }
+                // The vertical wallpaper is kept outside the button FlowRow on compact layouts too.
+                if (tallOn) {
+                    HomeBoardWallpaper(
+                        tall = true,
+                        frameWidth = homeBoardWallpaperWidth(tall = true, height = CompactBigTileHeight),
+                        frameHeight = CompactBigTileHeight,
+                        visible = isVisible,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .graphicsLayer {
                                 translationY = boardScrollState.value * 0.08f
                                 scaleX = 1.015f
                                 scaleY = 1.015f
                             },
-                            onClick = onOpenWallpaperSettings
-                        )
-                    }
+                        onClick = onOpenWallpaperSettings
+                    )
                 }
                 if (wideOn) {
                     val wideWidth = minOf(boardMaxWidth, 360.dp)
