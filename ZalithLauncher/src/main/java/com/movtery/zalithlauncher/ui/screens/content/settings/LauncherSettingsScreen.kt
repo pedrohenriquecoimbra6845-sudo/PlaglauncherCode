@@ -165,6 +165,14 @@ fun LauncherSettingsScreen(
         ) {
             var selectedSection by remember { mutableStateOf("Layouts") }
             var overlayOpen by remember { mutableStateOf(false) }
+            //Plag Launcher r0.2.4: the "Layout" button of the home screen asks for the Layouts tab to open
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                if (com.movtery.zalithlauncher.ui.screens.content.home.PlagNavRequest.openLayouts) {
+                    com.movtery.zalithlauncher.ui.screens.content.home.PlagNavRequest.openLayouts = false
+                    selectedSection = "Layouts"
+                    overlayOpen = true
+                }
+            }
 
             Column(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),

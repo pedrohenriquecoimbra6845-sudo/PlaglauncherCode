@@ -71,7 +71,9 @@ import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeBoard
+import com.movtery.zalithlauncher.ui.screens.content.home.PlagNavRequest
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeGrid
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeLibraryCategory
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeMainStrip
@@ -165,6 +167,16 @@ fun LauncherScreen(
             )
         }
 
+        //Plag Launcher r0.2.4: the "Layout" button of the home opens the Layouts tab of the launcher settings
+        val openLayouts: () -> Unit = {
+            PlagNavRequest.openLayouts = true
+            backStackViewModel.mainScreen.removeAndNavigateTo(
+                removes = backStackViewModel.clearBeforeNavKeys,
+                screenKey = backStackViewModel.settingsScreen
+            )
+            backStackViewModel.settingsScreen.backStack.navigateOnce(NormalNavKey.Settings.Launcher)
+        }
+
         var showCustomize by remember { mutableStateOf(false) }
         var showWallpaper by remember { mutableStateOf(false) }
         var showCards by remember { mutableStateOf(false) }
@@ -200,6 +212,8 @@ fun LauncherScreen(
                         onOpenWallpaperSettings = { showWallpaper = true },
                         onOpenAllCards = { showCards = true },
                         onCustomize = { showCustomize = true },
+                        onLaunchGame = onLaunchGame,
+                        onOpenLayouts = openLayouts,
                         hero = { heroWidth, heroHeight ->
                             TokitoHero(
                                 modifier = Modifier

@@ -4219,4 +4219,18 @@
     <string name="rest_mode_button">Rest mode</string>
     <string name="rest_mode_hint">Rest mode · double tap to leave</string>
     <string name="rest_mode_fps">%1$d FPS</string>
+
+    <!-- Plag Launcher r0.2.4: home screen panel -->
+    <string name="showcase_layout">Layout</string>
+    <string name="showcase_social">Social media</string>
+    <string name="showcase_title">Your Minecraft, Your Game</string>
+    <string name="showcase_no_versions">Install a version and it shows up here</string>
+    <string name="showcase_change_bg">Change the background</string>
+    <string name="showcase_reset_bg">Back to the first-entry picture</string>
+    <string name="showcase_social_title">Plag Launcher social media</string>
+    <string name="showcase_honor_1">Made with honor by pedznb and Claude</string>
+    <string name="showcase_honor_2">Based on Zalith Launcher 2, by MovTery and contributors</string>
+    <string name="showcase_honor_3">Unofficial modified version: all honor to the original creators</string>
+    <string name="showcase_honor_4">With respect to Cryogenic Launcher, Zalith Launcher and Mojo Launcher</string>
+    <string name="showcase_honor_5">Honor to everyone who builds this Minecraft community</string>
 </resources>

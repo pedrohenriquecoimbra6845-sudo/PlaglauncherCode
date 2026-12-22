@@ -164,7 +164,9 @@ fun HomeBoard(
     onCustomize: () -> Unit,
     hero: @Composable (width: Dp, height: Dp) -> Unit,
     modifier: Modifier = Modifier,
-    tilesModifier: Modifier = Modifier
+    tilesModifier: Modifier = Modifier,
+    onLaunchGame: (com.movtery.zalithlauncher.game.version.installed.Version) -> Unit = {},
+    onOpenLayouts: () -> Unit = {}
 ) {
     HomeTilesHost(
         onOpenLibrary = onOpenLibrary,
@@ -180,7 +182,9 @@ fun HomeBoard(
             onOpenWallpaperSettings = onOpenWallpaperSettings,
             hero = hero,
             modifier = modifier,
-            tilesModifier = tilesModifier
+            tilesModifier = tilesModifier,
+            onLaunchGame = onLaunchGame,
+            onOpenLayouts = onOpenLayouts
         )
     }
 }
@@ -194,7 +198,9 @@ private fun HomeBoardContent(
     onOpenWallpaperSettings: () -> Unit,
     hero: @Composable (Dp, Dp) -> Unit,
     modifier: Modifier,
-    tilesModifier: Modifier
+    tilesModifier: Modifier,
+    onLaunchGame: (com.movtery.zalithlauncher.game.version.installed.Version) -> Unit,
+    onOpenLayouts: () -> Unit
 ) {
     val updates by TokitoUpdates.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -528,6 +534,9 @@ private fun HomeBoardContent(
                     }
                 }
             }
+
+            //Plag Launcher r0.2.4: the "screen" of the home (picture, title, squares of the versions, honor line, buttons)
+            HomeShowcase(onLaunchGame = onLaunchGame, onOpenLayouts = onOpenLayouts)
 
             // Visible project credits at the bottom of the home screen.
             Column(

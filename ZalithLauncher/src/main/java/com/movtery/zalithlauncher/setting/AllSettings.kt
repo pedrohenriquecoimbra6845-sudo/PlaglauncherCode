@@ -1069,6 +1069,9 @@ object AllSettings : SettingsRegistry() {
      */
     val plagCleanMenuMode = intSetting("plagCleanMenuMode", 0, 0, 2)
 
+    /** Plag Launcher r0.2.4: file name (in the files folder of the app) of the picture that the player put on the home screen, empty = the picture of the first entry. */
+    val homeShowcaseImage = stringSetting("homeShowcaseImage", "")
+
     /**
      * Plag Launcher: run the Plag Booster by itself right before the game starts
      */

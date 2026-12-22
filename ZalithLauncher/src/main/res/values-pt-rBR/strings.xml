@@ -2691,4 +2691,18 @@
     <string name="rest_mode_button">Modo Repouso</string>
     <string name="rest_mode_hint">Modo Repouso · toque duas vezes para sair</string>
     <string name="rest_mode_fps">%1$d FPS</string>
+
+    <!-- Plag Launcher r0.2.4: painel da tela inicial -->
+    <string name="showcase_layout">Layout</string>
+    <string name="showcase_social">Redes Sociais</string>
+    <string name="showcase_title">Seu Minecraft, Seu Jogo</string>
+    <string name="showcase_no_versions">Instale uma versão e ela aparece aqui</string>
+    <string name="showcase_change_bg">Trocar o fundo</string>
+    <string name="showcase_reset_bg">Voltar para a imagem da primeira entrada</string>
+    <string name="showcase_social_title">Redes sociais do Plag Launcher</string>
+    <string name="showcase_honor_1">Feito com honra por pedznb e Claude</string>
+    <string name="showcase_honor_2">Baseado no Zalith Launcher 2, de MovTery e colaboradores</string>
+    <string name="showcase_honor_3">Versão modificada não oficial: toda a honra aos criadores originais</string>
+    <string name="showcase_honor_4">Com respeito ao Cryogenic Launcher, ao Zalith Launcher e ao Mojo Launcher</string>
+    <string name="showcase_honor_5">Honra a todos que constroem esta comunidade de Minecraft</string>
 </resources>
