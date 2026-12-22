@@ -68,6 +68,7 @@ import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.tokito.TokitoRestart
 import com.movtery.zalithlauncher.tokito.TokitoStream
 import com.movtery.zalithlauncher.ui.theme.FpsLight
+import com.movtery.zalithlauncher.ui.components.AntiStutterCard
 import com.movtery.zalithlauncher.ui.components.MenuListLayout
 import com.movtery.zalithlauncher.ui.components.MenuSliderLayout
 import com.movtery.zalithlauncher.ui.components.MenuSwitchButton
@@ -160,6 +161,9 @@ internal fun TokitoPerformancePage(
             HardwareInfo()
 
             FluidCard()
+
+            //Plag Launcher: AntiStutter of the camera and the button "Registrar travadas"
+            AntiStutterCard(modifier = Modifier.fillMaxWidth())
         }
 
         //-------------------------------------------------------------------------------------- what can be changed
