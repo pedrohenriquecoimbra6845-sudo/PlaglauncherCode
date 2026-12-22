@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import android.net.Uri
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -323,7 +324,7 @@ fun LauncherSettingsScreen(
                 )
             }
 
-            Text("Cores e Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+            Text("Cores e Tema", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             //Plag Launcher: Cores Plag (arco-íris, gradiente e grafite), o extra de R$ 1 que vale em todos os temas
             AnimatedItem { ctx ->
                 SettingsCard(
@@ -372,122 +373,6 @@ fun LauncherSettingsScreen(
                     )
                 }
             }
-
-            //启动器背景设置板块
-            LocalBackgroundViewModel.current?.let { backgroundViewModel ->
-                AnimatedItem { ctx ->
-                    SettingsCardColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animated(ctx)
-                    ) {
-                        SettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Top
-                        ) {
-                            CustomBackground(
-                                modifier = Modifier.fillMaxWidth(),
-                                backgroundViewModel = backgroundViewModel,
-                                submitError = submitError
-                            )
-                        }
-
-                        IntSliderSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
-                            unit = AllSettings.launcherBackgroundOpacity,
-                            title = stringResource(R.string.settings_launcher_background_opacity_title),
-                            summary = stringResource(R.string.settings_launcher_background_opacity_summary),
-                            valueRange = AllSettings.launcherBackgroundOpacity.floatRange,
-                            suffix = "%",
-                            enabled = backgroundViewModel.isValid,
-                            fineTuningControl = true
-                        )
-
-                        //Plag Launcher: colors of the background (video, GIF and picture): saturation, brightness and contrast
-                        IntSliderSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
-                            unit = AllSettings.backgroundSaturation,
-                            title = stringResource(R.string.plag_bg_saturation_title),
-                            summary = stringResource(R.string.plag_bg_saturation_summary),
-                            valueRange = AllSettings.backgroundSaturation.floatRange,
-                            suffix = "%",
-                            enabled = backgroundViewModel.isValid,
-                            fineTuningControl = true
-                        )
-
-                        IntSliderSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
-                            unit = AllSettings.backgroundBrightness,
-                            title = stringResource(R.string.plag_bg_brightness_title),
-                            summary = stringResource(R.string.plag_bg_brightness_summary),
-                            valueRange = AllSettings.backgroundBrightness.floatRange,
-                            suffix = "",
-                            enabled = backgroundViewModel.isValid,
-                            fineTuningControl = true
-                        )
-
-                        IntSliderSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
-                            unit = AllSettings.backgroundContrast,
-                            title = stringResource(R.string.plag_bg_contrast_title),
-                            summary = stringResource(R.string.plag_bg_contrast_summary),
-                            valueRange = AllSettings.backgroundContrast.floatRange,
-                            suffix = "%",
-                            enabled = backgroundViewModel.isValid,
-                            fineTuningControl = true
-                        )
-
-                        IntSliderSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Bottom,
-                            unit = AllSettings.backgroundBlur,
-                            title = stringResource(R.string.settings_title_blur),
-                            summary = stringResource(R.string.settings_launcher_background_blur_summary),
-                            valueRange = AllSettings.backgroundBlur.floatRange,
-                            suffix = "Dp",
-                            enabled = backgroundViewModel.isValid,
-                            fineTuningControl = true,
-                            appendContent = {
-                                val unit = AllSettings.backgroundBlurType
-                                val state = unit.state
-                                IconButton(
-                                    modifier = Modifier
-                                        .padding(start = 12.dp)
-                                        .size(32.dp),
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = DisabledAlpha),
-                                        disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = DisabledAlpha),
-                                    ),
-                                    onClick = {
-                                        unit.save(state.switch())
-                                    },
-                                    enabled = backgroundViewModel.isValid,
-                                ) {
-                                    Crossfade(
-                                        targetState = state
-                                    ) { target ->
-                                        val painter = when (target) {
-                                            BackgroundBlur.Background -> painterResource(R.drawable.ic_blur_circular_outlined)
-                                            BackgroundBlur.Foreground -> painterResource(R.drawable.ic_blur_circular_filled)
-                                        }
-                                        Icon(
-                                            painter = painter,
-                                            contentDescription = null
-                                        )
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
 
                                 }
                                 "Botões" -> {
@@ -606,8 +491,124 @@ fun LauncherSettingsScreen(
                                     }
                                 }
                                 "Vídeo" -> {
-                                    Text("Configurações de Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+                                    Text("Vídeo e fundo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
                                     val hasVideoBackground = LocalBackgroundViewModel.current?.let { it.isValid && it.isVideo } == true
+                                    //Plag Launcher r0.2.4: o vídeo (ou imagem) de fundo e os ajustes dele ficam aqui, fora do Tema
+            //启动器背景设置板块
+            LocalBackgroundViewModel.current?.let { backgroundViewModel ->
+                AnimatedItem { ctx ->
+                    SettingsCardColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animated(ctx)
+                    ) {
+                        SettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Top
+                        ) {
+                            CustomBackground(
+                                modifier = Modifier.fillMaxWidth(),
+                                backgroundViewModel = backgroundViewModel,
+                                submitError = submitError
+                            )
+                        }
+
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
+                            unit = AllSettings.launcherBackgroundOpacity,
+                            title = stringResource(R.string.settings_launcher_background_opacity_title),
+                            summary = stringResource(R.string.settings_launcher_background_opacity_summary),
+                            valueRange = AllSettings.launcherBackgroundOpacity.floatRange,
+                            suffix = "%",
+                            enabled = backgroundViewModel.isValid,
+                            fineTuningControl = true
+                        )
+
+                        //Plag Launcher: colors of the background (video, GIF and picture): saturation, brightness and contrast
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
+                            unit = AllSettings.backgroundSaturation,
+                            title = stringResource(R.string.plag_bg_saturation_title),
+                            summary = stringResource(R.string.plag_bg_saturation_summary),
+                            valueRange = AllSettings.backgroundSaturation.floatRange,
+                            suffix = "%",
+                            enabled = backgroundViewModel.isValid,
+                            fineTuningControl = true
+                        )
+
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
+                            unit = AllSettings.backgroundBrightness,
+                            title = stringResource(R.string.plag_bg_brightness_title),
+                            summary = stringResource(R.string.plag_bg_brightness_summary),
+                            valueRange = AllSettings.backgroundBrightness.floatRange,
+                            suffix = "",
+                            enabled = backgroundViewModel.isValid,
+                            fineTuningControl = true
+                        )
+
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
+                            unit = AllSettings.backgroundContrast,
+                            title = stringResource(R.string.plag_bg_contrast_title),
+                            summary = stringResource(R.string.plag_bg_contrast_summary),
+                            valueRange = AllSettings.backgroundContrast.floatRange,
+                            suffix = "%",
+                            enabled = backgroundViewModel.isValid,
+                            fineTuningControl = true
+                        )
+
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Bottom,
+                            unit = AllSettings.backgroundBlur,
+                            title = stringResource(R.string.settings_title_blur),
+                            summary = stringResource(R.string.settings_launcher_background_blur_summary),
+                            valueRange = AllSettings.backgroundBlur.floatRange,
+                            suffix = "Dp",
+                            enabled = backgroundViewModel.isValid,
+                            fineTuningControl = true,
+                            appendContent = {
+                                val unit = AllSettings.backgroundBlurType
+                                val state = unit.state
+                                IconButton(
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .size(32.dp),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = DisabledAlpha),
+                                        disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = DisabledAlpha),
+                                    ),
+                                    onClick = {
+                                        unit.save(state.switch())
+                                    },
+                                    enabled = backgroundViewModel.isValid,
+                                ) {
+                                    Crossfade(
+                                        targetState = state
+                                    ) { target ->
+                                        val painter = when (target) {
+                                            BackgroundBlur.Background -> painterResource(R.drawable.ic_blur_circular_outlined)
+                                            BackgroundBlur.Foreground -> painterResource(R.drawable.ic_blur_circular_filled)
+                                        }
+                                        Icon(
+                                            painter = painter,
+                                            contentDescription = null
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+                                    Text("Volume e abertura", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp))
                                     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
                                         IntSliderSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
@@ -619,35 +620,6 @@ fun LauncherSettingsScreen(
                                             suffix = "%",
                                             enabled = hasVideoBackground,
                                             fineTuningControl = true
-                                        )
-                                        IntSliderSettingsCard(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Middle,
-                                            unit = AllSettings.backgroundSaturation,
-                                            title = "Saturação do vídeo",
-                                            summary = "Ajusta a intensidade das cores do vídeo de fundo.",
-                                            valueRange = AllSettings.backgroundSaturation.floatRange,
-                                            suffix = "%",
-                                            enabled = hasVideoBackground
-                                        )
-                                        IntSliderSettingsCard(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Middle,
-                                            unit = AllSettings.backgroundBrightness,
-                                            title = "Brilho do vídeo",
-                                            summary = "Ajusta a luminosidade do vídeo de fundo.",
-                                            valueRange = AllSettings.backgroundBrightness.floatRange,
-                                            enabled = hasVideoBackground
-                                        )
-                                        IntSliderSettingsCard(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Middle,
-                                            unit = AllSettings.backgroundContrast,
-                                            title = "Contraste do vídeo",
-                                            summary = "Ajusta o contraste do vídeo de fundo.",
-                                            valueRange = AllSettings.backgroundContrast.floatRange,
-                                            suffix = "%",
-                                            enabled = hasVideoBackground
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
@@ -1170,13 +1142,7 @@ private fun CustomBackground(
     )
 
     val importErrorText = stringResource(R.string.error_import_image)
-    val filePicker = rememberLauncherForActivityResult(
-        contract = MediaPickerContract(
-            allowImages = true,
-            allowVideos = true,
-            allowMultiple = false
-        )
-    ) { result ->
+    val importPicked: (List<Uri>?) -> Unit = { result ->
         if (result != null) {
             TaskSystem.submitTask(
                 Task.runTask(
@@ -1198,9 +1164,35 @@ private fun CustomBackground(
             )
         }
     }
+    val filePicker = rememberLauncherForActivityResult(
+        contract = MediaPickerContract(
+            allowImages = true,
+            allowVideos = true,
+            allowMultiple = false
+        ),
+        onResult = importPicked
+    )
+    //Plag Launcher r0.2.4: the explicit "Carregar vídeo" and "Carregar imagem" buttons
+    val videoPicker = rememberLauncherForActivityResult(
+        contract = MediaPickerContract(
+            allowImages = false,
+            allowVideos = true,
+            allowMultiple = false
+        ),
+        onResult = importPicked
+    )
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = MediaPickerContract(
+            allowImages = true,
+            allowVideos = false,
+            allowMultiple = false
+        ),
+        onResult = importPicked
+    )
 
+    Column(modifier = modifier) {
     Row(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1230,6 +1222,24 @@ private fun CustomBackground(
                 }
             )
         }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        IconTextButton(
+            painter = painterResource(R.drawable.ic_video_settings),
+            text = stringResource(R.string.plag_load_video),
+            onClick = { videoPicker.launch(Unit) }
+        )
+        IconTextButton(
+            painter = painterResource(R.drawable.ic_image_outlined),
+            text = stringResource(R.string.plag_load_image),
+            onClick = { imagePicker.launch(Unit) }
+        )
+    }
     }
 }
 

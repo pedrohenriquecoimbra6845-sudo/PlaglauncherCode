@@ -2705,4 +2705,8 @@
     <string name="showcase_honor_3">Versão modificada não oficial: toda a honra aos criadores originais</string>
     <string name="showcase_honor_4">Com respeito ao Cryogenic Launcher, ao Zalith Launcher e ao Mojo Launcher</string>
     <string name="showcase_honor_5">Honra a todos que constroem esta comunidade de Minecraft</string>
+
+    <!-- Plag Launcher r0.2.4: botões do vídeo/imagem de fundo -->
+    <string name="plag_load_video">Carregar vídeo</string>
+    <string name="plag_load_image">Carregar imagem</string>
 </resources>

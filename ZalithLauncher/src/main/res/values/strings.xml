@@ -4233,4 +4233,8 @@
     <string name="showcase_honor_3">Unofficial modified version: all honor to the original creators</string>
     <string name="showcase_honor_4">With respect to Cryogenic Launcher, Zalith Launcher and Mojo Launcher</string>
     <string name="showcase_honor_5">Honor to everyone who builds this Minecraft community</string>
+
+    <!-- Plag Launcher r0.2.4: background video/image buttons -->
+    <string name="plag_load_video">Load video</string>
+    <string name="plag_load_image">Load image</string>
 </resources>
