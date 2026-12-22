@@ -450,20 +450,6 @@ private fun HomeBoardContent(
                         .height(stackedHeight),
                     horizontalArrangement = Arrangement.spacedBy(BoardGap)
                 ) {
-                    if (tallOn) {
-                        HomeBoardWallpaper(
-                            tall = true,
-                            frameWidth = homeBoardWallpaperWidth(tall = true, height = stackedHeight),
-                            frameHeight = stackedHeight,
-                            visible = isVisible,
-                            modifier = Modifier.graphicsLayer {
-                                translationY = boardScrollState.value * 0.16f
-                                scaleX = 1.025f
-                                scaleY = 1.025f
-                            },
-                            onClick = onOpenWallpaperSettings
-                        )
-                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -483,6 +469,20 @@ private fun HomeBoardContent(
                     TimeTile(timeTile, BigShapes[1])
                     restTiles.forEachIndexed { index, tile ->
                         StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                    }
+                    if (tallOn) {
+                        HomeBoardWallpaper(
+                            tall = true,
+                            frameWidth = homeBoardWallpaperWidth(tall = true, height = CompactBigTileHeight),
+                            frameHeight = CompactBigTileHeight,
+                            visible = isVisible,
+                            modifier = Modifier.graphicsLayer {
+                                translationY = boardScrollState.value * 0.08f
+                                scaleX = 1.015f
+                                scaleY = 1.015f
+                            },
+                            onClick = onOpenWallpaperSettings
+                        )
                     }
                 }
                 if (wideOn) {
