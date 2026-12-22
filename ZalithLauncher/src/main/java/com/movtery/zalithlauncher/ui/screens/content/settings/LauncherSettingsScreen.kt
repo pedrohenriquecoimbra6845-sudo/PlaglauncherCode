@@ -253,7 +253,12 @@ fun LauncherSettingsScreen(
                 modifier = Modifier.widthIn(min = 320.dp, max = 1040.dp),
                 properties = DialogProperties(usePlatformDefaultWidth = false),
                 onDismissRequest = { overlayOpen = false },
-                title = { Text(selectedSection) },
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                textContentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 8.dp,
+                title = { Text(selectedSection, style = MaterialTheme.typography.titleLarge) },
                 text = {
                     Box(Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 760.dp)) {
                         AnimatedColumn(
@@ -495,7 +500,7 @@ fun LauncherSettingsScreen(
                                             summary = "Ajuste a transparência do fundo dos botões.",
                                             valueRange = AllSettings.launcherButtonOpacity.floatRange,
                                             suffix = "%",
-                                            enabled = allowed
+                                            enabled = allowed && AllSettings.launcherButtonBackground.state != com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT
                                         )
                                         IntSliderSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
@@ -663,8 +668,8 @@ fun LauncherSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
                         unit = AllSettings.plagPunkAnimation,
-                        title = "LEDs e animação PlagPunk",
-                        summary = "Desliga os efeitos de brilho e movimento LED do tema PlagPunk, sem alterar o restante do visual."
+                        title = "LEDs nas bordas do PlagPunk",
+                        summary = "Ativa ou desativa somente os contornos luminosos animados nas bordas. O restante das animações e cores do Launcher continua funcionando."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
