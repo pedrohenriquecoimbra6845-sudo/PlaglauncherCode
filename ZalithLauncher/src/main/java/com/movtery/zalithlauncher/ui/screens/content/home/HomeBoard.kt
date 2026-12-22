@@ -392,14 +392,15 @@ private fun HomeBoardContent(
                     }
                 }
 
-                //second row: small tiles split on both sides of the centered horizontal wallpaper
+                // The horizontal Mini Wallpaper is anchored directly below the PLAY card.
+                // This avoids the old three-column squeeze, exposed gaps and overlap with Copyright.
                 val splitIndex = (restTiles.size + 1) / 2
                 val leftTiles = restTiles.take(splitIndex)
                 val rightTiles = restTiles.drop(splitIndex)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(BoardGap),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
                     FlowRow(
                         modifier = tilesModifier.weight(1f),
@@ -411,35 +412,36 @@ private fun HomeBoardContent(
                             StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
                         }
                     }
-                    if (wideOn) {
-                        val wideWidth = minOf(heroWidth * 1.35f, boardMaxWidth * 0.30f)
-                        Box(
-                            modifier = Modifier
-                                .width(wideWidth)
-                                .height(wideWidth / WideAspect)
-                                .clip(RoundedCornerShape(18.dp))
-                        ) {
-                            HomeBoardWallpaper(
-                                tall = false,
-                                frameWidth = wideWidth,
-                                frameHeight = wideWidth / WideAspect,
-                                visible = isVisible,
-                                modifier = Modifier.graphicsLayer {
-                                    translationY = boardScrollState.value * 0.08f
-                                    scaleX = 1f
-                                    scaleY = 1f
-                                },
-                                onClick = onOpenWallpaperSettings
-                            )
-                        }
-                    }
-                    FlowRow(
-                        modifier = tilesModifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Column(
+                        modifier = Modifier.width(heroWidth),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        rightTiles.forEachIndexed { index, tile ->
-                            StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
+                        if (wideOn) {
+                            val wideHeight = heroWidth / WideAspect
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(wideHeight)
+                                    .clip(RoundedCornerShape(18.dp))
+                            ) {
+                                HomeBoardWallpaper(
+                                    tall = false,
+                                    frameWidth = heroWidth,
+                                    frameHeight = wideHeight,
+                                    visible = isVisible,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onClick = onOpenWallpaperSettings
+                                )
+                            }
+                        }
+                        FlowRow(
+                            modifier = tilesModifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rightTiles.forEachIndexed { index, tile ->
+                                StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
+                            }
                         }
                     }
                 }
