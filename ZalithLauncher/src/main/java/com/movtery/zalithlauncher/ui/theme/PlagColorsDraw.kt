@@ -131,7 +131,7 @@ fun launcherButtonShape(fallback: Shape): Shape {
         style == LauncherStyle.TRANSPARENT ||
         style == LauncherStyle.MINECRAFT
     if (!supported) return fallback
-    return if (AllSettings.launcherButtonCorners.state == 0) {
+    return if (AllSettings.launcherButtonCorners.state == com.movtery.zalithlauncher.setting.LauncherButtonCorners.POINTED) {
         CutCornerShape(12.dp)
     } else {
         RoundedCornerShape(PlagCorners.of(16.dp))
@@ -165,7 +165,7 @@ fun Modifier.plagButtonSurface(
     } else {
         Color(0xFFF8F8F8)
     }
-    val base = if (supported && customBackground == 1) {
+    val base = if (supported && customBackground == com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID) {
         this.drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
             onDrawBehind { drawOutline(outline = outline, color = customColor) }
@@ -178,7 +178,7 @@ fun Modifier.plagButtonSurface(
         val corner = 18.dp.toPx().coerceAtMost(size.minDimension / 2f)
         onDrawWithContent {
             drawContent()
-            if (supported && palette == null && customBackground == 0) {
+            if (supported && palette == null && customBackground == com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT) {
                 //Transparent means no additional fill; the button keeps only its own content.
             }
             if (palette != null) {
