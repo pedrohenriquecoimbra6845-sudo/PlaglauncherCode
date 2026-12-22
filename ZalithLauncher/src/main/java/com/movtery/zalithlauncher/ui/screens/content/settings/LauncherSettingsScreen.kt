@@ -487,14 +487,24 @@ fun LauncherSettingsScreen(
                                         com.movtery.zalithlauncher.ui.theme.LauncherStyle.MINECRAFT
                                     )
                                     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
-                                        ListSettingsCard(
+                                        IntSliderSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
                                             position = CardPosition.Top,
-                                            unit = AllSettings.launcherButtonCorners,
-                                            items = com.movtery.zalithlauncher.setting.LauncherButtonCorners.values().toList(),
-                                            title = "Formato das bordas",
-                                            summary = "Escolha entre bordas pontudas ou curvas.",
-                                            getItemText = { if (it == com.movtery.zalithlauncher.setting.LauncherButtonCorners.POINTED) "Pontudas" else "Curvas" },
+                                            unit = AllSettings.launcherButtonOpacity,
+                                            title = "Opacidade do fundo",
+                                            summary = "Ajuste a transparência do fundo dos botões.",
+                                            valueRange = AllSettings.launcherButtonOpacity.floatRange,
+                                            suffix = "%",
+                                            enabled = allowed
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.launcherButtonCornerRoundness,
+                                            title = "Cantos pontudos ou curvos",
+                                            summary = "0% deixa os cantos retos; 100% deixa os cantos arredondados.",
+                                            valueRange = AllSettings.launcherButtonCornerRoundness.floatRange,
+                                            suffix = "%",
                                             enabled = allowed
                                         )
                                         ListSettingsCard(
@@ -525,39 +535,49 @@ fun LauncherSettingsScreen(
                                         }
                                         val context = LocalContext.current
                                         val scope = rememberCoroutineScope()
-                                        val gifPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                                        val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                                             if (uri != null) scope.launch {
-                                                val result = com.movtery.zalithlauncher.tokito.TokitoHomeMedia.importGif(
+                                                val result = com.movtery.zalithlauncher.tokito.TokitoHomeMedia.importButtonImage(
                                                     context, uri, "button_corner"
                                                 )
                                                 if (result.status == com.movtery.zalithlauncher.tokito.TokitoHomeMedia.Status.OK) {
                                                     AllSettings.launcherButtonCornerGif.save(result.name.orEmpty())
                                                 } else {
-                                                    android.widget.Toast.makeText(context, "Não foi possível importar o GIF (máximo 30 MB).", android.widget.Toast.LENGTH_LONG).show()
+                                                    android.widget.Toast.makeText(context, "Escolha um GIF ou PNG válido de até 30 MB.", android.widget.Toast.LENGTH_LONG).show()
                                                 }
                                             }
                                         }
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.launcherButtonCornerImageCount,
+                                            title = "Quantidade de elementos nos cantos",
+                                            summary = "Escolha de 1 até 10 imagens decorativas.",
+                                            valueRange = AllSettings.launcherButtonCornerImageCount.floatRange,
+                                            enabled = allowed
+                                        )
                                         SettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
                                             position = CardPosition.Bottom
                                         ) {
                                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Text("GIF nos cantos", style = MaterialTheme.typography.titleSmall)
+                                                Text("Imagem nos cantos (GIF ou PNG)", style = MaterialTheme.typography.titleSmall)
                                                 Text(
-                                                    if (AllSettings.launcherButtonCornerGif.state.isBlank()) "Nenhum GIF selecionado."
-                                                    else "GIF selecionado: ${AllSettings.launcherButtonCornerGif.state}",
+                                                    if (AllSettings.launcherButtonCornerGif.state.isBlank()) "Nenhuma imagem selecionada."
+                                                    else "Imagem selecionada: ${AllSettings.launcherButtonCornerGif.state}",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    Button(onClick = { gifPicker.launch(arrayOf("image/gif")) }, enabled = allowed) {
-                                                        Text("Escolher GIF")
+                                                    Button(onClick = { imagePicker.launch(arrayOf("image/gif", "image/png")) }, enabled = allowed) {
+                                                        Text("Escolher GIF/PNG")
                                                     }
                                                     androidx.compose.material3.TextButton(
                                                         onClick = {
                                                             com.movtery.zalithlauncher.tokito.TokitoHomeMedia.clear("button_corner")
                                                             AllSettings.launcherButtonCornerGif.save("")
-                                                        }
+                                                        },
+                                                        enabled = allowed
                                                     ) { Text("Remover") }
                                                 }
                                             }
@@ -565,7 +585,7 @@ fun LauncherSettingsScreen(
                                     }
                                     if (!allowed) {
                                         Text(
-                                            "Esta personalização fica disponível nos temas Liquid Glass, Neon, Transparente e Minecraft.",
+                                            "Esta personalização fica disponível nos temas Liquid Glass, Neon, Transparente e Minecraft. O PlagPunk mantém seu visual próprio.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.padding(8.dp)
