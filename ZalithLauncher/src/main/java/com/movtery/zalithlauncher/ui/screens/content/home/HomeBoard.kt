@@ -312,7 +312,8 @@ private fun HomeBoardContent(
     val boardScrollState = rememberScrollState()
 
     BoxWithConstraints(modifier = modifier) {
-        val chosen = with(LocalDensity.current) { AllSettings.homeHeroWidthPx.state.toDp() }
+        // Plag Launcher: keep the PLAY card at the reference size (453 screen pixels).
+        val chosen = with(LocalDensity.current) { 453.toDp() }
         val boardMaxWidth = maxWidth
         val compact = boardMaxWidth < CompactBelow
         val heroLimit = if (compact) maxWidth else maxWidth * 0.34f
