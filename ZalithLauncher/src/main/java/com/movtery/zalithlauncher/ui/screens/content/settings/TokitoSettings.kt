@@ -227,34 +227,6 @@ fun TokitoStyleSettings(
             summary = stringResource(R.string.tokito_home_anim_summary)
         )
 
-        //optimization modes: PVP, Survival, Brutal and the light and fast chunks
-        SettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                TitleAndSummary(
-                    title = stringResource(R.string.tokito_opt_title),
-                    summary = stringResource(R.string.tokito_opt_summary)
-                )
-                OptimizationPanel()
-            }
-        }
-
-        //fast boot: the game opens sooner (goal: 35 seconds)
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            unit = AllSettings.tokitoFastBoot,
-            title = stringResource(R.string.tokito_fastboot_title),
-            summary = stringResource(R.string.tokito_fastboot_summary)
-        )
-
         //game controls in the style of the launcher
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
