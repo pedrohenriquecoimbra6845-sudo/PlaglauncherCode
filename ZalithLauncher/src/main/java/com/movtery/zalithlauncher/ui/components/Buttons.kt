@@ -97,6 +97,7 @@ fun ScalingActionButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
+    val resolvedShape = launcherButtonShape(shape)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale = animateFloatAsState(
@@ -130,9 +131,9 @@ fun ScalingActionButton(
         modifier = modifier.graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value
-        }.plagButtonSurface(shape),
+        }.plagButtonSurface(resolvedShape),
         enabled = enabled,
-        shape = shape,
+        shape = resolvedShape,
         colors = resolvedColors,
         elevation = elevation,
         border = if (palette != null) null else border,
@@ -233,12 +234,13 @@ fun BaseIconTextButton(
     enabled: Boolean = true,
     onLongClick: () -> Unit = {},
 ) {
+    val resolvedShape = launcherButtonShape(shape)
     val palette = LocalPlagPalette.current
     val contentColor = palette?.let { PlagColors.buttonContentColor(it) } ?: LocalContentColor.current
     Row(
         modifier = modifier
-            .clip(shape = shape)
-            .plagButtonSurface(shape)
+            .clip(shape = resolvedShape)
+            .plagButtonSurface(resolvedShape)
             .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(PaddingValues(horizontal = 8.dp, vertical = 4.dp))
             .alpha(if (enabled) 1f else DisabledAlpha),
