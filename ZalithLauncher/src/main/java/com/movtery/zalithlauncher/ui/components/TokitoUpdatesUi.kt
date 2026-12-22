@@ -57,6 +57,7 @@ import com.movtery.zalithlauncher.tokito.TokitoNotice
 import com.movtery.zalithlauncher.tokito.TokitoNotices
 import com.movtery.zalithlauncher.tokito.TokitoPackInfo
 import com.movtery.zalithlauncher.tokito.TokitoUpdates
+import com.movtery.zalithlauncher.tokito.TokitoReleaseUpdates
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -72,6 +73,7 @@ fun TokitoNoticesDialog(
     onDismiss: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val releaseState by TokitoReleaseUpdates.state.collectAsStateWithLifecycle()
     var loading by remember { mutableStateOf(true) }
     var notice by remember { mutableStateOf<TokitoNotice?>(TokitoNotices.latest.value) }
 
@@ -79,6 +81,7 @@ fun TokitoNoticesDialog(
         if (notice == null) {
             notice = TokitoNotices.check(force = true)
         }
+        TokitoReleaseUpdates.refresh(force = true)
         loading = false
         notice?.let { AllSettings.tokitoLastNoticeId.save(it.id) }
     }
@@ -122,6 +125,39 @@ fun TokitoNoticesDialog(
                         text = stringResource(R.string.home_notices_none),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                releaseState.release?.let { release ->
+                    Text(
+                        text = "ATUALIZAÇÃO DO PLAG LAUNCHER",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "${release.name} · ${release.tagName}",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    if (release.body.isNotBlank()) {
+                        Text(
+                            text = release.body,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 5,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    val apk = release.assets.firstOrNull { it.fileName.endsWith(".apk", ignoreCase = true) }
+                    IconTextButton(
+                        onClick = {
+                            runCatching {
+                                uriHandler.openUri(apk?.downloadUrl ?: release.htmlUrl)
+                            }.onFailure {
+                                uriHandler.openUri(release.htmlUrl)
+                            }
+                        },
+                        painter = painterResource(R.drawable.ic_download_2_outlined),
+                        text = if (apk != null) "Baixar ${apk.fileName}" else "Abrir página do Release"
                     )
                 }
 
