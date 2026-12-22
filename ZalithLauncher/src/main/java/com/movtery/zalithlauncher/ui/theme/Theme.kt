@@ -642,7 +642,7 @@ fun ZalithLauncherTheme(
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { PlagColors.refreshOwned() } }
     //the slow clock: everything that moves by itself reads it (a few ticks a second, no animation of its own)
     val plagClock = rememberPlagClock()
-    val plagPhase = rememberPlagPhase(premium, clock = plagClock)
+    val plagPhase = rememberPlagPhase(premium, enabled = AllSettings.plagPunkAnimation.state, clock = plagClock)
 
     val targetColorScheme = remember(
         darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle, launcherStyle, glassMode, premium
