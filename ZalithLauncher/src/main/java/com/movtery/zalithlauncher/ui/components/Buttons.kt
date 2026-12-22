@@ -152,7 +152,7 @@ fun MarqueeText(
 fun IconTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     iconSize: Dp = 24.dp,
     painter: Painter,
     text: String,
@@ -183,7 +183,7 @@ fun IconTextButton(
 fun IconTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     iconSize: Dp = 24.dp,
     imageVector: ImageVector,
     text: String,
@@ -214,7 +214,7 @@ fun IconTextButton(
 fun BaseIconTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     icon: @Composable (Modifier) -> Unit,
     text: String,
     style: TextStyle = MaterialTheme.typography.labelMedium,
