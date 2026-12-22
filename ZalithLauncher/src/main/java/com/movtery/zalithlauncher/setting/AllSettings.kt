@@ -395,6 +395,19 @@ object AllSettings : SettingsRegistry() {
      */
     val launcherStyle = enumSetting("launcherStyle", LauncherStyle.TRANSPARENT)
 
+    /** Plag r0.2.4: launcher button corner style (only Liquid Glass, Neon, Transparent and Minecraft). */
+    val launcherButtonCorners = intSetting("launcherButtonCorners", 1, 0..1)
+
+    /** Plag r0.2.4: button background mode: 0 transparent, 1 single color, 2 theme surface. */
+    val launcherButtonBackground = intSetting("launcherButtonBackground", 2, 0..2)
+
+    /** Plag r0.2.4: button custom background ARGB color. */
+    val launcherButtonBackgroundColor = intSetting("launcherButtonBackgroundColor", Color(0xFF252525).toArgb())
+
+    /** Plag r0.2.4: optional animated GIF in the two upper/lower corners of launcher buttons. */
+    val launcherButtonCornerGif = stringSetting("launcherButtonCornerGif", "")
+
+
     /**
      * Plag Launcher: the font of the launcher. "launcher" (the own look of the launcher; the Minecraft font comes by itself
      * with the Minecraft layout), "system", "sans", "minecraft", "lilita" or "custom:<file name>" (a font that the player imported).
