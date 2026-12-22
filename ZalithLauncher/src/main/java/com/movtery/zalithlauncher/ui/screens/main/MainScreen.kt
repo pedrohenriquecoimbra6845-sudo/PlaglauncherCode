@@ -163,7 +163,7 @@ fun MainScreen(
     LaunchedEffect(Unit) {
         TokitoReleaseUpdates.refresh()
     }
-    releaseUpdate.release?.let { release ->
+    if (releaseUpdate.showPrompt) releaseUpdate.release?.let { release ->
         TokitoReleaseUpdateDialog(
             release = release,
             onDismiss = { TokitoReleaseUpdates.dismiss(release.tagName) },
