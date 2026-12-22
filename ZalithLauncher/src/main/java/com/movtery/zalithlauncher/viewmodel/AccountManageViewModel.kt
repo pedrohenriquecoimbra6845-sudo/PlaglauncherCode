@@ -464,7 +464,6 @@ class AccountManageViewModel @AssistedInject constructor(
             showToast = ::emitToast,
             { emitError(it.title, it.message) }
         )
-        onIntent(AccountManageIntent.UpdateMicrosoftLoginOp(MicrosoftLoginOperation.None))
     }
 
     /** 应用选中的皮肤 */
