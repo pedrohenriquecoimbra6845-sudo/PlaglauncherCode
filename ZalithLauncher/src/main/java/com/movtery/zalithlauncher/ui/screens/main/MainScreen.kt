@@ -379,8 +379,14 @@ fun MainScreen(
                 festivals = festivals.filterNot { it == Festival.CHRISTMAS },
                 modifier = Modifier.fillMaxSize().zIndex(40f)
             )
-            if (Festival.CHRISTMAS in festivals && AllSettings.christmasAnimation.state) {
-                ChristmasLightsOverlay(modifier = Modifier.fillMaxSize().zIndex(50f))
+            val xmasSnow = AllSettings.christmasSnow.state
+            val xmasLights = AllSettings.christmasLights.state
+            if (Festival.CHRISTMAS in festivals && AllSettings.christmasAnimation.state && (xmasSnow || xmasLights)) {
+                ChristmasLightsOverlay(
+                    modifier = Modifier.fillMaxSize().zIndex(50f),
+                    snow = xmasSnow,
+                    lights = xmasLights
+                )
             }
         }
 

@@ -31,7 +31,11 @@ import kotlin.math.sin
  * modifies the wallpaper/video underneath.
  */
 @Composable
-fun ChristmasLightsOverlay(modifier: Modifier = Modifier) {
+fun ChristmasLightsOverlay(
+    modifier: Modifier = Modifier,
+    snow: Boolean = true,
+    lights: Boolean = true
+) {
     val transition = rememberInfiniteTransition(label = "ChristmasForeground")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -66,10 +70,10 @@ fun ChristmasLightsOverlay(modifier: Modifier = Modifier) {
             cubicTo(size.width * 0.25f, top + 15.dp.toPx(),
                 size.width * 0.75f, top + 15.dp.toPx(), size.width, top)
         }
-        drawPath(wire, Color(0xCC263238), style = Stroke(width = 2.dp.toPx()))
+        if (lights) drawPath(wire, Color(0xCC263238), style = Stroke(width = 2.dp.toPx()))
 
         //A full-screen snowfall layer, so flakes pass visibly in front of every UI surface.
-        flakes.forEach { flake ->
+        if (snow) flakes.forEach { flake ->
             val x = (flake.x * size.width +
                 sin(phase * 0.7f + flake.phase) * 13.dp.toPx() * flake.drift)
                 .coerceIn(2.dp.toPx(), size.width - 2.dp.toPx())
@@ -91,7 +95,7 @@ fun ChristmasLightsOverlay(modifier: Modifier = Modifier) {
         }
 
         //Bulbs hang across the top edge of the foreground UI, not inside the wallpaper.
-        val count = 21
+        val count = if (lights) 21 else 0
         for (index in 0 until count) {
             val fraction = index / (count - 1f)
             val x = size.width * fraction

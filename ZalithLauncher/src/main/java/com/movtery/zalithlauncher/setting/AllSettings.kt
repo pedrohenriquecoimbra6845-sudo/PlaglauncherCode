@@ -1057,6 +1057,12 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: independently enable Christmas snow and lights. */
     val christmasAnimation = boolSetting("christmasAnimation", true)
 
+    /** Plag Launcher: the Christmas snow (works when the Christmas animation is on). */
+    val christmasSnow = boolSetting("christmasSnow", true)
+
+    /** Plag Launcher: the blinking Christmas lights (work when the Christmas animation is on). */
+    val christmasLights = boolSetting("christmasLights", true)
+
     /**
      * Plag Launcher: the "Clean" menu (no blur glass, no flowing colors, no festival effects, no frame keeper) of the launcher
      * home and of the game menu. 0 = automatic (only on an old or weak phone, never because of the heat), 1 = always, 2 = never.

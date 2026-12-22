@@ -92,6 +92,7 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
+import com.movtery.zalithlauncher.ui.components.CleanMenuCard
 import com.movtery.zalithlauncher.ui.components.IconTextButton
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PlagColorsContent
@@ -498,12 +499,29 @@ fun LauncherSettingsScreen(
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Middle,
                         unit = AllSettings.christmasAnimation,
                         title = "Animação natalina",
-                        summary = "Ativa ou desativa a neve e as luzes de Natal."
+                        summary = "Liga ou desliga todos os efeitos de Natal de uma vez."
+                    )
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = AllSettings.christmasSnow,
+                        title = "Neve",
+                        summary = "A neve que cai na frente do launcher (precisa da animação natalina ligada)."
+                    )
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = AllSettings.christmasLights,
+                        title = "Pisca-pisca",
+                        summary = "As luzes de Natal piscando no topo (precisa da animação natalina ligada)."
                     )
                 }
+            }
+            AnimatedItem { ctx ->
+                CleanMenuCard(modifier = Modifier.fillMaxWidth().animated(ctx))
             }
             //动画设置板块
             AnimatedItem { ctx ->
