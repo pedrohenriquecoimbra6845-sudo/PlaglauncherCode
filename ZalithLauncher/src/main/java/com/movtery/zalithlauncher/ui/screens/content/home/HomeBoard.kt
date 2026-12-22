@@ -48,7 +48,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -86,6 +85,7 @@ import com.movtery.zalithlauncher.tokito.TokitoUpdates
 import com.movtery.zalithlauncher.tokito.music.TokitoMusic
 import com.movtery.zalithlauncher.ui.components.music.TrackCover
 import com.movtery.zalithlauncher.ui.components.music.trackTitleText
+import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import com.movtery.zalithlauncher.ui.theme.tokitoPanel
 import kotlinx.coroutines.delay
@@ -321,7 +321,7 @@ private fun HomeBoardContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(boardScrollState, overscrollEffect = null),
+                .verticalScrollWithBar(boardScrollState),
             verticalArrangement = Arrangement.spacedBy(BoardGap)
         ) {
             // PlagPunk Pre-Beta identity strip; uses the active theme palette.
