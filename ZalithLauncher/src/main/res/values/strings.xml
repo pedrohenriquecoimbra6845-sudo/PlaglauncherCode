@@ -4203,4 +4203,15 @@
     <string name="plag_ms_appid_guide">Step by step</string>
     <string name="plag_ms_appid_azure">Create the app (Azure)</string>
     <string name="plag_ms_appid_mojang">Mojang approval</string>
+
+    <!-- Plag Launcher: Clean menu -->
+    <string name="clean_menu_title">Clean menu</string>
+    <string name="clean_menu_summary">Removes the costly effects (blur glass, flowing colors, festival effects) from the launcher home and from the game menu. The heat of the phone never changes this.</string>
+    <string name="clean_menu_chip_0">Automatic</string>
+    <string name="clean_menu_chip_1">Always</string>
+    <string name="clean_menu_chip_2">Never</string>
+    <string name="clean_menu_desc_0_weak">Automatic: this phone looks old or weak, so the menu is clean.</string>
+    <string name="clean_menu_desc_0_ok">Automatic: this phone is fine, so the menu keeps every effect. It only turns on by itself on an old or weak phone.</string>
+    <string name="clean_menu_desc_1">Always clean: no blur glass, no flowing colors, no festival effects.</string>
+    <string name="clean_menu_desc_2">Never clean: every effect stays, even on a weak phone.</string>
 </resources>

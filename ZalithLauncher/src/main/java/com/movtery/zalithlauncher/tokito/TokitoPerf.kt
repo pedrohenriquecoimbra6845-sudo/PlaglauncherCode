@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.tokito
 
+import android.app.ActivityManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.opengl.EGL14
@@ -71,7 +72,7 @@ object TokitoPerf {
     /** The Twitch or YouTube account of the player says that the live is on (read by the Live accounts screen) */
     var detectedLive by mutableStateOf(false)
 
-    /** Android thermal status (API 29+). Moderate and above activates the lightweight launcher mode. */
+    /** Android thermal status (API 29+). Information only: it does not stop or reduce any animation. */
     var thermalStatus by mutableIntStateOf(0)
         private set
 
@@ -134,20 +135,64 @@ object TokitoPerf {
         }
     }
 
-    /**
-     * Emergency brake only: true when Android itself reports SEVERE (or worse) thermal throttling.
-     * Mali GPUs and a merely warm phone keep every animation, blur, fade and transition (the r0.2.2 "Mali mode" took
-     * them away and the launcher lost its fluid look). It is a state read, so the effects come back by themselves.
-     */
-    fun lowGpuMode(): Boolean = thermalUiConstrained()
+    /** The phone was detected as old or weak (little memory, few cores, Android 10 or older). Never set by the heat. */
+    var weakDevice by mutableStateOf(false)
+        private set
 
+    @Volatile
+    private var weakChecked = false
+
+    /**
+     * Looks once (in the background) at what the phone is: low memory, few cores or an old Android decide that the
+     * "Clean" menu is turned on by itself. The temperature does not count: a hot phone keeps every animation, and the
+     * animations only rest when the app is minimized (the lifecycle does it).
+     */
+    @Synchronized
+    fun detectWeakDevice(context: Context) {
+        if (weakChecked) return
+        weakChecked = true
+        val app = context.applicationContext
+        Thread({
+            val weak = runCatching {
+                val am = app.getSystemService(ActivityManager::class.java)
+                val info = ActivityManager.MemoryInfo()
+                am?.getMemoryInfo(info)
+                val totalMb = info.totalMem / (1024L * 1024L)
+                val cores = java.lang.Runtime.getRuntime().availableProcessors()
+                (am?.isLowRamDevice == true) ||
+                    (totalMb > 0L && totalMb < 3300L) ||
+                    android.os.Build.VERSION.SDK_INT < 26 ||
+                    cores <= 4 ||
+                    (DeviceProfile.isOldPhone && totalMb < 4600L)
+            }.getOrDefault(false)
+            Handler(Looper.getMainLooper()).post { weakDevice = weak }
+        }, "Plag-Weak-Detect").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+            start()
+        }
+    }
+
+    /**
+     * The "Clean" menu: 0 = automatic (only on a weak or old phone), 1 = always, 2 = never.
+     * It is a state read, so what depends on it changes by itself when the player picks another option.
+     */
+    fun cleanMenu(): Boolean = when (AllSettings.plagCleanMenuMode.state) {
+        1 -> true
+        2 -> false
+        else -> weakDevice
+    }
+
+    /** Blur glass, scrollbars and the like are skipped in the Clean menu. The heat of the phone does not change this. */
+    fun lowGpuMode(): Boolean = cleanMenu()
+
+    /** Kept for the readers of the thermal state (information only): the heat does not stop any animation. */
     fun updateThermalStatus(status: Int) {
         thermalStatus = status.coerceIn(0, 6)
     }
 
-    fun thermalUiConstrained(): Boolean = thermalStatus >= THERMAL_SEVERE
-
-    private const val THERMAL_SEVERE = 3
+    /** Same as [cleanMenu] (the old name of the gate used by the effects). */
+    fun thermalUiConstrained(): Boolean = cleanMenu()
 
     /**
      * A short lag was seen a moment ago ([PlagFluid]): the animations that move on their own (the flowing colors of the

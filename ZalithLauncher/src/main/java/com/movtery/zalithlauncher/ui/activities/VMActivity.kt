@@ -1031,6 +1031,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         threadBoostJob = TokitoThreadBoost.launchIn(lifecycleScope)
         //Plag Launcher: AntiStutter of the camera (sub-pixel camera and the button "Registrar travadas" of the Performance menu)
         AntiStutter.attach(this, lifecycleScope)
+        //Plag Launcher: the "Clean" menu of the game also looks at what the phone is (not at its temperature)
+        com.movtery.zalithlauncher.tokito.TokitoPerf.detectWeakDevice(this)
         //Plag Launcher: "My voice in the live" (headphones needed; it follows the switch and the voice mode)
         voiceBridge = TokitoVoiceBridge(this).also { it.start() }
         //Plag Launcher: the statistics of the player (time played, times opened, FPS): real numbers, kept on this phone

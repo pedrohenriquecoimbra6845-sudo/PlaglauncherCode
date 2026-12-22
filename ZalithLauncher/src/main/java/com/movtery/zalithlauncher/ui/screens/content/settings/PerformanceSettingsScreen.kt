@@ -43,6 +43,7 @@ import com.movtery.zalithlauncher.tokito.TokitoAdpf
 import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AntiStutterCard
+import com.movtery.zalithlauncher.ui.components.CleanMenuCard
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
 import com.movtery.zalithlauncher.ui.components.OptimizationPanel
 import com.movtery.zalithlauncher.ui.components.PlagBoosterCard
@@ -294,6 +295,11 @@ fun PerformanceExperimentalCards() {
 
     //Plag Launcher r0.2.2: AntiStutter of the camera (the recording itself is in the Performance menu of the game)
     AntiStutterCard(modifier = Modifier.fillMaxWidth())
+
+    Spacer(modifier = Modifier.height(10.dp))
+
+    //Plag Launcher: the "Clean" menu (launcher home and game menu)
+    CleanMenuCard(modifier = Modifier.fillMaxWidth())
 
     Spacer(modifier = Modifier.height(10.dp))
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.utils.animation.SwapTimeline
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.PI
@@ -70,7 +71,7 @@ object PlagFlame {
      * It does nothing when the player turned the flames off in the Plag Colors page.
      */
     fun fire(colors: List<Color>, origin: Offset?) {
-        if (!AllSettings.plagColorFlame.getValue() || !AllSettings.plagPunkAnimation.state) return
+        if (!AllSettings.plagColorFlame.getValue() || !AllSettings.plagPunkAnimation.state || TokitoPerf.cleanMenu()) return
         if (colors.size < 2) return
         counter += 1L
         burst.value = Burst(counter, colors, origin)

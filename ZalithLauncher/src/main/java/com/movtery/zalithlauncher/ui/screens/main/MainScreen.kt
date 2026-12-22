@@ -207,6 +207,8 @@ fun MainScreen(
     //Plag Launcher: the "Importar Jar" button of the rail picks a .jar and runs it (same as Settings > Java > Execute Jar)
     val context = LocalContext.current
     DisposableEffect(context) {
+        //the "Clean" menu looks once at what the phone is (old or weak), never at its temperature
+        TokitoPerf.detectWeakDevice(context)
         val powerManager = context.getSystemService(PowerManager::class.java)
         val listener = PowerManager.OnThermalStatusChangedListener { status ->
             TokitoPerf.updateThermalStatus(status)

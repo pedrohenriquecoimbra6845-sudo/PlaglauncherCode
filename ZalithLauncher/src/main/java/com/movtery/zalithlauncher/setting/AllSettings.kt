@@ -1058,6 +1058,12 @@ object AllSettings : SettingsRegistry() {
     val christmasAnimation = boolSetting("christmasAnimation", true)
 
     /**
+     * Plag Launcher: the "Clean" menu (no blur glass, no flowing colors, no festival effects, no frame keeper) of the launcher
+     * home and of the game menu. 0 = automatic (only on an old or weak phone, never because of the heat), 1 = always, 2 = never.
+     */
+    val plagCleanMenuMode = intSetting("plagCleanMenuMode", 0, 0, 2)
+
+    /**
      * Plag Launcher: run the Plag Booster by itself right before the game starts
      */
     val plagBoosterAuto = boolSetting("plagBoosterAuto", false)
