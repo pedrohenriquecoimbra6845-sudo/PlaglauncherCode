@@ -177,7 +177,7 @@ fun LauncherSettingsScreen(
                 optionCards.forEach { (section, iconRes, description) ->
                     val colors = MaterialTheme.colorScheme
                     val contrastColor = onCardColor()
-                    val cardShape = PlagCorners.of(20.dp)
+                    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(PlagCorners.of(20.dp))
                     BackgroundCard(
                         modifier = Modifier
                             .fillMaxWidth()
