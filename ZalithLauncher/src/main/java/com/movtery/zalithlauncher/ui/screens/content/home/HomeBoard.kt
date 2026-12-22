@@ -418,7 +418,7 @@ private fun HomeBoardContent(
                     ) {
                         TimeTile(timeTile, BigShapes[1])
                         leftTiles.forEachIndexed { index, tile ->
-                            StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                            StripTileView(tile = tile, shapeIn = SmallShapes[index % SmallShapes.size])
                         }
                     }
                     Column(
@@ -449,7 +449,7 @@ private fun HomeBoardContent(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             rightTiles.forEachIndexed { index, tile ->
-                                StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
+                                StripTileView(tile = tile, shapeIn = SmallShapes[(splitIndex + index) % SmallShapes.size])
                             }
                         }
                     }
@@ -498,7 +498,7 @@ private fun HomeBoardContent(
                 ) {
                     TimeTile(timeTile, BigShapes[1])
                     restTiles.forEachIndexed { index, tile ->
-                        StripTileView(tile = tile, shape = SmallShapes[index % SmallShapes.size])
+                        StripTileView(tile = tile, shapeIn = SmallShapes[index % SmallShapes.size])
                     }
                 }
                 // The vertical wallpaper is kept outside the button FlowRow on compact layouts too.
