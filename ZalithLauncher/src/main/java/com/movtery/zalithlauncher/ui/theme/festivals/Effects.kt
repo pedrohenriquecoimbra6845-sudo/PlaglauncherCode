@@ -50,7 +50,13 @@ fun FestivalEffects(
     modifier: Modifier = Modifier,
 ) {
     val enableEffects = AllSettings.launcherFestivalEffects.state
-    val effectTypes = remember(festivals) { FestivalEffectType.of(festivals) }
+    val christmasEnabled = AllSettings.christmasAnimation.state
+    val snowEnabled = AllSettings.christmasSnow.state
+    val effectTypes = remember(festivals, christmasEnabled, snowEnabled) {
+        FestivalEffectType.of(festivals).filter { type ->
+            type != FestivalEffectType.SNOW || (christmasEnabled && snowEnabled)
+        }
+    }
     if (!enableEffects || effectTypes.isEmpty()) return
 
     val isDark = isLauncherInDarkTheme()
