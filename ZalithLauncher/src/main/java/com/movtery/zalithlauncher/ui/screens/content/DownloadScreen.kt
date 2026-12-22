@@ -143,8 +143,11 @@ fun DownloadScreen(
             section = downloadBackdropSection(backScreenViewModel.downloadScreen.currentKey),
             modifier = Modifier.fillMaxSize()
         ) {
-        //Plag Launcher: the tabs (Versions, Mods, Textures, Modpacks, Shaders...) are a bar at the bottom of the screen
-        Column(modifier = Modifier.fillMaxSize()) {
+        // Plag Launcher: navegação de categorias fixa na lateral direita, no padrão das abas de Ajustes.
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             NavigationUI(
                 key = key,
                 backScreenViewModel = backScreenViewModel,
@@ -153,11 +156,14 @@ fun DownloadScreen(
                 submitError = submitError,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxHeight()
             )
 
             TabMenu(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .width(88.dp)
+                    .fillMaxHeight()
+                    .padding(end = 6.dp, top = 8.dp, bottom = 8.dp),
                 isVisible = isVisible,
                 backStack = key.backStack,
                 backScreenViewModel = backScreenViewModel,
@@ -189,10 +195,11 @@ private fun TabMenu(
     val currentKey = backScreenViewModel.downloadScreen.currentKey
 
     TokitoBottomTabs(
-        modifier = modifier.animated(ctx, from = AnimatedDirection.Bottom),
+        modifier = modifier.animated(ctx, from = AnimatedDirection.Right),
         items = downloadsList,
         isSelected = { currentKey == it.key },
-        onSelect = { backStack.navigateOnce(it.key) }
+        onSelect = { backStack.navigateOnce(it.key) },
+        vertical = true
     )
 }
 
