@@ -555,7 +555,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * Tokito Launcher: width of the small card of the home screen (PLAY + 3D character), in pixels of the screen
      */
-    val homeHeroWidthPx = intSetting("homeHeroWidthPx", 490, 300, 900)
+    val homeHeroWidthPx = intSetting("homeHeroWidthPx", 453, 300, 900)
 
     /**
      * Tokito Launcher: what is behind the character on the home screen: "" (the Minecraft-style default),
