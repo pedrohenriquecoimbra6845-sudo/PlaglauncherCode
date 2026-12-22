@@ -633,29 +633,29 @@ fun LauncherSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
                         unit = AllSettings.plagPunkAnimation,
-                        title = "Animação PlagPunk",
-                        summary = "Ativa ou desativa a animação visual PlagPunk do launcher."
+                        title = "LEDs e animação PlagPunk",
+                        summary = "Desliga os efeitos de brilho e movimento LED do tema PlagPunk, sem alterar o restante do visual."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
                         unit = AllSettings.christmasAnimation,
-                        title = "Animação natalina",
-                        summary = "Liga ou desliga todos os efeitos de Natal de uma vez."
+                        title = "Efeitos de Natal",
+                        summary = "Ativa ou desativa os enfeites natalinos. Neve e pisca-pisca também podem ser controlados separadamente."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
                         unit = AllSettings.christmasSnow,
                         title = "Neve",
-                        summary = "A neve que cai na frente do launcher (precisa da animação natalina ligada)."
+                        summary = "Controla somente os flocos de neve na frente da interface."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Bottom,
                         unit = AllSettings.christmasLights,
-                        title = "Pisca-pisca",
-                        summary = "As luzes de Natal piscando no topo (precisa da animação natalina ligada)."
+                        title = "Pisca-pisca superior",
+                        summary = "Controla somente as luzes piscando no topo da interface."
                     )
                 }
             }
