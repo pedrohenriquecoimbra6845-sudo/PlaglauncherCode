@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -308,6 +309,8 @@ private fun HomeBoardContent(
     //the stream moved to the settings of the launcher; the tiles of the big ones are not repeated
     val restTiles = remember(tiles) { tiles.filter { it.key !in BigKeys && it.key != "stream" } }
 
+    val boardScrollState = rememberScrollState()
+
     BoxWithConstraints(modifier = modifier) {
         val chosen = with(LocalDensity.current) { AllSettings.homeHeroWidthPx.state.toDp() }
         val boardMaxWidth = maxWidth
@@ -318,7 +321,7 @@ private fun HomeBoardContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState(), overscrollEffect = null),
+                .verticalScroll(boardScrollState, overscrollEffect = null),
             verticalArrangement = Arrangement.spacedBy(BoardGap)
         ) {
             // PlagPunk Pre-Beta identity strip; uses the active theme palette.
@@ -362,6 +365,7 @@ private fun HomeBoardContent(
                             frameWidth = homeBoardWallpaperWidth(tall = true, height = heroHeight),
                             frameHeight = heroHeight,
                             visible = isVisible,
+                            modifier = Modifier.graphicsLayer { translationY = boardScrollState.value * 0.08f },
                             onClick = onOpenWallpaperSettings
                         )
                     }
@@ -474,6 +478,7 @@ private fun HomeBoardContent(
                         frameWidth = wideWidth,
                         frameHeight = wideWidth / WideAspect,
                         visible = isVisible,
+                        modifier = Modifier.graphicsLayer { translationY = boardScrollState.value * 0.08f },
                         onClick = onOpenWallpaperSettings
                     )
                 }
