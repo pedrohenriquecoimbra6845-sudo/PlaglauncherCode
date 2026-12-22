@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content.settings
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -490,23 +491,23 @@ fun LauncherSettingsScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             position = CardPosition.Top,
                                             unit = AllSettings.launcherButtonCorners,
-                                            items = listOf(0, 1),
+                                            items = com.movtery.zalithlauncher.setting.LauncherButtonCorners.values().toList(),
                                             title = "Formato das bordas",
                                             summary = "Escolha entre bordas pontudas ou curvas.",
-                                            getItemText = { if (it == 0) "Pontudas" else "Curvas" },
+                                            getItemText = { if (it == com.movtery.zalithlauncher.setting.LauncherButtonCorners.POINTED) "Pontudas" else "Curvas" },
                                             enabled = allowed
                                         )
                                         ListSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
                                             position = CardPosition.Middle,
                                             unit = AllSettings.launcherButtonBackground,
-                                            items = listOf(0, 1, 2),
+                                            items = com.movtery.zalithlauncher.setting.LauncherButtonBackground.values().toList(),
                                             title = "Fundo dos botões",
                                             summary = "Transparente, uma cor personalizada ou o fundo padrão do tema.",
-                                            getItemText = { when (it) { 0 -> "Transparente"; 1 -> "Uma cor"; else -> "Igual ao tema" } },
+                                            getItemText = { when (it) { com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT -> "Transparente"; com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> "Uma cor"; else -> "Igual ao tema" } },
                                             enabled = allowed
                                         )
-                                        if (AllSettings.launcherButtonBackground.state == 1) {
+                                        if (AllSettings.launcherButtonBackground.state == com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID) {
                                             var hex by remember { mutableStateOf("#" + Integer.toHexString(AllSettings.launcherButtonBackgroundColor.state).takeLast(6).uppercase()) }
                                             androidx.compose.material3.OutlinedTextField(
                                                 value = hex,
