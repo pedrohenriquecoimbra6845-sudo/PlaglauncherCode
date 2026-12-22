@@ -34,12 +34,14 @@ data class TokitoReleaseInfo(
     val name: String,
     val body: String,
     val htmlUrl: String,
-    val assets: List<TokitoReleaseAsset> = emptyList()
+    val assets: List<TokitoReleaseAsset> = emptyList(),
+    val dismissed: Boolean = false
 )
 
 data class TokitoReleaseUpdateState(
     val checking: Boolean = false,
     val release: TokitoReleaseInfo? = null,
+    val showPrompt: Boolean = false,
     val failed: Boolean = false
 )
 
@@ -86,6 +88,7 @@ object TokitoReleaseUpdates {
             _state.value = TokitoReleaseUpdateState(
                 checking = false,
                 release = update,
+                showPrompt = update?.dismissed != true,
                 failed = false
             )
         } catch (error: CancellationException) {
@@ -107,7 +110,7 @@ object TokitoReleaseUpdates {
         }.onFailure {
             Logger.warning(TAG, "Could not save the dismissed release", it)
         }
-        _state.update { it.copy(release = null) }
+        _state.update { it.copy(showPrompt = false) }
     }
 
     private fun findNewRelease(): TokitoReleaseInfo? {
@@ -167,7 +170,7 @@ object TokitoReleaseUpdates {
                     )
                 }
             }
-            return bestRelease?.takeUnless { it.tagName == dismissedTag }
+            return bestRelease?.copy(dismissed = bestRelease.tagName == dismissedTag)
         }
     }
 

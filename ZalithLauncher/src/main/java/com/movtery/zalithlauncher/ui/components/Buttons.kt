@@ -18,7 +18,10 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.ui.theme.LauncherStyle
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
 import com.movtery.zalithlauncher.ui.theme.LocalPlagPalette
 import com.movtery.zalithlauncher.ui.theme.plagButtonSurface
 import com.movtery.zalithlauncher.tokito.PlagColors
@@ -87,13 +90,14 @@ fun ScalingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = PlagCorners.buttonShape,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
+    val resolvedShape = launcherButtonShape(shape)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale = animateFloatAsState(
@@ -103,23 +107,33 @@ fun ScalingActionButton(
     )
     val palette = LocalPlagPalette.current
     val paletteContent = palette?.let { PlagColors.buttonContentColor(it) }
-    val resolvedColors = if (paletteContent != null) {
-        ButtonDefaults.buttonColors(
+    val customSurface = AllSettings.launcherStyle.state in setOf(
+        LauncherStyle.LIQUID_GLASS, LauncherStyle.NEON, LauncherStyle.TRANSPARENT, LauncherStyle.MINECRAFT
+    )
+    val resolvedColors = when {
+        paletteContent != null -> ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             contentColor = paletteContent,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = paletteContent.copy(alpha = DisabledAlpha)
         )
-    } else colors
+        customSurface -> ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = colors.contentColor,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = colors.disabledContentColor
+        )
+        else -> colors
+    }
 
     Button(
         onClick = onClick,
         modifier = modifier.graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value
-        }.plagButtonSurface(shape),
+        }.plagButtonSurface(resolvedShape),
         enabled = enabled,
-        shape = shape,
+        shape = resolvedShape,
         colors = resolvedColors,
         elevation = elevation,
         border = if (palette != null) null else border,
@@ -151,7 +165,7 @@ fun MarqueeText(
 fun IconTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     iconSize: Dp = 24.dp,
     painter: Painter,
     text: String,
@@ -182,7 +196,7 @@ fun IconTextButton(
 fun IconTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     iconSize: Dp = 24.dp,
     imageVector: ImageVector,
     text: String,
@@ -213,19 +227,20 @@ fun IconTextButton(
 fun BaseIconTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = launcherButtonShape(PlagCorners.buttonShape),
     icon: @Composable (Modifier) -> Unit,
     text: String,
     style: TextStyle = MaterialTheme.typography.labelMedium,
     enabled: Boolean = true,
     onLongClick: () -> Unit = {},
 ) {
+    val resolvedShape = launcherButtonShape(shape)
     val palette = LocalPlagPalette.current
     val contentColor = palette?.let { PlagColors.buttonContentColor(it) } ?: LocalContentColor.current
     Row(
         modifier = modifier
-            .clip(shape = shape)
-            .plagButtonSurface(shape)
+            .clip(shape = resolvedShape)
+            .plagButtonSurface(resolvedShape)
             .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(PaddingValues(horizontal = 8.dp, vertical = 4.dp))
             .alpha(if (enabled) 1f else DisabledAlpha),
@@ -252,13 +267,17 @@ fun TouchableButton(
 ) {
     val palette = LocalPlagPalette.current
     val defaults = ButtonDefaults.buttonColors()
-    val contentColor = palette?.let { PlagColors.buttonContentColor(it) } ?: defaults.contentColor
+    val customSurface = AllSettings.launcherStyle.state in setOf(
+        LauncherStyle.LIQUID_GLASS, LauncherStyle.NEON, LauncherStyle.TRANSPARENT, LauncherStyle.MINECRAFT
+    )
+    val contentColor = palette?.let { PlagColors.buttonContentColor(it) }
+        ?: if (customSurface) MaterialTheme.colorScheme.onSurface else defaults.contentColor
     Surface(
-        shape = CircleShape,
-        color = if (palette != null) Color.Transparent else defaults.containerColor,
+        shape = launcherButtonShape(CircleShape),
+        color = if (palette != null || customSurface) Color.Transparent else defaults.containerColor,
         contentColor = contentColor,
         modifier = modifier
-            .plagButtonSurface(CircleShape)
+            .plagButtonSurface(launcherButtonShape(CircleShape))
             .semantics { role = Role.Button }
             .pointerInput(Unit) {
                 awaitEachGesture {

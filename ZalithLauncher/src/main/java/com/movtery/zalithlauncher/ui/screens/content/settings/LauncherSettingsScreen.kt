@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content.settings
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -59,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -133,6 +135,7 @@ import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 
 private const val TAG = "LauncherSettingsScreen"
@@ -180,7 +183,9 @@ fun LauncherSettingsScreen(
             ) {
                 val optionCards = listOf(
                     Triple("Layouts", R.drawable.ic_setting_launcher, "Aparência, cartões, fontes e papel de parede."),
-                    Triple("Gráficos", R.drawable.ic_video_settings, "Animações, transições e efeitos visuais."),
+                    Triple("Botões", R.drawable.ic_setting_launcher, "Personalização dos botões do Launcher."),
+                    Triple("Gráficos", R.drawable.ic_video_settings, "Animações e efeitos visuais."),
+                    Triple("Vídeo", R.drawable.ic_video_settings, "Papéis de parede em vídeo e vídeo de abertura."),
                     Triple("Outros", R.drawable.ic_info_outlined, "Idioma, conta Microsoft, downloads e registros.")
                 )
                 optionCards.forEach { (section, iconRes, description) ->
@@ -256,7 +261,12 @@ fun LauncherSettingsScreen(
                 modifier = Modifier.widthIn(min = 320.dp, max = 1040.dp),
                 properties = DialogProperties(usePlatformDefaultWidth = false),
                 onDismissRequest = { overlayOpen = false },
-                title = { Text(selectedSection) },
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                textContentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 8.dp,
+                title = { Text(selectedSection, style = MaterialTheme.typography.titleLarge) },
                 text = {
                     Box(Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 760.dp)) {
                         AnimatedColumn(
@@ -394,18 +404,6 @@ fun LauncherSettingsScreen(
                             fineTuningControl = true
                         )
 
-                        IntSliderSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
-                            unit = AllSettings.videoBackgroundVolume,
-                            title = stringResource(R.string.settings_launcher_background_video_volume_title),
-                            summary = stringResource(R.string.settings_launcher_background_video_volume_summary),
-                            valueRange = AllSettings.videoBackgroundVolume.floatRange,
-                            suffix = "%",
-                            enabled = backgroundViewModel.isValid && backgroundViewModel.isVideo,
-                            fineTuningControl = true
-                        )
-
                         //Plag Launcher: colors of the background (video, GIF and picture): saturation, brightness and contrast
                         IntSliderSettingsCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -492,6 +490,182 @@ fun LauncherSettingsScreen(
 
 
                                 }
+                                "Botões" -> {
+                                    Text("Personalização dos Botões", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+                                    val style = AllSettings.launcherStyle.state
+                                    val allowed = style in setOf(
+                                        com.movtery.zalithlauncher.ui.theme.LauncherStyle.LIQUID_GLASS,
+                                        com.movtery.zalithlauncher.ui.theme.LauncherStyle.NEON,
+                                        com.movtery.zalithlauncher.ui.theme.LauncherStyle.TRANSPARENT,
+                                        com.movtery.zalithlauncher.ui.theme.LauncherStyle.MINECRAFT
+                                    )
+                                    SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Top,
+                                            unit = AllSettings.launcherButtonOpacity,
+                                            title = "Opacidade do fundo",
+                                            summary = "Ajuste a transparência do fundo dos botões.",
+                                            valueRange = AllSettings.launcherButtonOpacity.floatRange,
+                                            suffix = "%",
+                                            enabled = allowed && AllSettings.launcherButtonBackground.state != com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.launcherButtonCornerRoundness,
+                                            title = "Cantos pontudos ou curvos",
+                                            summary = "0% deixa os cantos retos; 100% deixa os cantos arredondados.",
+                                            valueRange = AllSettings.launcherButtonCornerRoundness.floatRange,
+                                            suffix = "%",
+                                            enabled = allowed
+                                        )
+                                        ListSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.launcherButtonBackground,
+                                            items = com.movtery.zalithlauncher.setting.LauncherButtonBackground.values().toList(),
+                                            title = "Fundo dos botões",
+                                            summary = "Transparente, uma cor personalizada ou o fundo padrão do tema.",
+                                            getItemText = { when (it) { com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT -> "Transparente"; com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> "Uma cor"; else -> "Igual ao tema" } },
+                                            enabled = allowed
+                                        )
+                                        if (AllSettings.launcherButtonBackground.state == com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID) {
+                                            var hex by remember { mutableStateOf("#" + Integer.toHexString(AllSettings.launcherButtonBackgroundColor.state).takeLast(6).uppercase()) }
+                                            androidx.compose.material3.OutlinedTextField(
+                                                value = hex,
+                                                onValueChange = { value ->
+                                                    hex = value
+                                                    value.removePrefix("#").toLongOrNull(16)?.takeIf { value.length == 7 }?.let { parsed ->
+                                                        AllSettings.launcherButtonBackgroundColor.save((0xFF000000L or parsed).toInt())
+                                                    }
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                label = { Text("Cor do fundo (#RRGGBB)") },
+                                                singleLine = true,
+                                                enabled = allowed
+                                            )
+                                        }
+                                        val context = LocalContext.current
+                                        val scope = rememberCoroutineScope()
+                                        val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                                            if (uri != null) scope.launch {
+                                                val result = com.movtery.zalithlauncher.tokito.TokitoHomeMedia.importButtonImage(
+                                                    context, uri, "button_corner"
+                                                )
+                                                if (result.status == com.movtery.zalithlauncher.tokito.TokitoHomeMedia.Status.OK) {
+                                                    AllSettings.launcherButtonCornerGif.save(result.name.orEmpty())
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "Escolha um GIF ou PNG válido de até 30 MB.", android.widget.Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        }
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.launcherButtonCornerImageCount,
+                                            title = "Quantidade de elementos nos cantos",
+                                            summary = "Escolha de 1 até 10 imagens decorativas.",
+                                            valueRange = AllSettings.launcherButtonCornerImageCount.floatRange,
+                                            enabled = allowed
+                                        )
+                                        SettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Bottom
+                                        ) {
+                                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text("Imagem nos cantos (GIF ou PNG)", style = MaterialTheme.typography.titleSmall)
+                                                Text(
+                                                    if (AllSettings.launcherButtonCornerGif.state.isBlank()) "Nenhuma imagem selecionada."
+                                                    else "Imagem selecionada: ${AllSettings.launcherButtonCornerGif.state}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Button(onClick = { imagePicker.launch(arrayOf("image/gif", "image/png")) }, enabled = allowed) {
+                                                        Text("Escolher GIF/PNG")
+                                                    }
+                                                    androidx.compose.material3.TextButton(
+                                                        onClick = {
+                                                            com.movtery.zalithlauncher.tokito.TokitoHomeMedia.clear("button_corner")
+                                                            AllSettings.launcherButtonCornerGif.save("")
+                                                        },
+                                                        enabled = allowed
+                                                    ) { Text("Remover") }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (!allowed) {
+                                        Text(
+                                            "Esta personalização fica disponível nos temas Liquid Glass, Neon, Transparente e Minecraft. O PlagPunk mantém seu visual próprio.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.padding(8.dp)
+                                        )
+                                    }
+                                }
+                                "Vídeo" -> {
+                                    Text("Configurações de Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+                                    val hasVideoBackground = LocalBackgroundViewModel.current?.let { it.isValid && it.isVideo } == true
+                                    SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Top,
+                                            unit = AllSettings.videoBackgroundVolume,
+                                            title = stringResource(R.string.settings_launcher_background_video_volume_title),
+                                            summary = stringResource(R.string.settings_launcher_background_video_volume_summary),
+                                            valueRange = AllSettings.videoBackgroundVolume.floatRange,
+                                            suffix = "%",
+                                            enabled = hasVideoBackground,
+                                            fineTuningControl = true
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.backgroundSaturation,
+                                            title = "Saturação do vídeo",
+                                            summary = "Ajusta a intensidade das cores do vídeo de fundo.",
+                                            valueRange = AllSettings.backgroundSaturation.floatRange,
+                                            suffix = "%",
+                                            enabled = hasVideoBackground
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.backgroundBrightness,
+                                            title = "Brilho do vídeo",
+                                            summary = "Ajusta a luminosidade do vídeo de fundo.",
+                                            valueRange = AllSettings.backgroundBrightness.floatRange,
+                                            enabled = hasVideoBackground
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.backgroundContrast,
+                                            title = "Contraste do vídeo",
+                                            summary = "Ajusta o contraste do vídeo de fundo.",
+                                            valueRange = AllSettings.backgroundContrast.floatRange,
+                                            suffix = "%",
+                                            enabled = hasVideoBackground
+                                        )
+                                        SwitchSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.plagIntroVideo,
+                                            title = stringResource(R.string.plag_intro_title),
+                                            summary = stringResource(R.string.plag_intro_summary)
+                                        )
+                                        SwitchSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Bottom,
+                                            unit = AllSettings.plagIntroSound,
+                                            title = stringResource(R.string.plag_intro_sound_title),
+                                            summary = stringResource(R.string.plag_intro_sound_summary),
+                                            enabled = AllSettings.plagIntroVideo.state
+                                        )
+                                    }
+                                }
                                 "Gráficos" -> {
             Text("Gráficos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
             AnimatedItem { ctx ->
@@ -502,29 +676,29 @@ fun LauncherSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
                         unit = AllSettings.plagPunkAnimation,
-                        title = "Animação PlagPunk",
-                        summary = "Ativa ou desativa a animação visual PlagPunk do launcher."
+                        title = "LEDs nas bordas do PlagPunk",
+                        summary = "Ativa ou desativa somente os contornos luminosos animados nas bordas. O restante das animações e cores do Launcher continua funcionando."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
                         unit = AllSettings.christmasAnimation,
-                        title = "Animação natalina",
-                        summary = "Liga ou desliga todos os efeitos de Natal de uma vez."
+                        title = "Efeitos de Natal",
+                        summary = "Ativa ou desativa os enfeites natalinos. Neve e pisca-pisca também podem ser controlados separadamente."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
                         unit = AllSettings.christmasSnow,
                         title = "Neve",
-                        summary = "A neve que cai na frente do launcher (precisa da animação natalina ligada)."
+                        summary = "Controla somente os flocos de neve na frente da interface."
                     )
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Bottom,
                         unit = AllSettings.christmasLights,
-                        title = "Pisca-pisca",
-                        summary = "As luzes de Natal piscando no topo (precisa da animação natalina ligada)."
+                        title = "Pisca-pisca superior",
+                        summary = "Controla somente as luzes piscando no topo da interface."
                     )
                 }
             }
@@ -574,23 +748,6 @@ fun LauncherSettingsScreen(
                         position = CardPosition.Middle
                     )
 
-                    //Plag Launcher: the opening video
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.plagIntroVideo,
-                        title = stringResource(R.string.plag_intro_title),
-                        summary = stringResource(R.string.plag_intro_summary)
-                    )
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.plagIntroSound,
-                        title = stringResource(R.string.plag_intro_sound_title),
-                        summary = stringResource(R.string.plag_intro_sound_summary),
-                        enabled = AllSettings.plagIntroVideo.state
-                    )
                 }
             }
 

@@ -242,6 +242,61 @@ object TokitoHomeMedia {
         }
     }
 
+
+    /** Copies a validated GIF or PNG used by launcher button corner decorations. */
+    suspend fun importButtonImage(context: Context, uri: Uri, slot: String): Imported = withContext(Dispatchers.IO) {
+        dir.mkdirs()
+        var out: File? = null
+        try {
+            val input = context.contentResolver.openInputStream(uri)
+                ?: return@withContext Imported(Status.FAILED)
+            val temp = File(dir, "${slot}_${System.currentTimeMillis()}.tmp")
+            var total = 0L
+            input.use { source ->
+                temp.outputStream().use { sink ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = source.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        if (total > MAX_GIF_BYTES) {
+                            temp.delete()
+                            return@withContext Imported(Status.TOO_BIG)
+                        }
+                        sink.write(buffer, 0, read)
+                    }
+                }
+            }
+            val header = ByteArray(8)
+            val read = temp.inputStream().use { it.read(header) }
+            val isGif = read >= 6 && (String(header, 0, 6, Charsets.US_ASCII) == "GIF87a" ||
+                String(header, 0, 6, Charsets.US_ASCII) == "GIF89a")
+            val isPng = read == 8 && header.contentEquals(byteArrayOf(
+                0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+            ))
+            if (!isGif && !isPng) {
+                temp.delete()
+                return@withContext Imported(Status.FAILED)
+            }
+            val extension = if (isGif) "gif" else "png"
+            val name = "${slot}_${System.currentTimeMillis()}.$extension"
+            out = File(dir, name)
+            if (!temp.renameTo(out!!)) {
+                temp.copyTo(out!!, overwrite = true)
+                temp.delete()
+            }
+            removeOld(slot, keep = name)
+            Imported(Status.OK, name)
+        } catch (e: CancellationException) {
+            out?.delete()
+            throw e
+        } catch (e: Throwable) {
+            out?.delete()
+            Logger.warning(TAG, "Failed to import the button image", e)
+            Imported(Status.FAILED)
+        }
+    }
+
     /** Copies what the player picked, whatever it is: a GIF, a video or a photo */
     suspend fun importAny(context: Context, uri: Uri, slot: String): Imported {
         val type = context.contentResolver.getType(uri).orEmpty().lowercase()

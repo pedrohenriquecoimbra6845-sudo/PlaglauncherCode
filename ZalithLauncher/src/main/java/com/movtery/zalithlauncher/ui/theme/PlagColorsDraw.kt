@@ -30,6 +30,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import coil3.compose.rememberAsyncImagePainter
+import com.movtery.zalithlauncher.tokito.TokitoHomeMedia
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawOutline
@@ -115,42 +122,89 @@ fun Modifier.plagGradientFill(
  * The Plag Colors button treatment: the selected palette fills the button and draws its animated edge.
  * It is rendered in the draw phase, so the moving gradient does not recompose the button content.
  */
+/** Shape selected by the Plag Launcher button editor. */
+@Composable
+fun launcherButtonShape(fallback: Shape): Shape {
+    val style = AllSettings.launcherStyle.state
+    val supported = style == LauncherStyle.LIQUID_GLASS ||
+        style == LauncherStyle.NEON ||
+        style == LauncherStyle.TRANSPARENT ||
+        style == LauncherStyle.MINECRAFT
+    if (!supported) return fallback
+    val roundness = AllSettings.launcherButtonCornerRoundness.state.coerceIn(0, 100) / 100f
+    return RoundedCornerShape((16f * roundness).dp)
+}
+
+/**
+ * Shared launcher button treatment. Backgrounds and corner images are drawn before button content so icons and labels
+ * remain visible. Only launcher controls use this modifier; in-game controls are not affected.
+ */
 @Composable
 fun Modifier.plagButtonSurface(
     shape: Shape,
     selected: Boolean = false,
     strokeWidth: Dp = 1.5.dp
 ): Modifier {
-    val palette = LocalPlagPalette.current ?: return this
-    val phase = if (AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
-    // The system supplies the neutral half (black in dark mode, white in light mode);
-    // the selected Plag palette supplies the colorful half. Unselected controls keep
-    // the same two-color identity, but with a softer accent so labels remain readable.
-    val systemColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        Color(0xFF080808)
-    } else {
-        Color(0xFFF8F8F8)
+    val style = AllSettings.launcherStyle.state
+    val supported = style == LauncherStyle.LIQUID_GLASS ||
+        style == LauncherStyle.NEON ||
+        style == LauncherStyle.TRANSPARENT ||
+        style == LauncherStyle.MINECRAFT
+    val mode = AllSettings.launcherButtonBackground.state
+    val opacity = AllSettings.launcherButtonOpacity.state.coerceIn(0, 100) / 100f
+    val customColor = Color(AllSettings.launcherButtonBackgroundColor.state)
+    val imageName = AllSettings.launcherButtonCornerGif.state
+    val imageFile = remember(imageName) { TokitoHomeMedia.fileOf(imageName) }
+    val imagePainter = if (supported && imageFile != null) rememberAsyncImagePainter(imageFile) else null
+    val imageCount = AllSettings.launcherButtonCornerImageCount.state.coerceIn(1, 10)
+    val palette = LocalPlagPalette.current
+    val phase = if (!TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
+    val themeSurface = MaterialTheme.colorScheme.surface
+    val baseColor = when (mode) {
+        com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> customColor
+        com.movtery.zalithlauncher.setting.LauncherButtonBackground.THEME -> themeSurface
+        else -> Color.Transparent
     }
-    val surface = if (selected) this.plagGradientFill(palette, shape, phase) else this
-    return surface.drawWithCache {
+    return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
-        val width = strokeWidth.toPx()
-        onDrawBehind {
-            if (!selected) {
-                drawOutline(outline = outline, color = systemColor)
+        val stroke = strokeWidth.toPx()
+        val decorationSize = 18.dp.toPx().coerceAtMost(size.minDimension / 3f)
+        onDrawWithContent {
+            if (supported && mode != com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT && opacity > 0f) {
+                drawOutline(outline = outline, color = baseColor.copy(alpha = baseColor.alpha * opacity))
+            } else if (!supported && palette != null && selected) {
                 val brush = PlagColors.brush(palette, size, phase())
-                if (brush != null) {
-                    drawOutline(outline = outline, brush = brush, alpha = 0.24f)
+                if (brush != null) drawOutline(outline = outline, brush = brush)
+            }
+            if (palette != null && supported && selected) {
+                val brush = PlagColors.brush(palette, size, phase())
+                if (brush != null) drawOutline(outline = outline, brush = brush, alpha = 0.22f)
+            }
+            if (supported && imagePainter != null && imageFile != null && size.minDimension > 0f) {
+                val positions = listOf(
+                    0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f,
+                    0.18f to 0f, 0.82f to 0f, 0.18f to 1f, 0.82f to 1f,
+                    0f to 0.22f, 1f to 0.22f
+                )
+                positions.take(imageCount).forEach { (x, y) ->
+                    val left = (size.width - decorationSize) * x
+                    val top = (size.height - decorationSize) * y
+                    translate(left = left, top = top) {
+                        with(imagePainter) { draw(size = Size(decorationSize, decorationSize)) }
+                    }
                 }
             }
-        }
-        onDrawWithContent {
             drawContent()
-            if (selected) {
-                drawOutline(outline = outline, color = systemColor.copy(alpha = 0.72f), style = Stroke(width = width))
-            } else {
+            if (palette != null && AllSettings.plagPunkAnimation.state) {
                 val brush = PlagColors.brush(palette, size, phase())
-                if (brush != null) drawOutline(outline = outline, brush = brush, style = Stroke(width = width))
+                if (brush != null) {
+                    drawOutline(
+                        outline = outline,
+                        brush = brush,
+                        alpha = if (selected) 1f else 0.24f,
+                        style = Stroke(width = stroke)
+                    )
+                }
             }
         }
     }
@@ -163,7 +217,7 @@ fun Modifier.plagButtonSurface(
 @Composable
 fun Modifier.plagOutline(shape: Shape, width: Dp = 1.5.dp): Modifier {
     val palette = LocalPlagPalette.current
-    if (palette == null || !palette.outline) return this
+    if (palette == null || !palette.outline || !AllSettings.plagPunkAnimation.state) return this
     return this.plagGradientStroke(palette, shape, if (AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase, width)
 }
 

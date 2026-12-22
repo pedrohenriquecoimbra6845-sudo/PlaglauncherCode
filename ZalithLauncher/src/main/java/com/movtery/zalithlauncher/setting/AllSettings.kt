@@ -54,6 +54,9 @@ import com.movtery.zalithlauncher.ui.theme.GlassMode
 import com.movtery.zalithlauncher.ui.theme.LauncherStyle
 
 
+enum class LauncherButtonCorners { POINTED, ROUNDED }
+enum class LauncherButtonBackground { TRANSPARENT, SOLID, THEME }
+
 object AllSettings : SettingsRegistry() {
     //Renderer
     /**
@@ -394,6 +397,28 @@ object AllSettings : SettingsRegistry() {
      * (Liquid Glass, Transparent, Neon or Minecraft). Transparent is the default; the Tokito and Zalith styles were removed in r0.1.7.
      */
     val launcherStyle = enumSetting("launcherStyle", LauncherStyle.TRANSPARENT)
+
+    /** Plag r0.2.4: launcher button corner style (only Liquid Glass, Neon, Transparent and Minecraft). */
+    val launcherButtonCorners = enumSetting("launcherButtonCorners", LauncherButtonCorners.ROUNDED)
+
+    /** Plag r0.2.4: button background mode: 0 transparent, 1 single color, 2 theme surface. */
+    val launcherButtonBackground = enumSetting("launcherButtonBackground", LauncherButtonBackground.THEME)
+
+    /** Plag r0.2.4: button custom background ARGB color. */
+    val launcherButtonBackgroundColor = intSetting("launcherButtonBackgroundColor", Color(0xFF252525).toArgb())
+
+    /** Plag r0.2.4: optional animated GIF in the two upper/lower corners of launcher buttons. */
+    val launcherButtonCornerGif = stringSetting("launcherButtonCornerGif", "")
+
+    /** Opacity of the custom launcher button background, from transparent to opaque. */
+    val launcherButtonOpacity = intSetting("launcherButtonOpacity", 72, 0..100)
+
+    /** Continuous corner control: 0 = sharp, 100 = fully rounded. */
+    val launcherButtonCornerRoundness = intSetting("launcherButtonCornerRoundness", 72, 0..100)
+
+    /** Number of decorative GIF/PNG corner elements, capped at ten. */
+    val launcherButtonCornerImageCount = intSetting("launcherButtonCornerImageCount", 4, 1..10)
+
 
     /**
      * Plag Launcher: the font of the launcher. "launcher" (the own look of the launcher; the Minecraft font comes by itself
