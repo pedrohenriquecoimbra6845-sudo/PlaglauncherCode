@@ -594,6 +594,7 @@ fun LauncherSettingsScreen(
                                 }
                                 "Vídeo" -> {
                                     Text("Configurações de Vídeo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+                                    val hasVideoBackground = LocalBackgroundViewModel.current?.let { it.isValid && it.isVideo } == true
                                     SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
                                         IntSliderSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
@@ -603,8 +604,37 @@ fun LauncherSettingsScreen(
                                             summary = stringResource(R.string.settings_launcher_background_video_volume_summary),
                                             valueRange = AllSettings.videoBackgroundVolume.floatRange,
                                             suffix = "%",
-                                            enabled = LocalBackgroundViewModel.current?.let { it.isValid && it.isVideo } == true,
+                                            enabled = hasVideoBackground,
                                             fineTuningControl = true
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.backgroundSaturation,
+                                            title = "Saturação do vídeo",
+                                            summary = "Ajusta a intensidade das cores do vídeo de fundo.",
+                                            valueRange = AllSettings.backgroundSaturation.floatRange,
+                                            suffix = "%",
+                                            enabled = hasVideoBackground
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.backgroundBrightness,
+                                            title = "Brilho do vídeo",
+                                            summary = "Ajusta a luminosidade do vídeo de fundo.",
+                                            valueRange = AllSettings.backgroundBrightness.floatRange,
+                                            enabled = hasVideoBackground
+                                        )
+                                        IntSliderSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Middle,
+                                            unit = AllSettings.backgroundContrast,
+                                            title = "Contraste do vídeo",
+                                            summary = "Ajusta o contraste do vídeo de fundo.",
+                                            valueRange = AllSettings.backgroundContrast.floatRange,
+                                            suffix = "%",
+                                            enabled = hasVideoBackground
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
