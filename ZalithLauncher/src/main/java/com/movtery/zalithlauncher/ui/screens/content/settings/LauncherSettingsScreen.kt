@@ -166,9 +166,9 @@ fun LauncherSettingsScreen(
             var selectedSection by remember { mutableStateOf("Layouts") }
             var overlayOpen by remember { mutableStateOf(false) }
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val optionCards = listOf(
                     Triple("Layouts", R.drawable.ic_setting_launcher, "Aparência, cartões, fontes e papel de parede."),
@@ -178,48 +178,66 @@ fun LauncherSettingsScreen(
                 optionCards.forEach { (section, iconRes, description) ->
                     val colors = MaterialTheme.colorScheme
                     Card(
-                        modifier = Modifier.weight(1f).height(104.dp).clickable {
-                            selectedSection = section
-                            overlayOpen = true
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(82.dp)
+                            .clickable {
+                                selectedSection = section
+                                overlayOpen = true
+                            },
                         shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    Brush.linearGradient(
+                                    Brush.horizontalGradient(
                                         listOf(
-                                            colors.primary.copy(alpha = 0.92f),
-                                            colors.secondary.copy(alpha = 0.78f),
+                                            colors.primary.copy(alpha = 0.94f),
+                                            colors.secondary.copy(alpha = 0.82f),
                                             colors.tertiary.copy(alpha = 0.72f)
                                         )
                                     )
                                 )
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(iconRes),
-                                contentDescription = null,
-                                tint = colors.onPrimary,
-                                modifier = Modifier.size(25.dp)
-                            )
-                            Text(
-                                text = section,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.onPrimary,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = description,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onPrimary.copy(alpha = 0.88f),
-                                maxLines = 2
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .background(
+                                        colors.onPrimary.copy(alpha = 0.16f),
+                                        MaterialTheme.shapes.medium
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = null,
+                                    tint = colors.onPrimary,
+                                    modifier = Modifier.size(27.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = section,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.onPrimary,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onPrimary.copy(alpha = 0.88f),
+                                    maxLines = 2
+                                )
+                            }
                         }
                     }
                 }
