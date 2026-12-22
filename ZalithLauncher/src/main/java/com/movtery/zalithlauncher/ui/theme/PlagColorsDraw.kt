@@ -131,16 +131,13 @@ fun launcherButtonShape(fallback: Shape): Shape {
         style == LauncherStyle.TRANSPARENT ||
         style == LauncherStyle.MINECRAFT
     if (!supported) return fallback
-    return if (AllSettings.launcherButtonCorners.state == com.movtery.zalithlauncher.setting.LauncherButtonCorners.POINTED) {
-        CutCornerShape(12.dp)
-    } else {
-        RoundedCornerShape(PlagCorners.of(16.dp))
-    }
+    val roundness = AllSettings.launcherButtonCornerRoundness.state.coerceIn(0, 100) / 100f
+    return RoundedCornerShape((16f * roundness).dp)
 }
 
 /**
- * Shared launcher button treatment. Custom button settings are only applied to the four supported launcher themes;
- * the in-game control layer does not use this modifier.
+ * Shared launcher button treatment. Backgrounds and corner images are drawn behind content so icons and labels
+ * remain visible and readable. This modifier is used only by launcher controls, never by in-game controls.
  */
 @Composable
 fun Modifier.plagButtonSurface(
@@ -153,53 +150,58 @@ fun Modifier.plagButtonSurface(
         style == LauncherStyle.NEON ||
         style == LauncherStyle.TRANSPARENT ||
         style == LauncherStyle.MINECRAFT
-    val customBackground = AllSettings.launcherButtonBackground.state
+    val mode = AllSettings.launcherButtonBackground.state
+    val opacity = AllSettings.launcherButtonOpacity.state.coerceIn(0, 100) / 100f
     val customColor = Color(AllSettings.launcherButtonBackgroundColor.state)
-    val gifName = AllSettings.launcherButtonCornerGif.state
-    val gifFile = remember(gifName) { TokitoHomeMedia.fileOf(gifName) }
-    val gifPainter = if (supported && gifFile != null) rememberAsyncImagePainter(gifFile) else null
+    val imageName = AllSettings.launcherButtonCornerGif.state
+    val imageFile = remember(imageName) { TokitoHomeMedia.fileOf(imageName) }
+    val imagePainter = if (supported && imageFile != null) rememberAsyncImagePainter(imageFile) else null
+    val imageCount = AllSettings.launcherButtonCornerImageCount.state.coerceIn(1, 10)
     val palette = LocalPlagPalette.current
     val phase = if (AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
-    val systemColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        Color(0xFF080808)
-    } else {
-        Color(0xFFF8F8F8)
+    val themeSurface = MaterialTheme.colorScheme.surface
+    val baseColor = when (mode) {
+        com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> customColor
+        com.movtery.zalithlauncher.setting.LauncherButtonBackground.THEME -> themeSurface
+        else -> Color.Transparent
     }
-    val base = if (supported && customBackground == com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID) {
-        this.drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            onDrawBehind { drawOutline(outline = outline, color = customColor) }
-        }
-    } else this
-    val surface = if (palette != null && selected) base.plagGradientFill(palette, shape, phase) else base
-    return surface.drawWithCache {
+    return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
-        val width = strokeWidth.toPx()
-        val corner = 18.dp.toPx().coerceAtMost(size.minDimension / 2f)
+        val stroke = strokeWidth.toPx()
+        val decorationSize = 18.dp.toPx().coerceAtMost(size.minDimension / 3f)
+        onDrawBehind {
+            if (supported && mode != com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT && opacity > 0f) {
+                drawOutline(outline = outline, color = baseColor.copy(alpha = baseColor.alpha * opacity))
+            } else if (!supported && palette != null && selected) {
+                val brush = PlagColors.brush(palette, size, phase())
+                if (brush != null) drawOutline(outline = outline, brush = brush)
+            }
+            if (supported && imagePainter != null && imageFile != null && size.minDimension > 0f) {
+                val positions = listOf(
+                    0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f,
+                    0.18f to 0f, 0.82f to 0f, 0.18f to 1f, 0.82f to 1f,
+                    0f to 0.22f, 1f to 0.22f
+                )
+                positions.take(imageCount).forEach { (x, y) ->
+                    val left = (size.width - decorationSize) * x
+                    val top = (size.height - decorationSize) * y
+                    translate(left = left, top = top) {
+                        with(imagePainter) { draw(size = Size(decorationSize, decorationSize)) }
+                    }
+                }
+            }
+        }
         onDrawWithContent {
             drawContent()
-            if (supported && palette == null && customBackground == com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT) {
-                //Transparent means no additional fill; the button keeps only its own content.
-            }
             if (palette != null) {
-                if (!selected) {
-                    drawOutline(outline = outline, color = systemColor)
-                    val brush = PlagColors.brush(palette, size, phase())
-                    if (brush != null) drawOutline(outline = outline, brush = brush, alpha = 0.24f)
-                }
-                if (selected) {
-                    drawOutline(outline = outline, color = systemColor.copy(alpha = 0.72f), style = Stroke(width = width))
-                } else {
-                    val brush = PlagColors.brush(palette, size, phase())
-                    if (brush != null) drawOutline(outline = outline, brush = brush, style = Stroke(width = width))
-                }
-            }
-            if (supported && gifPainter != null && gifFile != null) {
-                translate(left = 0f, top = 0f) {
-                    with(gifPainter) { draw(size = Size(corner, corner)) }
-                }
-                translate(left = size.width - corner, top = size.height - corner) {
-                    with(gifPainter) { draw(size = Size(corner, corner)) }
+                val brush = PlagColors.brush(palette, size, phase())
+                if (brush != null) {
+                    drawOutline(
+                        outline = outline,
+                        brush = brush,
+                        alpha = if (selected) 1f else 0.24f,
+                        style = Stroke(width = stroke)
+                    )
                 }
             }
         }
