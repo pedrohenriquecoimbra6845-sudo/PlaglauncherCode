@@ -124,16 +124,7 @@ fun Modifier.plagGradientFill(
  */
 /** Shape selected by the Plag Launcher button editor. */
 @Composable
-fun launcherButtonShape(fallback: Shape): Shape {
-    val style = AllSettings.launcherStyle.state
-    val supported = style == LauncherStyle.LIQUID_GLASS ||
-        style == LauncherStyle.NEON ||
-        style == LauncherStyle.TRANSPARENT ||
-        style == LauncherStyle.MINECRAFT
-    if (!supported) return fallback
-    val roundness = AllSettings.launcherButtonCornerRoundness.state.coerceIn(0, 100) / 100f
-    return RoundedCornerShape((16f * roundness).dp)
-}
+fun launcherButtonShape(fallback: Shape): Shape = launcherButtonCorner(fallback)
 
 /**
  * Shared launcher button treatment. Backgrounds and corner images are drawn before button content so icons and labels
@@ -159,10 +150,20 @@ fun Modifier.plagButtonSurface(
     val imageCount = AllSettings.launcherButtonCornerImageCount.state.coerceIn(1, 10)
     val palette = LocalPlagPalette.current
     val phase = if (!TokitoPerf.cleanMenu()) LocalPlagPhase.current else ZeroPhase
-    val themeSurface = MaterialTheme.colorScheme.surface
+    val scheme = MaterialTheme.colorScheme
+    //the "like the Layout buttons" fill: same gradient as the option cards of the Layouts tab, at the chosen opacity
+    val themeBrush = remember(scheme.primary, scheme.secondary, scheme.surfaceContainerHigh, opacity) {
+        val scale = opacity / 0.72f
+        androidx.compose.ui.graphics.Brush.horizontalGradient(
+            listOf(
+                scheme.primary.copy(alpha = (0.20f * scale).coerceIn(0f, 1f)),
+                scheme.secondary.copy(alpha = (0.12f * scale).coerceIn(0f, 1f)),
+                scheme.surfaceContainerHigh.copy(alpha = (0.94f * scale).coerceIn(0f, 1f))
+            )
+        )
+    }
     val baseColor = when (mode) {
         com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> customColor
-        com.movtery.zalithlauncher.setting.LauncherButtonBackground.THEME -> themeSurface
         else -> Color.Transparent
     }
     return this.drawWithCache {
@@ -170,7 +171,9 @@ fun Modifier.plagButtonSurface(
         val stroke = strokeWidth.toPx()
         val decorationSize = 18.dp.toPx().coerceAtMost(size.minDimension / 3f)
         onDrawWithContent {
-            if (supported && mode != com.movtery.zalithlauncher.setting.LauncherButtonBackground.TRANSPARENT && opacity > 0f) {
+            if (supported && mode == com.movtery.zalithlauncher.setting.LauncherButtonBackground.THEME && opacity > 0f) {
+                drawOutline(outline = outline, brush = themeBrush)
+            } else if (supported && mode == com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID && opacity > 0f) {
                 drawOutline(outline = outline, color = baseColor.copy(alpha = baseColor.alpha * opacity))
             } else if (!supported && palette != null && selected) {
                 val brush = PlagColors.brush(palette, size, phase())

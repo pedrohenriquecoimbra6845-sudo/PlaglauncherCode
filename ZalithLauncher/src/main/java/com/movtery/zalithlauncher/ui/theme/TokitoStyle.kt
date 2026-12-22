@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
@@ -593,16 +594,7 @@ internal fun Modifier.tokitoPanelFor(
             )
 
         LauncherStyle.PLAGPUNK -> {
-            val transition = rememberInfiniteTransition(label = "PlagPunkPanelLED")
-            val pulse = transition.animateFloat(
-                initialValue = 0.18f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(760, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "PlagPunkPanelPulse"
-            ).value
+            val pulse = plagLedPulse(from = 0.18f, durationMs = 760, label = "PlagPunkPanel")
             val ledBrush = Brush.linearGradient(
                 colors = listOf(
                     colors.primary, colors.secondary, Color(0xFFFF5A36),
@@ -662,6 +654,26 @@ internal fun Modifier.tokitoPanelFor(
     }
 }
 
+/**
+ * The pulse of the animated LED borders of the PlagPunk style. It only moves while the "LEDs nas bordas" switch is on
+ * (and the menu is not Clean and the Rest mode is off); otherwise the LEDs stay lit at a steady brightness.
+ */
+@Composable
+private fun plagLedPulse(from: Float, durationMs: Int, label: String): Float {
+    val animated = AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu() && !TokitoPerf.resting
+    if (!animated) return 0.6f
+    val transition = rememberInfiniteTransition(label = "${label}LED")
+    return transition.animateFloat(
+        initialValue = from,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "${label}Pulse"
+    ).value
+}
+
 /** Outline of the big buttons (PLAY...) that goes with the current style */
 @Composable
 fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
@@ -674,16 +686,7 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
         )
 
         LauncherStyle.PLAGPUNK -> {
-            val transition = rememberInfiniteTransition(label = "PlagPunkButtonLED")
-            val pulse = transition.animateFloat(
-                initialValue = 0.12f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(680, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "PlagPunkButtonPulse"
-            ).value
+            val pulse = plagLedPulse(from = 0.12f, durationMs = 680, label = "PlagPunkButton")
             val frameBrush = Brush.linearGradient(
                 listOf(colors.primary, colors.secondary, Color(0xFFFF5A36), colors.tertiary, Color(0xFF3EA6FF), colors.primary),
                 start = Offset(0f, pulse * 90f),

@@ -213,7 +213,7 @@ private fun TokitoRailEntry(
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f),
         label = "main_navigation_active_color"
     )
-    val shape = MaterialTheme.shapes.small
+    val shape = com.movtery.zalithlauncher.ui.theme.launcherButtonShape(MaterialTheme.shapes.small)
     Row(
         modifier = Modifier.clip(shape)
             .background(activeContainer)

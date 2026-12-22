@@ -88,6 +88,8 @@ import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
+import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
+import com.movtery.zalithlauncher.ui.theme.launcherButtonsCustomizable
 import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.animation.getEnterTween
@@ -740,10 +742,12 @@ fun MenuButtonLayout(
         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
     }
 
+    //Plag Launcher r0.2.4: in the four themes with the Buttons editor the corners and the fill are the ones chosen there
+    val customLook = optionFill && launcherButtonsCustomizable()
     Surface(
         modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
-        shape = shape,
-        color = color,
+        shape = if (optionFill) launcherButtonShape(shape) else shape,
+        color = if (customLook) Color.Transparent else color,
         contentColor = contentColor,
         enabled = enabled,
         onClick = onClick
@@ -751,8 +755,11 @@ fun MenuButtonLayout(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .backgroundGlass(blur, color, influencedByBackground)
-                .then(if (optionFill) Modifier.plagOptionFill() else Modifier),
+                .then(
+                    if (customLook) Modifier.plagOptionFill(customizable = true)
+                    else Modifier.backgroundGlass(blur, color, influencedByBackground)
+                        .then(if (optionFill) Modifier.plagOptionFill() else Modifier)
+                ),
             horizontalArrangement = horizontalArrangement,
             verticalAlignment = verticalAlignment,
             content = content

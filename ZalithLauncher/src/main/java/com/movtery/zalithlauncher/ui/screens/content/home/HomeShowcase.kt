@@ -79,6 +79,8 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardManager
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardStatus
 import com.movtery.zalithlauncher.ui.theme.PlagFonts
+import com.movtery.zalithlauncher.ui.theme.launcherButtonPanel
+import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
 import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import com.movtery.zalithlauncher.ui.theme.plagOutline
 import com.movtery.zalithlauncher.ui.theme.tokitoPanel
@@ -391,17 +393,17 @@ private fun ShowcaseSideButton(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp)
+    val shape = launcherButtonShape(CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp))
     Box(
         modifier = modifier
-            .tokitoPanel(shape = shape, tint = scheme.surfaceContainerLow)
+            .launcherButtonPanel(shape = shape, tint = scheme.surfaceContainerLow)
             .clip(shape)
             .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .plagOptionFill()
+                .plagOptionFill(customizable = true)
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

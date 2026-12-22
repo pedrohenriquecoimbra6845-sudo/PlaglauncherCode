@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
+import com.movtery.zalithlauncher.ui.theme.launcherButtonPanel
+import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
 import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.compose.foundation.background
@@ -578,19 +580,20 @@ private fun StripSectionView(section: StripSection, showDivider: Boolean) {
 @Composable
 internal fun StripTileView(
     tile: StripTile,
-    shape: Shape = RoundedCornerShape(PlagCorners.of(16.dp))
+    shapeIn: Shape = RoundedCornerShape(PlagCorners.of(16.dp))
 ) {
+    val shape = launcherButtonShape(shapeIn)
     Box(
         modifier = Modifier
             .size(width = TileWidth, height = TileHeight)
-            .tokitoPanel(shape = shape, tint = MaterialTheme.colorScheme.surfaceContainerLow)
+            .launcherButtonPanel(shape = shape, tint = MaterialTheme.colorScheme.surfaceContainerLow)
             .clip(shape)
             .clickable(onClick = tile.onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .plagOptionFill()
+                .plagOptionFill(customizable = true)
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

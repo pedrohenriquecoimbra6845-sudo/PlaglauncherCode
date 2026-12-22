@@ -86,6 +86,8 @@ import com.movtery.zalithlauncher.tokito.music.TokitoMusic
 import com.movtery.zalithlauncher.ui.components.music.TrackCover
 import com.movtery.zalithlauncher.ui.components.music.trackTitleText
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
+import com.movtery.zalithlauncher.ui.theme.launcherButtonPanel
+import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
 import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import com.movtery.zalithlauncher.ui.theme.tokitoPanel
@@ -697,17 +699,18 @@ private fun BigRow(
 @Composable
 private fun BoardBigTile(tile: BigTile, shape: Shape, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val shape = launcherButtonShape(shape)
     val lit = tile.badge > 0 || tile.dot
     Box(
         modifier = modifier
-            .tokitoPanel(shape = shape, tint = scheme.surfaceContainerLow)
+            .launcherButtonPanel(shape = shape, tint = scheme.surfaceContainerLow)
             .clip(shape)
             .clickable(onClick = tile.onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .plagOptionFill()
+                .plagOptionFill(customizable = true)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -744,17 +747,18 @@ private fun BoardBigTile(tile: BigTile, shape: Shape, modifier: Modifier) {
 @Composable
 private fun TimeTile(tile: BigTile, shape: Shape) {
     val scheme = MaterialTheme.colorScheme
+    val shape = launcherButtonShape(shape)
     Box(
         modifier = Modifier
             .size(width = 184.dp, height = 66.dp)
-            .tokitoPanel(shape = shape, tint = scheme.surfaceContainerLow)
+            .launcherButtonPanel(shape = shape, tint = scheme.surfaceContainerLow)
             .clip(shape)
             .clickable(onClick = tile.onClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .plagOptionFill()
+                .plagOptionFill(customizable = true)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
