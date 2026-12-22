@@ -365,7 +365,11 @@ private fun HomeBoardContent(
                             frameWidth = homeBoardWallpaperWidth(tall = true, height = heroHeight),
                             frameHeight = heroHeight,
                             visible = isVisible,
-                            modifier = Modifier.graphicsLayer { translationY = boardScrollState.value * 0.08f },
+                            modifier = Modifier.graphicsLayer {
+                                translationY = boardScrollState.value * 0.16f
+                                scaleX = 1.025f
+                                scaleY = 1.025f
+                            },
                             onClick = onOpenWallpaperSettings
                         )
                     }
@@ -452,6 +456,11 @@ private fun HomeBoardContent(
                             frameWidth = homeBoardWallpaperWidth(tall = true, height = stackedHeight),
                             frameHeight = stackedHeight,
                             visible = isVisible,
+                            modifier = Modifier.graphicsLayer {
+                                translationY = boardScrollState.value * 0.16f
+                                scaleX = 1.025f
+                                scaleY = 1.025f
+                            },
                             onClick = onOpenWallpaperSettings
                         )
                     }
