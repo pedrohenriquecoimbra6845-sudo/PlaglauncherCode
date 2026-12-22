@@ -86,6 +86,19 @@ fun GameSettingsScreen(
         ) {
             AnimatedItem { ctx ->
                 SettingsCardColumn(
+                    modifier = Modifier.fillMaxWidth().animated(ctx)
+                ) {
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Single,
+                        unit = AllSettings.tokitoFastBoot,
+                        title = stringResource(R.string.tokito_fastboot_title),
+                        summary = stringResource(R.string.tokito_fastboot_summary)
+                    )
+                }
+            }
+            AnimatedItem { ctx ->
+                SettingsCardColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animated(ctx)
