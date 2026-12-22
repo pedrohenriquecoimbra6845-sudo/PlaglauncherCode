@@ -152,10 +152,7 @@ private fun HeroScrim() {
 fun HomeHeroSettingsDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val savedWidth = AllSettings.homeHeroWidthPx.state
     val mode = AllSettings.homeHeroBackdrop.state
-    //while the slider moves only this value changes; it is saved when the finger is lifted
-    var sliding by remember { mutableFloatStateOf(savedWidth.toFloat()) }
     var busy by remember { mutableStateOf(false) }
 
     fun handle(result: TokitoHomeMedia.Imported, newMode: String) {
