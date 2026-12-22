@@ -276,6 +276,13 @@ private fun HomeBoardContent(
             }
         ),
         BigTile(
+            iconRes = R.drawable.ic_tk_speed,
+            title = stringResource(R.string.home_board_phone),
+            subtitle = phoneName,
+            onClick = {},
+            content = { DeviceSpecsTileContent(phoneName) }
+        ),
+        BigTile(
             iconRes = R.drawable.ic_chat_info,
             title = stringResource(R.string.home_board_news),
             subtitle = latestNotice?.title ?: stringResource(R.string.home_board_news_sub),
@@ -291,13 +298,6 @@ private fun HomeBoardContent(
                     maxLines = 1
                 )
             }
-        ),
-        BigTile(
-            iconRes = R.drawable.ic_tk_speed,
-            title = stringResource(R.string.home_board_phone),
-            subtitle = phoneName,
-            onClick = {},
-            content = { DeviceSpecsTileContent(phoneName) }
         )
     )
     val timeTile = BigTile(
@@ -359,20 +359,6 @@ private fun HomeBoardContent(
                         .height(heroHeight),
                     horizontalArrangement = Arrangement.spacedBy(BoardGap)
                 ) {
-                    if (tallOn) {
-                        HomeBoardWallpaper(
-                            tall = true,
-                            frameWidth = homeBoardWallpaperWidth(tall = true, height = heroHeight),
-                            frameHeight = heroHeight,
-                            visible = isVisible,
-                            modifier = Modifier.graphicsLayer {
-                                translationY = boardScrollState.value * 0.16f
-                                scaleX = 1.025f
-                                scaleY = 1.025f
-                            },
-                            onClick = onOpenWallpaperSettings
-                        )
-                    }
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -432,6 +418,20 @@ private fun HomeBoardContent(
                     ) {
                         rightTiles.forEachIndexed { index, tile ->
                             StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
+                        }
+                        if (tallOn) {
+                            HomeBoardWallpaper(
+                                tall = true,
+                                frameWidth = homeBoardWallpaperWidth(tall = true, height = CompactBigTileHeight),
+                                frameHeight = CompactBigTileHeight,
+                                visible = isVisible,
+                                modifier = Modifier.graphicsLayer {
+                                    translationY = boardScrollState.value * 0.08f
+                                    scaleX = 1.015f
+                                    scaleY = 1.015f
+                                },
+                                onClick = onOpenWallpaperSettings
+                            )
                         }
                     }
                 }
