@@ -81,54 +81,13 @@ internal fun HomeHeroBackdrop(
     playVideo: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val mode = AllSettings.homeHeroBackdrop.state
-    val fileName = AllSettings.homeHeroBackdropFile.state
-    val file = remember(fileName) { TokitoHomeMedia.fileOf(fileName) }
-
-    when {
-        mode == BACKDROP_PHOTO && file != null -> Box(modifier = modifier) {
-            AsyncImage(
-                modifier = Modifier.fillMaxSize(),
-                model = file,
-                contentDescription = null,
-                contentScale = ContentScale.Crop
-            )
-            HeroScrim()
-        }
-
-        mode == BACKDROP_VIDEO && file != null -> Box(modifier = modifier) {
-            //a still gradient under the video: it is what shows until the first frame is ready or when the video is paused
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.background,
-                                MaterialTheme.colorScheme.surfaceContainer
-                            )
-                        )
-                    )
-            )
-            if (playVideo) {
-                VideoPlayer(
-                    videoUri = Uri.fromFile(file),
-                    modifier = Modifier.fillMaxSize(),
-                    autoPlay = true,
-                    loop = true,
-                    muted = true,
-                    colorAdjust = true
-                )
-            }
-            HeroScrim()
-        }
-
-        else -> TokitoGridBackdrop(
-            modifier = modifier,
-            style = style,
-            backgroundShown = backgroundShown
-        )
-    }
+    // The PLAY card uses the stable built-in backdrop. User-selected media caused rendering
+    // and lifecycle issues on some devices, so this card no longer loads photo/video files.
+    TokitoGridBackdrop(
+        modifier = modifier,
+        style = style,
+        backgroundShown = backgroundShown
+    )
 }
 
 /** Dark at the top (chips) and at the bottom (PLAY bar), clear in the middle (the character) */
