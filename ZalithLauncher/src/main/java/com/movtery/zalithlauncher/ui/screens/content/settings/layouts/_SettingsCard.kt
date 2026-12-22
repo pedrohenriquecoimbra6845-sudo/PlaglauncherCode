@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content.settings.layouts
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -214,9 +215,11 @@ fun SettingsCard(
 
     BackgroundCard(
         modifier = modifier,
-        shape = shape,
-        content = content
-    )
+        shape = shape
+    ) {
+        //Plag Launcher: same fill as the option cards of the Layouts tab
+        Column(modifier = Modifier.fillMaxWidth().plagOptionFill(), content = content)
+    }
 }
 
 @Composable
@@ -235,9 +238,11 @@ fun SettingsCard(
         modifier = modifier,
         shape = shape,
         onClick = onClick,
-        enabled = enabled,
-        content = content
-    )
+        enabled = enabled
+    ) {
+        //Plag Launcher: same fill as the option cards of the Layouts tab
+        Column(modifier = Modifier.fillMaxWidth().plagOptionFill(), content = content)
+    }
 }
 
 @Composable
@@ -266,6 +271,7 @@ fun SettingsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .plagOptionFill()
                 .padding(innerPadding),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {

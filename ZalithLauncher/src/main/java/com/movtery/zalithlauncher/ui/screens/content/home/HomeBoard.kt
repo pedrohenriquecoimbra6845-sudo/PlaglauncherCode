@@ -86,6 +86,7 @@ import com.movtery.zalithlauncher.tokito.music.TokitoMusic
 import com.movtery.zalithlauncher.ui.components.music.TrackCover
 import com.movtery.zalithlauncher.ui.components.music.trackTitleText
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
+import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import com.movtery.zalithlauncher.ui.theme.tokitoPanel
 import kotlinx.coroutines.delay
@@ -697,6 +698,7 @@ private fun BoardBigTile(tile: BigTile, shape: Shape, modifier: Modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .plagOptionFill()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -743,6 +745,7 @@ private fun TimeTile(tile: BigTile, shape: Shape) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .plagOptionFill()
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)

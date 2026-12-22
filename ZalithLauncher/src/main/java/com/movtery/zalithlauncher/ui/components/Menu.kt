@@ -88,6 +88,7 @@ import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
+import com.movtery.zalithlauncher.ui.theme.plagOptionFill
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.animation.getEnterTween
 import java.text.DecimalFormat
@@ -364,6 +365,7 @@ fun MenuSwitchButton(
         color = color,
         contentColor = contentColor,
         enabled = enabled,
+        optionFill = true,
         onClick = { onSwitch(!switch) }
     ) {
         Row(
@@ -418,6 +420,7 @@ fun <E> MenuListLayout(
         color = color,
         contentColor = contentColor,
         enabled = enabled,
+        optionFill = true,
         onClick = {}
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -579,6 +582,7 @@ fun MenuSliderLayout(
         shape = shape,
         color = color,
         contentColor = contentColor,
+        optionFill = true,
         onClick = {
             showInputDialog = true
         }
@@ -662,6 +666,7 @@ fun MenuSliderLayout(
         shape = shape,
         color = color,
         contentColor = contentColor,
+        optionFill = true,
         onClick = {
             showInputDialog = true
         }
@@ -727,6 +732,7 @@ fun MenuButtonLayout(
     onClick: () -> Unit = {},
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalAlignment: Alignment.Vertical = Alignment.Top,
+    optionFill: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
     val scale = remember { Animatable(initialValue = 0.95f) }
@@ -745,7 +751,8 @@ fun MenuButtonLayout(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .backgroundGlass(blur, color, influencedByBackground),
+                .backgroundGlass(blur, color, influencedByBackground)
+                .then(if (optionFill) Modifier.plagOptionFill() else Modifier),
             horizontalArrangement = horizontalArrangement,
             verticalAlignment = verticalAlignment,
             content = content
