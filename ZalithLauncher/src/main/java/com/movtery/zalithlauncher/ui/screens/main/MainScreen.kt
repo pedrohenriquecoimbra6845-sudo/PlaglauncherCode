@@ -161,7 +161,10 @@ fun MainScreen(
 ) {
     val releaseUpdate by TokitoReleaseUpdates.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
-        TokitoReleaseUpdates.refresh()
+        while (true) {
+            TokitoReleaseUpdates.refresh()
+            kotlinx.coroutines.delay(30L * 60L * 1000L)
+        }
     }
     if (releaseUpdate.showPrompt) releaseUpdate.release?.let { release ->
         TokitoReleaseUpdateDialog(
