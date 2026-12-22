@@ -413,6 +413,11 @@ private fun HomeBoardContent(
                             frameWidth = wideWidth,
                             frameHeight = wideWidth / WideAspect,
                             visible = isVisible,
+                            modifier = Modifier.graphicsLayer {
+                                translationY = boardScrollState.value * 0.16f
+                                scaleX = 1.025f
+                                scaleY = 1.025f
+                            },
                             onClick = onOpenWallpaperSettings
                         )
                     }
