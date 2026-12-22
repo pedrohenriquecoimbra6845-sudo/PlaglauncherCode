@@ -645,7 +645,7 @@ fun Background(
     //Plag OverFix: while the opening video plays, the wallpaper video waits (two decoders and a blur at once, under a video that is
     //already playing, made the opening stutter). It starts when the opening video is over.
     val introWillPlay = remember {
-        Brand.isPlag && !PlagIntro.handledInProcess && AllSettings.plagIntroVideo.getValue() && !SwapTimeline.isSwapClosed()
+        Brand.isPlag && !PlagIntro.handledInProcess && AllSettings.plagIntroVideo.getValue()
     }
     val introFinished by TokitoEntry.introFinished.collectAsStateWithLifecycle()
     val videoReady = !introWillPlay || introFinished

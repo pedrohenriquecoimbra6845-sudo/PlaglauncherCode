@@ -19,9 +19,12 @@
 package com.movtery.zalithlauncher.ui.components
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
@@ -54,7 +57,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoPerf
-import com.movtery.zalithlauncher.utils.animation.SwapTimeline
 import kotlinx.coroutines.delay
 
 /** State of the opening video */
@@ -87,6 +89,31 @@ object PlagIntro {
      */
     const val HARD_LIMIT_MS = 25000L
 
+    /**
+     * A phone that is old, short of memory, in battery saver or already hot plays the light copy of the video (960x540, Main
+     * profile, 0.1 MB, the same 4.5 s with the same sound): the full one is 1080p High profile and the decoder of such a phone
+     * can stutter or fall behind, and the heat of one more decoder at 1080p does not help a phone that is already hot.
+     */
+    fun useLiteVideo(context: Context): Boolean = runCatching {
+        val app = context.applicationContext
+        val activityManager = app.getSystemService(ActivityManager::class.java)
+        val memory = ActivityManager.MemoryInfo().also { activityManager?.getMemoryInfo(it) }
+        val power = app.getSystemService(PowerManager::class.java)
+        val lowRam = activityManager?.isLowRamDevice == true
+        val smallRam = memory.totalMem in 1L until 3_300L * 1024L * 1024L
+        val old = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+        val saver = power?.isPowerSaveMode == true
+        val hot = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_MODERATE
+        lowRam || smallRam || old || saver || hot
+    }.getOrDefault(false)
+
+    fun videoUri(context: Context): Uri {
+        val app = context.applicationContext
+        val res = if (useLiteVideo(app)) R.raw.plag_intro_lite else R.raw.plag_intro
+        return Uri.parse("android.resource://${app.packageName}/$res")
+    }
+
     @Volatile
     private var preloadedPlayer: ExoPlayer? = null
 
@@ -97,7 +124,7 @@ object PlagIntro {
             if (preloadedPlayer != null) return
             runCatching {
                 val appContext = context.applicationContext
-                val uri = Uri.parse("android.resource://${appContext.packageName}/${R.raw.plag_intro}")
+                val uri = videoUri(appContext)
                 val audioAttributes = AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -141,14 +168,16 @@ object PlagIntro {
  * launcher. It plays over everything the first time the launcher opens in a process, before the entry screen
  * ([TokitoEntryOverlay] waits for it), and a tap on the screen (or the back button) skips it.
  *
- * It is left out when the player turned it off and when the animations of the launcher are off. The launcher keeps loading under the video, so it costs no extra waiting.
+ * It is left out only when the player turned the video off. A weak, old or hot phone plays a light copy of it (see
+ * [PlagIntro.useLiteVideo]) and a video that stalls or cannot play lets the launcher go on after 3 s. The launcher keeps
+ * loading under the video, so it costs no extra waiting.
  */
 @Composable
 fun PlagIntroOverlay() {
     var visible by remember {
+        //the video has its own switch: turning off the page animations (what a weak phone does) must not take the video away
         val show = !PlagIntro.handledInProcess &&
-            AllSettings.plagIntroVideo.getValue() &&
-            !SwapTimeline.isSwapClosed()
+            AllSettings.plagIntroVideo.getValue()
         //the video counts as handled only when it ends (see onDone below): if the activity is created again while it
         //plays (the phone turns, a setting recreates the screen), the new screen plays it again from the start
         //instead of dropping it halfway
@@ -185,7 +214,9 @@ private fun PlagIntroStage(onDone: () -> Unit) {
     // the 30 FPS source on the fastest available display mode without lowering the launcher rate.
     DisposableEffect(window, view) {
         val previousRate = window?.attributes?.preferredRefreshRate ?: 0f
-        val maxRate = view.display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0f
+        //a phone that plays the light copy (old, hot, short of memory) does not need the fastest mode for a 30 FPS video
+        val maxRate = if (PlagIntro.useLiteVideo(context)) 0f
+        else view.display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0f
         if (window != null && maxRate > 0f) {
             window.attributes = window.attributes.apply { preferredRefreshRate = maxRate }
         }
@@ -196,7 +227,7 @@ private fun PlagIntroStage(onDone: () -> Unit) {
         }
     }
     val preparedPlayer = remember { PlagIntro.takePreloadedPlayer() }
-    val uri = remember { Uri.parse("android.resource://${context.packageName}/${R.raw.plag_intro}") }
+    val uri = remember { PlagIntro.videoUri(context) }
     val sound = AllSettings.plagIntroSound.state
     val fade = remember { Animatable(1f) }
     var leaving by remember { mutableStateOf(false) }
@@ -242,6 +273,8 @@ private fun PlagIntroStage(onDone: () -> Unit) {
             preparedPlayer = preparedPlayer,
             ignoreAdaptivePause = true,
             useSurfaceView = false,
+            //a decoder that does not start, or that stops in the middle, must not keep a black screen: go on to the launcher
+            stallTimeoutMs = 3_000L,
             onEnded = { leaving = true }
         )
         //a video on a surface cannot be faded with its parent, so a black layer over it does the fade out

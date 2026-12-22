@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -82,6 +84,7 @@ fun VideoPlayer(
     useSurfaceView: Boolean = false,
     preparedPlayer: ExoPlayer? = null,
     ignoreAdaptivePause: Boolean = false,
+    stallTimeoutMs: Long = 0L,
     onEnded: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -158,6 +161,30 @@ fun VideoPlayer(
         }
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
+    }
+
+    //Plag Launcher: a video that does not start, or whose picture stops for [stallTimeoutMs], counts as ended (the opening video
+    //uses it so an old or hot phone whose decoder gives up never holds a black screen). The first frame gets 2 s more.
+    if (stallTimeoutMs > 0L) {
+        LaunchedEffect(player, stallTimeoutMs) {
+            var lastPosition = -1L
+            var lastMove = SystemClock.elapsedRealtime()
+            while (true) {
+                delay(500L)
+                if (player.playbackState == Player.STATE_ENDED) break
+                val now = SystemClock.elapsedRealtime()
+                val position = player.currentPosition
+                if (position != lastPosition) {
+                    lastPosition = position
+                    lastMove = now
+                }
+                val limit = if (position <= 0L) stallTimeoutMs + 2_000L else stallTimeoutMs
+                if (player.playWhenReady && now - lastMove >= limit) {
+                    endedCallback?.invoke()
+                    break
+                }
+            }
+        }
     }
 
     LaunchedEffect(muted, volume) {
