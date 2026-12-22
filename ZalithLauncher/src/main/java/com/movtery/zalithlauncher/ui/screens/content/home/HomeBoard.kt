@@ -358,8 +358,21 @@ private fun HomeBoardContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(heroHeight),
-                    horizontalArrangement = Arrangement.spacedBy(BoardGap)
+                    horizontalArrangement = Arrangement.spacedBy(BoardGap),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Restore the vertical Mini Wallpaper to the left side of the PLAY board.
+                    if (tallOn) {
+                        val tallWidth = homeBoardWallpaperWidth(tall = true, height = heroHeight)
+                        HomeBoardWallpaper(
+                            tall = true,
+                            frameWidth = tallWidth,
+                            frameHeight = heroHeight,
+                            visible = isVisible,
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)),
+                            onClick = onOpenWallpaperSettings
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -367,6 +380,7 @@ private fun HomeBoardContent(
                         verticalArrangement = Arrangement.spacedBy(BoardGap)
                     ) {
                         BigRow(big[0], BigShapes[0], big[1], BigShapes[1], Modifier.weight(1f))
+                        // Novidades stays on the right side of the lower button row.
                         BigRow(big[2], BigShapes[2], big[3], BigShapes[3], Modifier.weight(1f))
                     }
                     Box(
@@ -399,48 +413,33 @@ private fun HomeBoardContent(
                     }
                     if (wideOn) {
                         val wideWidth = minOf(heroWidth * 1.35f, boardMaxWidth * 0.30f)
-                        HomeBoardWallpaper(
-                            tall = false,
-                            frameWidth = wideWidth,
-                            frameHeight = wideWidth / WideAspect,
-                            visible = isVisible,
-                            modifier = Modifier.graphicsLayer {
-                                translationY = boardScrollState.value * 0.16f
-                                scaleX = 1.025f
-                                scaleY = 1.025f
-                            },
-                            onClick = onOpenWallpaperSettings
-                        )
-                    }
-                    Row(
-                        modifier = tilesModifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FlowRow(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Box(
+                            modifier = Modifier
+                                .width(wideWidth)
+                                .height(wideWidth / WideAspect)
+                                .clip(RoundedCornerShape(18.dp))
                         ) {
-                            rightTiles.forEachIndexed { index, tile ->
-                                StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
-                            }
-                        }
-                        // Keep the vertical mini wallpaper in its own fixed slot. It must never
-                        // become a FlowRow child, otherwise it can wrap over the action buttons.
-                        if (tallOn) {
                             HomeBoardWallpaper(
-                                tall = true,
-                                frameWidth = homeBoardWallpaperWidth(tall = true, height = CompactBigTileHeight),
-                                frameHeight = CompactBigTileHeight,
+                                tall = false,
+                                frameWidth = wideWidth,
+                                frameHeight = wideWidth / WideAspect,
                                 visible = isVisible,
                                 modifier = Modifier.graphicsLayer {
                                     translationY = boardScrollState.value * 0.08f
-                                    scaleX = 1.015f
-                                    scaleY = 1.015f
+                                    scaleX = 1f
+                                    scaleY = 1f
                                 },
                                 onClick = onOpenWallpaperSettings
                             )
+                        }
+                    }
+                    FlowRow(
+                        modifier = tilesModifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rightTiles.forEachIndexed { index, tile ->
+                            StripTileView(tile = tile, shape = SmallShapes[(splitIndex + index) % SmallShapes.size])
                         }
                     }
                 }
@@ -457,8 +456,19 @@ private fun HomeBoardContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(stackedHeight),
-                    horizontalArrangement = Arrangement.spacedBy(BoardGap)
+                    horizontalArrangement = Arrangement.spacedBy(BoardGap),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (tallOn) {
+                        HomeBoardWallpaper(
+                            tall = true,
+                            frameWidth = homeBoardWallpaperWidth(tall = true, height = stackedHeight),
+                            frameHeight = stackedHeight,
+                            visible = isVisible,
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)),
+                            onClick = onOpenWallpaperSettings
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -499,14 +509,20 @@ private fun HomeBoardContent(
                 }
                 if (wideOn) {
                     val wideWidth = minOf(boardMaxWidth, 360.dp)
-                    HomeBoardWallpaper(
-                        tall = false,
-                        frameWidth = wideWidth,
-                        frameHeight = wideWidth / WideAspect,
-                        visible = isVisible,
-                        modifier = Modifier.graphicsLayer { translationY = boardScrollState.value * 0.08f },
-                        onClick = onOpenWallpaperSettings
-                    )
+                    Box(
+                        modifier = Modifier
+                            .width(wideWidth)
+                            .height(wideWidth / WideAspect)
+                            .clip(RoundedCornerShape(18.dp))
+                    ) {
+                        HomeBoardWallpaper(
+                            tall = false,
+                            frameWidth = wideWidth,
+                            frameHeight = wideWidth / WideAspect,
+                            visible = isVisible,
+                            onClick = onOpenWallpaperSettings
+                        )
+                    }
                 }
             }
 
