@@ -265,6 +265,7 @@ fun HomeBoardWallpaper(
     frameWidth: Dp,
     frameHeight: Dp,
     visible: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val slot = if (tall) WallSlot.TALL else WallSlot.WIDE
@@ -274,6 +275,7 @@ fun HomeBoardWallpaper(
         frameWidth = frameWidth,
         frameHeight = frameHeight,
         visible = visible,
+        modifier = modifier,
         onClick = onClick
     )
 }
@@ -285,6 +287,7 @@ private fun MiniWallpaperCard(
     frameWidth: Dp,
     frameHeight: Dp,
     visible: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val fileName = slot.fileName
@@ -329,7 +332,7 @@ private fun MiniWallpaperCard(
     val ringWidth = with(density) { 1.5.dp.toPx() }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(width = frameWidth, height = frameHeight)
             .clip(shape)
             .background(Color.White.copy(alpha = 0.06f))
