@@ -124,6 +124,8 @@ import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
 import com.movtery.zalithlauncher.game.account.auth_server.models.AuthResult
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
 import com.movtery.zalithlauncher.game.account.getUUIDFromUserName
+import com.movtery.zalithlauncher.game.account.microsoft.MicrosoftClientId
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.game.account.isLocalAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.isSkinChangeAllowed
@@ -153,6 +155,7 @@ import com.movtery.zalithlauncher.ui.components.RadioCard
 import com.movtery.zalithlauncher.ui.components.TokiAuthLicenseDialog
 import com.movtery.zalithlauncher.ui.components.TokiAuthLicenseRow
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
+import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
 import com.movtery.zalithlauncher.ui.components.SimpleListDialog
 import com.movtery.zalithlauncher.ui.components.SingleLineTextCheck
 import com.movtery.zalithlauncher.ui.components.fadeEdge
@@ -646,6 +649,75 @@ private fun PreviewLoginItem() {
             )
         }
     }
+}
+
+
+/** Guide of the Microsoft login of this launcher (in the repository) */
+private const val URL_PLAG_MS_GUIDE =
+    "https://github.com/pedrohenriquecoimbra6845-sudo/PlaglauncherCode/blob/main/docs/MICROSOFT-LOGIN.md"
+private const val URL_AZURE_APPS =
+    "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+private const val URL_MOJANG_REVIEW_APP = "https://aka.ms/mce-reviewappid"
+
+/**
+ * Plag Launcher: the login with Microsoft needs the ID of an app registered with Microsoft (and approved by Mojang for the
+ * Minecraft services). This fork has none of its own and never borrows the ID of another launcher. When there is no valid
+ * ID this dialog asks for the one of the player, right where the login starts, saves it and goes on to the login.
+ */
+@Composable
+fun MicrosoftAppIdDialog(
+    onDismissRequest: () -> Unit,
+    onSaved: () -> Unit,
+    openLink: (url: String) -> Unit = {}
+) {
+    var text by remember { mutableStateOf("") }
+    val filled = text.isNotEmpty()
+    val valid = MicrosoftClientId.isValid(text)
+    SimpleEditDialog(
+        title = stringResource(R.string.plag_ms_appid_title),
+        value = text,
+        onValueChange = { text = it.trim() },
+        label = { Text(stringResource(R.string.plag_ms_appid_label)) },
+        isError = filled && !valid,
+        supportingText = {
+            Text(stringResource(if (filled && !valid) R.string.plag_ms_appid_invalid else R.string.plag_ms_appid_hint))
+        },
+        singleLine = true,
+        extraBody = {
+            Text(
+                text = stringResource(R.string.plag_ms_appid_body),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            FlowRow {
+                IconTextButton(
+                    onClick = { openLink(URL_PLAG_MS_GUIDE) },
+                    painter = painterResource(R.drawable.ic_link),
+                    contentDescription = null,
+                    text = stringResource(R.string.plag_ms_appid_guide)
+                )
+                IconTextButton(
+                    onClick = { openLink(URL_AZURE_APPS) },
+                    painter = painterResource(R.drawable.ic_link),
+                    contentDescription = null,
+                    text = stringResource(R.string.plag_ms_appid_azure)
+                )
+                IconTextButton(
+                    onClick = { openLink(URL_MOJANG_REVIEW_APP) },
+                    painter = painterResource(R.drawable.ic_link),
+                    contentDescription = null,
+                    text = stringResource(R.string.plag_ms_appid_mojang)
+                )
+            }
+        },
+        onDismissRequest = onDismissRequest,
+        onConfirm = {
+            if (valid) {
+                AllSettings.microsoftClientId.save(text)
+                onSaved()
+            }
+        }
+    )
 }
 
 @Composable

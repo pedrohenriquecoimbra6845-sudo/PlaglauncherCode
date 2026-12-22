@@ -2665,4 +2665,14 @@
     <string name="antistutter_toast_start">AntiTravadas: registrando. Feche o menu e mexa a câmera pelo mundo.</string>
     <string name="antistutter_toast_done">AntiTravadas: terminou, nível %1$d ligado.</string>
     <string name="antistutter_toast_nomove">AntiTravadas: a câmera quase não mexeu, nada foi mudado.</string>
+
+    <!-- Plag r0.2.3: ID do app da Microsoft direto no login -->
+    <string name="plag_ms_appid_title">ID do app da Microsoft</string>
+    <string name="plag_ms_appid_label">ID do aplicativo (client ID)</string>
+    <string name="plag_ms_appid_hint">Um código como 00000000-0000-0000-0000-000000000000</string>
+    <string name="plag_ms_appid_invalid">Isso não parece um ID de app (são 5 grupos de letras e números separados por traço).</string>
+    <string name="plag_ms_appid_body">Para entrar com a Microsoft, o launcher precisa do ID de um app registrado por você na Microsoft e aprovado pela Mojang para os serviços do Minecraft. O Plag não usa o ID de outro launcher. Você faz isso uma vez só, pelo celular, e cola o ID aqui. Contas offline e TokiAuth continuam funcionando sem isso.</string>
+    <string name="plag_ms_appid_guide">Passo a passo</string>
+    <string name="plag_ms_appid_azure">Criar o app (Azure)</string>
+    <string name="plag_ms_appid_mojang">Aprovação da Mojang</string>
 </resources>

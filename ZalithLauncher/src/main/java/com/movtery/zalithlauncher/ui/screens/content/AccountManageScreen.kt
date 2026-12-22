@@ -91,6 +91,8 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.LocalLoginOperatio
 import com.movtery.zalithlauncher.ui.screens.content.elements.LoginMenuDialog
 import com.movtery.zalithlauncher.ui.screens.content.elements.LoginMenuOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.MicrosoftLoginMethodDialog
+import com.movtery.zalithlauncher.game.account.microsoft.MicrosoftClientId
+import com.movtery.zalithlauncher.ui.screens.content.elements.MicrosoftAppIdDialog
 import com.movtery.zalithlauncher.ui.screens.content.elements.MicrosoftLoginOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.MicrosoftLoginTipDialog
 import com.movtery.zalithlauncher.ui.screens.content.elements.MicrosoftReloginDialog
@@ -387,6 +389,20 @@ private fun MicrosoftLoginOperation(
     operation: MicrosoftLoginOperation,
     actions: AccountActions
 ) {
+    //Plag Launcher: without the ID of an app registered with Microsoft the login cannot work: ask for it here, once
+    var askAppId by remember { mutableStateOf(false) }
+    if (askAppId) {
+        MicrosoftAppIdDialog(
+            onDismissRequest = { askAppId = false },
+            onSaved = {
+                askAppId = false
+                actions.onIntent(
+                    AccountManageIntent.UpdateMicrosoftLoginOp(MicrosoftLoginOperation.SelectBrowser)
+                )
+            },
+            openLink = actions.openLink
+        )
+    }
     when (operation) {
         is MicrosoftLoginOperation.None -> {}
         is MicrosoftLoginOperation.Tip -> {
@@ -399,11 +415,15 @@ private fun MicrosoftLoginOperation(
                     )
                 },
                 onConfirm = {
-                    actions.onIntent(
-                        AccountManageIntent.UpdateMicrosoftLoginOp(
-                            MicrosoftLoginOperation.SelectBrowser
+                    if (MicrosoftClientId.isValid(MicrosoftClientId.current())) {
+                        actions.onIntent(
+                            AccountManageIntent.UpdateMicrosoftLoginOp(
+                                MicrosoftLoginOperation.SelectBrowser
+                            )
                         )
-                    )
+                    } else {
+                        askAppId = true
+                    }
                 },
                 openLink = actions.openLink
             )
