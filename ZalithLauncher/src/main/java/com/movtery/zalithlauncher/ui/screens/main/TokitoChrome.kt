@@ -19,6 +19,10 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.animateColorAsState
@@ -130,7 +134,11 @@ internal fun TokitoSideRail(
     } else {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
     }
+    //the cluster (clock, FPS, Rest mode) is measured and the same width is kept free on the other side,
+    //so the navigation bar stays in the middle of the screen
+    var clusterWidthPx by remember { mutableIntStateOf(0) }
     Row(modifier = modifier, verticalAlignment = Alignment.Top) {
+    Spacer(modifier = Modifier.width(with(LocalDensity.current) { clusterWidthPx.toDp() } + 6.dp))
     Column(
         modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -169,7 +177,11 @@ internal fun TokitoSideRail(
     }
     //Plag Launcher: the clock, the FPS of the menu and the Rest mode button, beside the navigation bar
     Spacer(modifier = Modifier.width(6.dp))
-    PlagStatusCluster(panel = panel, shape = panelShape)
+    PlagStatusCluster(
+        panel = panel,
+        shape = panelShape,
+        modifier = Modifier.onSizeChanged { clusterWidthPx = it.width }
+    )
     }
 }
 
