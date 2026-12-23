@@ -19,6 +19,8 @@
 package com.movtery.zalithlauncher.ui.components
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import com.movtery.zalithlauncher.ui.theme.plagDialogPanel
+import com.movtery.zalithlauncher.ui.theme.plagDialogShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -296,11 +299,12 @@ fun SimpleEditDialog(
                 modifier = Modifier
                     .padding(all = 6.dp)
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
+                    .wrapContentHeight()
+                    .plagDialogPanel(tint = cardColor(false)),
+                shape = plagDialogShape(),
+                color = Color.Transparent,
                 contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -375,11 +379,12 @@ fun SimpleEditDialog(
                 modifier = Modifier
                     .padding(all = 6.dp)
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
+                    .wrapContentHeight()
+                    .plagDialogPanel(tint = cardColor(false)),
+                shape = plagDialogShape(),
+                color = Color.Transparent,
                 contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -570,11 +575,12 @@ fun <T> SimpleListDialog(
                 modifier = Modifier
                     .padding(all = 3.dp)
                     .heightIn(max = (maxHeight - 6.dp).coerceAtMost(rememberDialogMaxHeight()))
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
+                    .wrapContentHeight()
+                    .plagDialogPanel(tint = cardColor(false)),
+                shape = plagDialogShape(),
+                color = Color.Transparent,
                 contentColor = onCardColor(),
-                shadowElevation = 3.dp
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -670,10 +676,11 @@ fun ProgressDialog(
 ) {
     Dialog(onDismissRequest = {}) {
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = cardColor(false),
+            modifier = Modifier.plagDialogPanel(tint = cardColor(false)),
+            shape = plagDialogShape(),
+            color = Color.Transparent,
             contentColor = onCardColor(),
-            shadowElevation = 6.dp
+            shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier

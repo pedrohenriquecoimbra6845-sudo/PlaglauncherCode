@@ -84,6 +84,9 @@ import com.movtery.zalithlauncher.ui.components.pixel.NeonCloseButton
 import com.movtery.zalithlauncher.ui.components.pixel.NeonDivider
 import com.movtery.zalithlauncher.ui.components.pixel.PixelColors
 import com.movtery.zalithlauncher.ui.components.pixel.PixelTheme
+import com.movtery.zalithlauncher.ui.theme.LauncherStyle
+import com.movtery.zalithlauncher.ui.theme.plagDialogPanel
+import com.movtery.zalithlauncher.ui.theme.plagDialogShape
 import com.movtery.zalithlauncher.ui.theme.FpsLight
 import com.movtery.zalithlauncher.ui.theme.NeonLights
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
@@ -183,6 +186,8 @@ fun TokitoGameMenu(
                 val tab = tabs[tabIndex.coerceIn(0, tabs.lastIndex)]
                 val half = (tabs.size + 1) / 2
                 val lights = rememberNeonLights()
+                val neonLayout = AllSettings.launcherStyle.state == LauncherStyle.NEON
+                val menuShape = plagDialogShape()
 
                 BoxWithConstraints(
                     modifier = Modifier
@@ -217,17 +222,24 @@ fun TokitoGameMenu(
                             .align(if (islandOn) Alignment.BottomCenter else Alignment.Center)
                             .width(panelWidth)
                             .fillMaxHeight(if (islandOn) 0.84f else 0.94f)
-                            .neonGlass(
-                                shape = RoundedCornerShape(PlagCorners.of(22.dp)),
-                                lights = lights,
-                                glow = 7.dp,
-                                line = 1.6.dp,
-                                fillAlpha = 0.86f,
-                                ink = PixelColors.Night,
-                                solid = true
+                            //the panel follows the layout that the player chose (Neon keeps its glass with the line of light)
+                            .then(
+                                if (neonLayout) {
+                                    Modifier.neonGlass(
+                                        shape = RoundedCornerShape(PlagCorners.of(22.dp)),
+                                        lights = lights,
+                                        glow = 7.dp,
+                                        line = 1.6.dp,
+                                        fillAlpha = 0.86f,
+                                        ink = PixelColors.Night,
+                                        solid = true
+                                    )
+                                } else {
+                                    Modifier.plagDialogPanel(shape = menuShape, tint = PixelColors.Night)
+                                }
                             )
                             .padding(2.dp)
-                            .clip(RoundedCornerShape(PlagCorners.of(20.dp)))
+                            .clip(if (neonLayout) RoundedCornerShape(PlagCorners.of(20.dp)) else menuShape)
                             //a tap inside the panel must not reach the shadow layer
                             .clickable(
                                 indication = null,

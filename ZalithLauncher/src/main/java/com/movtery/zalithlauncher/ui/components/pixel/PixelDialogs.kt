@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -55,6 +56,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.ui.theme.LauncherStyle
+import com.movtery.zalithlauncher.ui.theme.plagDialogPanel
+import com.movtery.zalithlauncher.ui.theme.plagDialogShape
 
 /*
  * Plag Launcher: Neon 2, the windows (dialogs) of the launcher. They are a dark glass with a line of light around
@@ -105,10 +110,12 @@ private fun neonColorScheme(p: PixelPalette) = darkColorScheme(
 fun PixelTheme(content: @Composable () -> Unit) {
     val palette = PixelState.palette
     val scheme = remember(palette) { neonColorScheme(palette) }
+    //the old windows draw their panel with the "extra large" corner: it follows the layout that the player chose
+    val windowShape = plagDialogShape()
     MaterialTheme(
         colorScheme = scheme,
         typography = MaterialTheme.typography,
-        shapes = MaterialTheme.shapes
+        shapes = MaterialTheme.shapes.copy(extraLarge = windowShape)
     ) {
         CompositionLocalProvider(LocalContentColor provides PixelColors.Text, content = content)
     }
@@ -116,6 +123,21 @@ fun PixelTheme(content: @Composable () -> Unit) {
 
 /** Room that the glow of a window needs around it */
 private val GlowRoom = 8.dp
+
+/** The panel of a window in the layout that the player chose (Neon keeps its glass with the line of light) */
+@Composable
+private fun DialogPanel(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (AllSettings.launcherStyle.state == LauncherStyle.NEON) {
+        NeonPanel(modifier = modifier, content = content)
+    } else {
+        Box(
+            modifier = modifier
+                .plagDialogPanel(tint = PixelColors.Panel)
+                .padding(2.dp),
+            content = content
+        )
+    }
+}
 
 @Composable
 private fun NeonDialogShell(
@@ -144,9 +166,13 @@ private fun NeonDialogShell(
                 contentAlignment = Alignment.Center
             ) {
                 val availableHeight = maxHeight
-                NeonBackdrop(modifier = Modifier.matchParentSize())
+                //the glow of the corners belongs to Neon and PlagPunk; the other layouts only dim what is behind
+                val style = AllSettings.launcherStyle.state
+                if (style == LauncherStyle.NEON || style == LauncherStyle.PLAGPUNK) {
+                    NeonBackdrop(modifier = Modifier.matchParentSize())
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    NeonPanel(
+                    DialogPanel(
                         modifier = Modifier
                             .padding(GlowRoom)
                             .widthIn(max = maxWidth)
