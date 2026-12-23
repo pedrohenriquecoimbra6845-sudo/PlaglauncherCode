@@ -38,14 +38,24 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -55,6 +65,7 @@ import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.backgroundVisible
+import kotlin.math.roundToInt
 
 /**
  * Mini wallpapers shipped with Tokito Launcher (original art made for this project).
@@ -594,18 +605,20 @@ internal fun Modifier.tokitoPanelFor(
             )
 
         LauncherStyle.PLAGPUNK -> {
-            val pulse = plagLedPulse(from = 0.18f, durationMs = 760, label = "PlagPunkPanel")
-            val ledBrush = Brush.linearGradient(
-                colors = listOf(
-                    colors.primary, colors.secondary, Color(0xFFFF5A36),
-                    colors.tertiary, Color(0xFF3EA6FF), colors.primary
-                ),
-                start = Offset(x = 0f, y = pulse * 120f),
-                end = Offset(x = 280f, y = (1f - pulse) * 160f)
-            )
+            //Plag Launcher: the pulse is read only while drawing, so no panel is composed again because of the LEDs
+            val pulseState = plagLedPulse(from = 0.18f, durationMs = 760, label = "PlagPunkPanel")
             panel
                 .background(if (backgroundShown) fill else tint.copy(alpha = 0.96f))
-                .drawBehind {
+                .drawWithContent {
+                    val pulse = pulseState.value
+                    val ledBrush = Brush.linearGradient(
+                        colors = listOf(
+                            colors.primary, colors.secondary, Color(0xFFFF5A36),
+                            colors.tertiary, Color(0xFF3EA6FF), colors.primary
+                        ),
+                        start = Offset(x = 0f, y = pulse * 120f),
+                        end = Offset(x = 280f, y = (1f - pulse) * 160f)
+                    )
                     // HUD-style diagonal hazard marks, plus small technical corner brackets.
                     val stroke = (2.dp.toPx() * borderScale).coerceAtLeast(1f)
                     val band = (size.width * 0.035f).coerceIn(7.dp.toPx(), 15.dp.toPx())
@@ -630,10 +643,13 @@ internal fun Modifier.tokitoPanelFor(
                     drawLine(ledBrush, Offset(inset, inset), Offset(inset + bracket, inset), stroke)
                     drawLine(ledBrush, Offset(size.width - inset - bracket, size.height - inset), Offset(size.width - inset, size.height - inset), stroke)
                     drawLine(ledBrush, Offset(size.width - inset, size.height - inset - bracket), Offset(size.width - inset, size.height - inset), stroke)
+
+                    drawContent()
+
+                    ledOutline(shape, (2.dp * borderScale).toPx(), ledBrush)
+                    ledOutline(shape, (5.dp * borderScale).toPx(), SolidColor(colors.secondary), 0.05f + pulse * 0.10f)
+                    ledOutline(shape, (9.dp * borderScale).toPx(), SolidColor(colors.primary), 0.035f + pulse * 0.07f)
                 }
-                .border(9.dp * borderScale, colors.primary.copy(alpha = 0.035f + pulse * 0.07f), shape)
-                .border(5.dp * borderScale, colors.secondary.copy(alpha = 0.05f + pulse * 0.10f), shape)
-                .border(2.dp * borderScale, ledBrush, shape)
         }
 
         LauncherStyle.MINECRAFT -> {
@@ -654,16 +670,26 @@ internal fun Modifier.tokitoPanelFor(
     }
 }
 
+/** An outline drawn inside the bounds, like Modifier.border, but from the draw phase */
+private fun DrawScope.ledOutline(shape: Shape, width: Float, brush: Brush, alpha: Float = 1f) {
+    if (width <= 0f || size.width <= width || size.height <= width) return
+    val outline = shape.createOutline(Size(size.width - width, size.height - width), layoutDirection, this)
+    translate(width / 2f, width / 2f) {
+        drawOutline(outline = outline, brush = brush, alpha = alpha, style = Stroke(width))
+    }
+}
+
 /**
  * The pulse of the animated LED borders of the PlagPunk style. It only moves while the "LEDs nas bordas" switch is on
  * (and the menu is not Clean and the Rest mode is off); otherwise the LEDs stay lit at a steady brightness.
+ * It goes in 16 steps, so the LEDs are redrawn about 20 times a second and not at every frame of the screen.
  */
 @Composable
-private fun plagLedPulse(from: Float, durationMs: Int, label: String): Float {
+private fun plagLedPulse(from: Float, durationMs: Int, label: String): State<Float> {
     val animated = AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu() && !TokitoPerf.resting
-    if (!animated) return 0.6f
+    if (!animated) return rememberUpdatedState(0.6f)
     val transition = rememberInfiniteTransition(label = "${label}LED")
-    return transition.animateFloat(
+    val smooth = transition.animateFloat(
         initialValue = from,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -671,7 +697,8 @@ private fun plagLedPulse(from: Float, durationMs: Int, label: String): Float {
             repeatMode = RepeatMode.Reverse
         ),
         label = "${label}Pulse"
-    ).value
+    )
+    return remember(smooth) { derivedStateOf { (smooth.value * 16f).roundToInt() / 16f } }
 }
 
 /** Outline of the big buttons (PLAY...) that goes with the current style */
@@ -686,16 +713,19 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
         )
 
         LauncherStyle.PLAGPUNK -> {
-            val pulse = plagLedPulse(from = 0.12f, durationMs = 680, label = "PlagPunkButton")
-            val frameBrush = Brush.linearGradient(
-                listOf(colors.primary, colors.secondary, Color(0xFFFF5A36), colors.tertiary, Color(0xFF3EA6FF), colors.primary),
-                start = Offset(0f, pulse * 90f),
-                end = Offset(260f, (1f - pulse) * 120f)
-            )
-            this
-                .border(7.dp, colors.primary.copy(alpha = 0.04f + pulse * 0.10f), shape)
-                .border(3.dp, colors.secondary.copy(alpha = 0.10f + pulse * 0.22f), shape)
-                .border(width = 2.dp, brush = frameBrush, shape = shape)
+            val pulseState = plagLedPulse(from = 0.12f, durationMs = 680, label = "PlagPunkButton")
+            drawWithContent {
+                val pulse = pulseState.value
+                val frameBrush = Brush.linearGradient(
+                    listOf(colors.primary, colors.secondary, Color(0xFFFF5A36), colors.tertiary, Color(0xFF3EA6FF), colors.primary),
+                    start = Offset(0f, pulse * 90f),
+                    end = Offset(260f, (1f - pulse) * 120f)
+                )
+                drawContent()
+                ledOutline(shape, 2.dp.toPx(), frameBrush)
+                ledOutline(shape, 3.dp.toPx(), SolidColor(colors.secondary), 0.10f + pulse * 0.22f)
+                ledOutline(shape, 7.dp.toPx(), SolidColor(colors.primary), 0.04f + pulse * 0.10f)
+            }
         }
 
         LauncherStyle.MINECRAFT -> border(
