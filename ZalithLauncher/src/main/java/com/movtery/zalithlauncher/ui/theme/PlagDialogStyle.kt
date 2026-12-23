@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.AllSettings
 
 /**
+ * Returns a CornerBasedShape because MaterialTheme.shapes requires that exact shape family.
  * Plag Launcher r0.2.4: the windows over the launcher and over the game (dialogs, pop-ups, lists) in the layout that the player
  * chose: Liquid Glass (rounded glass with the rim of light), Transparent (soft panel with a thin line), Neon (line of light),
  * Minecraft (square stone with the bevel of the game's menus) and PlagPunk (cut corners with the LED border).
