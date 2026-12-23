@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /*
- * Plag Launcher: the skin of the player that turns and walks on the side of the loading screen.
+ * Plag Launcher: the skin of the player on the loading screen.
  *
  * It is a small 2D drawing of the model of Minecraft (head, body, two arms and two legs), made with the faces of the
  * skin file: every face is a piece of the picture of the skin, drawn narrower when it turns away (the width is the
@@ -221,34 +221,41 @@ private fun buildParts(slim: Boolean, legacy: Boolean): List<SkinPart> {
 }
 
 /**
- * The model that turns around and walks in place. [clock] is the time in milliseconds: it is only read while drawing,
- * so the screen does not compose again at every frame.
+ * The model of the player. [clock] is the time in milliseconds and [turn] the angle of the body in radians: both are
+ * only read while drawing, so the screen does not compose again at every frame. [stride] is how much it walks
+ * (1 = a full walk, close to 0 = almost standing).
  */
 @Composable
 internal fun LoadingSkinWalker(
     skin: LoadedSkin,
     clock: MutableLongState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    turn: () -> Float = { 0f },
+    stride: Float = 1f
 ) {
     val parts = remember(skin) { buildParts(skin.slim, skin.legacy) }
     Canvas(modifier = modifier) {
-        drawSkinModel(skin, parts, clock.longValue)
+        drawSkinModel(skin, parts, clock.longValue, turn(), stride)
     }
 }
 
-private fun DrawScope.drawSkinModel(skin: LoadedSkin, parts: List<SkinPart>, timeMs: Long) {
+private fun DrawScope.drawSkinModel(
+    skin: LoadedSkin,
+    parts: List<SkinPart>,
+    timeMs: Long,
+    bodyTurn: Float,
+    stride: Float
+) {
     //the model is 32 units tall (35 with the bounce) and about 17 wide when it looks at the viewer
     val unit = minOf(size.height / 35f, size.width / 18f)
     if (unit <= 0f) return
     val centerX = size.width / 2f
     val ground = size.height - unit * 1.5f
     val seconds = timeMs / 1000f
-    //one turn in about 8.5 seconds, and the steps at the speed of a walk
-    val bodyTurn = 0f //Keep the player facing forward; only the limbs animate.
     val walk = seconds * 5.4f
-    val swing = sin(walk) * 0.55f
-    val lift = abs(cos(walk)) * 0.55f * unit
-    val headTurn = 0f //No idle rotation: the skin stays centered and front-facing.
+    val swing = sin(walk) * 0.55f * stride
+    val lift = abs(cos(walk)) * 0.55f * unit * stride
+    val headTurn = 0f
 
     //far parts first: the depth of a part is its position along the line of sight
     val sinBody = sin(bodyTurn)
