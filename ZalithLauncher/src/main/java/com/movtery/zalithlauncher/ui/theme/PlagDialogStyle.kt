@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -27,7 +26,7 @@ import com.movtery.zalithlauncher.setting.AllSettings
  */
 @Composable
 fun plagDialogShape(): CornerBasedShape = when (AllSettings.launcherStyle.state) {
-    LauncherStyle.MINECRAFT -> RectangleShape
+    LauncherStyle.MINECRAFT -> RoundedCornerShape(0.dp)
     LauncherStyle.PLAGPUNK -> CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp)
     LauncherStyle.LIQUID_GLASS -> RoundedCornerShape(PlagCorners.of(24.dp))
     LauncherStyle.TRANSPARENT -> RoundedCornerShape(PlagCorners.of(18.dp))
