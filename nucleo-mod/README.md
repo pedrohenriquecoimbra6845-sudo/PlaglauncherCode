@@ -109,4 +109,5 @@ jogo: foi compilado, não jogado.
 * `-Dnucleo.edition=false` keeps the game's own "JAVA EDITION" banner.
 * `-Dnucleo.loading=false` keeps the red Mojang loading screen.
 * `-Dnucleo.lang=pt` / `en` chooses the language (the launcher sends its own).
+* `-Dnucleo.cullBiomes=true` (Fabric 1.21.11): turns the biome color blend off while you play (chunks are built faster); your value comes back when you leave the world. `-Dnucleo.cullCaves=true` (Fabric 1.21.11): underground in the Overworld (no sky light, below Y 56) entities are drawn at the shortest distance, and your value comes back on the surface. The Plag Launcher sends them from its Performance page. / Desliga a mistura de cor dos biomas (chunks mais rápidos) e, debaixo da terra no Overworld, desenha as entidades na menor distância.
 * `-Dnucleo.preload=8` (Fabric 1.21.11 and 26.2): the "Loading terrain" screen stays open until the chunks around the player are loaded and built (no new chunk for a second and nothing left to build, at least 1.5 s, at most the given number of seconds, 30 at the most). Without it the mod does not wait. The Plag Launcher sends it with its "MobileGlues Fix" option.

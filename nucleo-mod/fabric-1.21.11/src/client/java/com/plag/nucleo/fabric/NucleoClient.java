@@ -23,6 +23,7 @@ public final class NucleoClient implements ClientModInitializer {
 			System.err.println("[Nucleo] could not detect the launcher: " + e);
 		}
 		ClientTickEvents.END_CLIENT_TICK.register(LoadingHook::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(CullingHook::tick);
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			if (screen instanceof TitleScreen) {
 				McIcons.reset();

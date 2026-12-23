@@ -248,12 +248,22 @@ class LaunchArgs(
         //world) so the render thread keeps its cores when a chunk loads again. Half of the cores, between 2 and 5.
         if (AllSettings.perfMobileGluesFix.getValue()) argsList.add("-Dnucleo.preload=8")
         //also AntiStutter at its maximum level: the workers that load chunks and particles must not flood the CPU
-        if (AllSettings.perfMobileGluesFix.getValue() || AllSettings.antiStutterLevel.getValue() >= 3) {
+        //r0.2.5: "light and fluid chunks" asks for 7 workers, so the chunks load fast (the render thread keeps its priority,
+        //see TokitoThreadBoost); without it the lighter count below is used
+        val lightChunks = OptimizationProfile.lightChunks() || AllSettings.tokitoLightChunks.getValue()
+        if (lightChunks) {
+            if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
+                argsList.add("-Dmax.bg.threads=${AllSettings.LIGHT_CHUNK_WORKERS}")
+            }
+        } else if (AllSettings.perfMobileGluesFix.getValue() || AllSettings.antiStutterLevel.getValue() >= 3) {
             if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
                 val workers = (java.lang.Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
                 argsList.add("-Dmax.bg.threads=$workers")
             }
         }
+        //r0.2.5: culling of the Plag Client mod (it reads these two and only does something on Fabric 1.21.11)
+        if (AllSettings.perfCullBiomes.getValue()) argsList.add("-Dnucleo.cullBiomes=true")
+        if (AllSettings.perfCullCaves.getValue()) argsList.add("-Dnucleo.cullCaves=true")
 
         return argsList
     }

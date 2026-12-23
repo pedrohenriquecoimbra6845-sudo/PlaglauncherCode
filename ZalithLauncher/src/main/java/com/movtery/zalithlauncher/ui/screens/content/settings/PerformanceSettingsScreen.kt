@@ -339,6 +339,31 @@ fun PerformanceExperimentalCards() {
         modifier = Modifier
             .padding(start = 8.dp, top = 10.dp, bottom = 2.dp)
             .alpha(0.8f),
+        text = stringResource(R.string.perf_group_culling),
+        style = MaterialTheme.typography.labelLarge
+    )
+
+    SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Top,
+            unit = AllSettings.perfCullCaves,
+            title = stringResource(R.string.perf_cull_caves_title),
+            summary = stringResource(R.string.perf_cull_caves_summary)
+        )
+        SwitchSettingsCard(
+            modifier = Modifier.fillMaxWidth(),
+            position = CardPosition.Bottom,
+            unit = AllSettings.perfCullBiomes,
+            title = stringResource(R.string.perf_cull_biomes_title),
+            summary = stringResource(R.string.perf_cull_biomes_summary)
+        )
+    }
+
+    Text(
+        modifier = Modifier
+            .padding(start = 8.dp, top = 10.dp, bottom = 2.dp)
+            .alpha(0.8f),
         text = stringResource(R.string.perf_group_engine),
         style = MaterialTheme.typography.labelLarge
     )

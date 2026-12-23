@@ -4245,4 +4245,11 @@
     <string name="fpsstable_band">Locked band: %1$d to %2$d FPS · now %3$d FPS</string>
     <string name="fpsstable_assist">Reinforcement on (level %1$d): the FPS fell under the floor.</string>
     <string name="fpsstable_steady">Steady: no reinforcement needed.</string>
+
+    <!-- Plag Launcher r0.2.5: culling options (Plag Client mod) -->
+    <string name="perf_group_culling">Culling (Plag Client mod)</string>
+    <string name="perf_cull_biomes_title">Biome culling</string>
+    <string name="perf_cull_biomes_summary">Turns the blend of the biome colors (grass, leaves, water) off while you play, so chunks are built faster and the game stutters less when many load. Your video setting comes back when you leave the world. Needs the Plag Client mod on Fabric 1.21.11. Applies at the next game start.</string>
+    <string name="perf_cull_caves_title">Cave culling</string>
+    <string name="perf_cull_caves_summary">Underground in the Overworld (no sky light, below Y 56) the game draws entities at its shortest distance, so mobs behind the rock are not drawn. On the surface it comes back to what you chose. The culling of the cave chunks itself is already done by Minecraft. Needs the Plag Client mod on Fabric 1.21.11. Applies at the next game start.</string>
 </resources>

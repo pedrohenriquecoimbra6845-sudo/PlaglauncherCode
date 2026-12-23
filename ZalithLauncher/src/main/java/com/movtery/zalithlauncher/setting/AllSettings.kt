@@ -1242,6 +1242,17 @@ object AllSettings : SettingsRegistry() {
     val perfStallLog = boolSetting("perfStallLog", true)
 
     /**
+     * Plag Launcher r0.2.5: culling options for the Plag Client mod (Fabric 1.21.11). Biomes: the blend of the biome colors is
+     * off while playing (chunks are built faster). Caves: underground in the Overworld the entities are drawn at the shortest
+     * distance. Both are sent to the game as -Dnucleo.cullBiomes / -Dnucleo.cullCaves.
+     */
+    val perfCullBiomes = boolSetting("perfCullBiomes", false)
+    val perfCullCaves = boolSetting("perfCullCaves", false)
+
+    /** Plag Launcher r0.2.5: workers that load and build chunks while "light and fluid chunks" is on */
+    const val LIGHT_CHUNK_WORKERS = 7
+
+    /**
      * Plag Launcher r0.2.0: "MobileGlues Fix". With the MobileGlues renderer the chunks are drawn through the safest path (so
      * they do not vanish with Sodium), the game gets fewer background workers (so the screen does not freeze when a chunk loads
      * again) and the loading screen of the game waits for the chunks around the player (Nucleo mod). It takes effect when the
