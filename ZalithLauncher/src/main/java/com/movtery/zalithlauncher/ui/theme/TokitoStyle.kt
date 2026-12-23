@@ -39,6 +39,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -594,46 +602,18 @@ internal fun Modifier.tokitoPanelFor(
             )
 
         LauncherStyle.PLAGPUNK -> {
-            val pulse = plagLedPulse(from = 0.18f, durationMs = 760, label = "PlagPunkPanel")
-            val ledBrush = Brush.linearGradient(
-                colors = listOf(
-                    colors.primary, colors.secondary, Color(0xFFFF5A36),
-                    colors.tertiary, Color(0xFF3EA6FF), colors.primary
-                ),
-                start = Offset(x = 0f, y = pulse * 120f),
-                end = Offset(x = 280f, y = (1f - pulse) * 160f)
-            )
+            //r0.2.5: every LED reads ONE shared clock while drawing (no animation per panel, no recomposition per frame)
+            val pulse = plagLedPulse(from = 0.18f, durationMs = 760)
             panel
                 .background(if (backgroundShown) fill else tint.copy(alpha = 0.96f))
-                .drawBehind {
-                    // HUD-style diagonal hazard marks, plus small technical corner brackets.
-                    val stroke = (2.dp.toPx() * borderScale).coerceAtLeast(1f)
-                    val band = (size.width * 0.035f).coerceIn(7.dp.toPx(), 15.dp.toPx())
-                    for (i in 0..4) {
-                        val x = size.width * 0.07f + i * band * 0.72f
-                        drawLine(
-                            brush = ledBrush,
-                            start = Offset(x, size.height * 0.08f),
-                            end = Offset(x + band * 0.72f, size.height * 0.17f),
-                            strokeWidth = stroke
-                        )
-                        drawLine(
-                            brush = ledBrush,
-                            start = Offset(size.width - x - band * 0.72f, size.height * 0.83f),
-                            end = Offset(size.width - x, size.height * 0.92f),
-                            strokeWidth = stroke
-                        )
-                    }
-                    val bracket = (10.dp.toPx() * borderScale).coerceAtMost(size.minDimension * 0.18f)
-                    val inset = stroke * 2f
-                    drawLine(ledBrush, Offset(inset, inset + bracket), Offset(inset, inset), stroke)
-                    drawLine(ledBrush, Offset(inset, inset), Offset(inset + bracket, inset), stroke)
-                    drawLine(ledBrush, Offset(size.width - inset - bracket, size.height - inset), Offset(size.width - inset, size.height - inset), stroke)
-                    drawLine(ledBrush, Offset(size.width - inset, size.height - inset - bracket), Offset(size.width - inset, size.height - inset), stroke)
-                }
-                .border(9.dp * borderScale, colors.primary.copy(alpha = 0.035f + pulse * 0.07f), shape)
-                .border(5.dp * borderScale, colors.secondary.copy(alpha = 0.05f + pulse * 0.10f), shape)
-                .border(2.dp * borderScale, ledBrush, shape)
+                .plagPunkPanelFrame(
+                    shape = shape,
+                    pulse = pulse,
+                    primary = colors.primary,
+                    secondary = colors.secondary,
+                    tertiary = colors.tertiary,
+                    borderScale = borderScale
+                )
         }
 
         LauncherStyle.MINECRAFT -> {
@@ -657,21 +637,104 @@ internal fun Modifier.tokitoPanelFor(
 /**
  * The pulse of the animated LED borders of the PlagPunk style. It only moves while the "LEDs nas bordas" switch is on
  * (and the menu is not Clean and the Rest mode is off); otherwise the LEDs stay lit at a steady brightness.
+ *
+ * r0.2.5 (FPS of the PlagPunk): it used to be one infinite animation per panel and per button, read while composing, so every
+ * border recomposed its card on every frame (dozens of them on a screen). Now it is a function of the one shared clock of the
+ * launcher and the borders read it only while drawing: nothing recomposes, only the thin borders are drawn again.
  */
 @Composable
-private fun plagLedPulse(from: Float, durationMs: Int, label: String): Float {
+private fun plagLedPulse(from: Float, durationMs: Int): () -> Float {
     val animated = AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu() && !TokitoPerf.resting
-    if (!animated) return 0.6f
-    val transition = rememberInfiniteTransition(label = "${label}LED")
-    return transition.animateFloat(
-        initialValue = from,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMs, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "${label}Pulse"
-    ).value
+    val clock = LocalPlagClock.current
+    return remember(animated, clock, from, durationMs) {
+        val still: () -> Float = { 0.6f }
+        val moving: () -> Float = { from + (1f - from) * clock.pingPong(durationMs * 2) }
+        if (animated) moving else still
+    }
+}
+
+/** An inner border of [width] pixels drawn in the draw phase (the same look as Modifier.border, but it can follow the pulse) */
+private fun DrawScope.ledBorder(outline: Outline, clip: Path, width: Float, color: Color) {
+    clipPath(clip) { drawOutline(outline = outline, color = color, style = Stroke(width = width * 2f)) }
+}
+
+private fun DrawScope.ledBorder(outline: Outline, clip: Path, width: Float, brush: Brush) {
+    clipPath(clip) { drawOutline(outline = outline, brush = brush, style = Stroke(width = width * 2f)) }
+}
+
+/** Frame of a PlagPunk panel: HUD marks behind the content, then three LED borders over it */
+private fun Modifier.plagPunkPanelFrame(
+    shape: Shape,
+    pulse: () -> Float,
+    primary: Color,
+    secondary: Color,
+    tertiary: Color,
+    borderScale: Float
+): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val clip = Path().apply { addOutline(outline) }
+    val ledColors = listOf(primary, secondary, Color(0xFFFF5A36), tertiary, Color(0xFF3EA6FF), primary)
+    onDrawWithContent {
+        val p = pulse()
+        val ledBrush = Brush.linearGradient(
+            colors = ledColors,
+            start = Offset(x = 0f, y = p * 120f),
+            end = Offset(x = 280f, y = (1f - p) * 160f)
+        )
+        // HUD-style diagonal hazard marks, plus small technical corner brackets (behind the content).
+        val stroke = (2.dp.toPx() * borderScale).coerceAtLeast(1f)
+        val band = (size.width * 0.035f).coerceIn(7.dp.toPx(), 15.dp.toPx())
+        for (i in 0..4) {
+            val x = size.width * 0.07f + i * band * 0.72f
+            drawLine(
+                brush = ledBrush,
+                start = Offset(x, size.height * 0.08f),
+                end = Offset(x + band * 0.72f, size.height * 0.17f),
+                strokeWidth = stroke
+            )
+            drawLine(
+                brush = ledBrush,
+                start = Offset(size.width - x - band * 0.72f, size.height * 0.83f),
+                end = Offset(size.width - x, size.height * 0.92f),
+                strokeWidth = stroke
+            )
+        }
+        val bracket = (10.dp.toPx() * borderScale).coerceAtMost(size.minDimension * 0.18f)
+        val inset = stroke * 2f
+        drawLine(ledBrush, Offset(inset, inset + bracket), Offset(inset, inset), stroke)
+        drawLine(ledBrush, Offset(inset, inset), Offset(inset + bracket, inset), stroke)
+        drawLine(ledBrush, Offset(size.width - inset - bracket, size.height - inset), Offset(size.width - inset, size.height - inset), stroke)
+        drawLine(ledBrush, Offset(size.width - inset, size.height - inset - bracket), Offset(size.width - inset, size.height - inset), stroke)
+        drawContent()
+        ledBorder(outline, clip, 9.dp.toPx() * borderScale, primary.copy(alpha = 0.035f + p * 0.07f))
+        ledBorder(outline, clip, 5.dp.toPx() * borderScale, secondary.copy(alpha = 0.05f + p * 0.10f))
+        ledBorder(outline, clip, 2.dp.toPx() * borderScale, ledBrush)
+    }
+}
+
+/** Frame of a PlagPunk button: two soft LED borders and the gradient line, drawn over the content */
+private fun Modifier.plagPunkButtonFrame(
+    shape: Shape,
+    pulse: () -> Float,
+    primary: Color,
+    secondary: Color,
+    tertiary: Color
+): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val clip = Path().apply { addOutline(outline) }
+    val ledColors = listOf(primary, secondary, Color(0xFFFF5A36), tertiary, Color(0xFF3EA6FF), primary)
+    onDrawWithContent {
+        drawContent()
+        val p = pulse()
+        val frameBrush = Brush.linearGradient(
+            ledColors,
+            start = Offset(0f, p * 90f),
+            end = Offset(260f, (1f - p) * 120f)
+        )
+        ledBorder(outline, clip, 7.dp.toPx(), primary.copy(alpha = 0.04f + p * 0.10f))
+        ledBorder(outline, clip, 3.dp.toPx(), secondary.copy(alpha = 0.10f + p * 0.22f))
+        ledBorder(outline, clip, 2.dp.toPx(), frameBrush)
+    }
 }
 
 /** Outline of the big buttons (PLAY...) that goes with the current style */
@@ -686,16 +749,14 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
         )
 
         LauncherStyle.PLAGPUNK -> {
-            val pulse = plagLedPulse(from = 0.12f, durationMs = 680, label = "PlagPunkButton")
-            val frameBrush = Brush.linearGradient(
-                listOf(colors.primary, colors.secondary, Color(0xFFFF5A36), colors.tertiary, Color(0xFF3EA6FF), colors.primary),
-                start = Offset(0f, pulse * 90f),
-                end = Offset(260f, (1f - pulse) * 120f)
+            val pulse = plagLedPulse(from = 0.12f, durationMs = 680)
+            this.plagPunkButtonFrame(
+                shape = shape,
+                pulse = pulse,
+                primary = colors.primary,
+                secondary = colors.secondary,
+                tertiary = colors.tertiary
             )
-            this
-                .border(7.dp, colors.primary.copy(alpha = 0.04f + pulse * 0.10f), shape)
-                .border(3.dp, colors.secondary.copy(alpha = 0.10f + pulse * 0.22f), shape)
-                .border(width = 2.dp, brush = frameBrush, shape = shape)
         }
 
         LauncherStyle.MINECRAFT -> border(
