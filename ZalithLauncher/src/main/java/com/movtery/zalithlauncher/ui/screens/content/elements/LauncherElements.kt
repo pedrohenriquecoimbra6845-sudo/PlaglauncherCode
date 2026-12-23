@@ -124,6 +124,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import java.io.File
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 @Parcelize
 sealed interface QuickPlay : Parcelable {
@@ -563,6 +564,7 @@ private fun AccountRefreshFailedDialog(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

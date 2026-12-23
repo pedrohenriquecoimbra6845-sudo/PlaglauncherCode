@@ -88,6 +88,7 @@ import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardL
 import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardVersionSettings
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.flow.first
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /** Tokito Launcher: the PLAY card never gets narrower than this, whatever the player chose (and never wider than 60% of the screen) */
 private val MinHeroWidth = 168.dp
@@ -285,6 +286,7 @@ private fun AllCardsDialog(
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.92f),
             shape = MaterialTheme.shapes.extraLarge,
+            border = plagDialogBorder(),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {

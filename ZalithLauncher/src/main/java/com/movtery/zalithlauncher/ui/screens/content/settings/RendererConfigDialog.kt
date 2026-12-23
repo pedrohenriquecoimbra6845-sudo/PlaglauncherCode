@@ -100,6 +100,7 @@ import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * 统一的渲染器配置对话框
@@ -149,7 +150,8 @@ fun RendererConfigDialog(
                 shadowElevation = 3.dp,
                 color = cardColor(false),
                 contentColor = onCardColor(),
-                shape = MaterialTheme.shapes.extraLarge
+                shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(all = 16.dp),

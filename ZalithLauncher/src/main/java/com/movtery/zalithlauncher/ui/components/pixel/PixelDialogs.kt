@@ -112,8 +112,20 @@ fun PixelTheme(content: @Composable () -> Unit) {
     val scheme = remember(palette) { neonColorScheme(palette) }
     //the old windows draw their panel with the "extra large" corner: it follows the layout that the player chose
     val windowShape = plagDialogShape()
+    //Liquid Glass and Transparent windows let the screen show through; the others keep the solid card
+    val layoutScheme = when (AllSettings.launcherStyle.state) {
+        LauncherStyle.LIQUID_GLASS -> scheme.copy(
+            surface = scheme.surface.copy(alpha = 0.82f),
+            surfaceBright = scheme.surfaceBright.copy(alpha = 0.80f)
+        )
+        LauncherStyle.TRANSPARENT -> scheme.copy(
+            surface = scheme.surface.copy(alpha = 0.70f),
+            surfaceBright = scheme.surfaceBright.copy(alpha = 0.66f)
+        )
+        else -> scheme
+    }
     MaterialTheme(
-        colorScheme = scheme,
+        colorScheme = layoutScheme,
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes.copy(extraLarge = windowShape)
     ) {

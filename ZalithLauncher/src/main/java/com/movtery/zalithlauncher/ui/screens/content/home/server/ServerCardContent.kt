@@ -122,6 +122,7 @@ import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.copyText
 import com.movtery.zalithlauncher.utils.string.stripColorCodes
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /** 服务器卡片快速启动回调；版本为 null 时由接收方解析为当前选中版本 */
 val LocalServerCardQuickPlay = staticCompositionLocalOf<(Version?, String) -> Unit> { { _, _ -> } }
@@ -969,6 +970,7 @@ private fun CardDialogFrame(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

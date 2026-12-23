@@ -142,6 +142,7 @@ import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import java.io.File
 import java.util.Locale
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 private sealed interface ControlOperation {
     data object None : ControlOperation
@@ -930,6 +931,7 @@ private fun CreateNewLayoutDialog(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

@@ -94,6 +94,7 @@ import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
 import com.movtery.zalithlauncher.utils.formatNumberByLocale
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * 下载对话框中的依赖项
@@ -283,6 +284,7 @@ private fun DownloadDialog(
                         .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                         .wrapContentHeight(),
                     shape = MaterialTheme.shapes.extraLarge,
+                    border = plagDialogBorder(),
                     color = cardColor(false),
                     contentColor = onCardColor(),
                     shadowElevation = 6.dp

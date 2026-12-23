@@ -93,6 +93,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
 import java.util.concurrent.TimeoutException
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 sealed interface ModsOperation {
     data object None : ModsOperation
@@ -292,6 +293,7 @@ private fun ModsUpdateListDialog(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

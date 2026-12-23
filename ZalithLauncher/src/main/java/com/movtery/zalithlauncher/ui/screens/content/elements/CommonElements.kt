@@ -109,6 +109,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * [androidx.compose.material3.DisabledAlpha]
@@ -384,6 +385,7 @@ fun TitleTaskFlowDialog(
                         } else Modifier
                     ),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

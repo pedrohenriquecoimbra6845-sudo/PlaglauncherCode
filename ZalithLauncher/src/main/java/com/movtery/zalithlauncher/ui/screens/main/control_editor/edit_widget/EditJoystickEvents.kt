@@ -55,6 +55,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.rememberSe
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutTextItem
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 private enum class JoystickArea {
     North, NorthEast,
@@ -387,6 +388,7 @@ private fun JoystickLauncherEventDialog(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
+            border = plagDialogBorder(),
             color = cardColor(false),
             contentColor = onCardColor(),
             tonalElevation = 3.dp
@@ -520,6 +522,7 @@ private fun JoystickKeyEventDialog(
                     .heightIn(max = (maxHeight - 6.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 3.dp

@@ -238,7 +238,7 @@ class LaunchArgs(
         argsList.add("-Dlog4j.configurationFile=${configFilePath.absolutePath}")
         argsList.add("-Dminecraft.client.jar=${clientJar.absolutePath}")
         argsList.add("-Dminecraft.launcher.brand=${BuildKeys.LAUNCHER_NAME}")
-        argsList.add("-Dminecraft.launcher.version=${BuildConfig.VERSION_NAME}")
+        argsList.add("-Dminecraft.launcher.version=${BuildConfig.VERSION_NAME.replace(' ', '-')}")
         //Núcleo (mod): says which launcher this is and its language, so the mod does not have to guess
         argsList.add("-Dnucleo.launcher=${Brand.id}")
         argsList.add("-Dnucleo.lang=${Locale.getDefault().language}")

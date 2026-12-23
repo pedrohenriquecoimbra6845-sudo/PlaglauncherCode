@@ -72,6 +72,7 @@ import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutTextI
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.orUnspecified
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 @Composable
 fun StyleListDialog(
@@ -107,7 +108,8 @@ fun StyleListDialog(
                 shadowElevation = 3.dp,
                 color = cardColor(false),
                 contentColor = onCardColor(),
-                shape = MaterialTheme.shapes.extraLarge
+                shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(all = 16.dp),

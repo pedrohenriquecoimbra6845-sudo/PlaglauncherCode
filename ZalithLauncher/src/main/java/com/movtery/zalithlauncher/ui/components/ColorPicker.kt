@@ -62,6 +62,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 private const val TAG = "ColorPicker"
 
@@ -114,7 +115,8 @@ fun ColorPickerDialog(
                 shadowElevation = 3.dp,
                 color = cardColor(false),
                 contentColor = onCardColor(),
-                shape = MaterialTheme.shapes.extraLarge
+                shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(all = 16.dp),

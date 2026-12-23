@@ -134,15 +134,18 @@ fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>
                     initialContentExit = fadeOut(animationSpec = tween(durationMillis = 0)),
                     sizeTransform = null
                 )
+                //r0.2.4 OverFix: only slides. A fade of the whole page (an alpha layer of the entire screen, old and new at the
+                //same time, over the video of the background) was what made the change of page stutter; the items of each page
+                //already fade and move by themselves (see AnimatedItem), so nothing is lost
                 else -> ContentTransform(
                     targetContentEnter = slideInHorizontally(
                         animationSpec = tween(durationMillis = enterDuration),
                         initialOffsetX = { fullWidth -> fullWidth / 28 }
-                    ) + fadeIn(animationSpec = tween(durationMillis = enterDuration)),
+                    ),
                     initialContentExit = slideOutHorizontally(
                         animationSpec = tween(durationMillis = exitDuration),
                         targetOffsetX = { fullWidth -> -fullWidth / 36 }
-                    ) + fadeOut(animationSpec = tween(durationMillis = exitDuration)),
+                    ),
                     sizeTransform = null
                 )
             }

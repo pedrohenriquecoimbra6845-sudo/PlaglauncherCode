@@ -66,6 +66,7 @@ import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutSlide
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.file.ifExists
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * 鼠标热点位置编辑对话框，编辑热点X、Y坐标百分比位置值
@@ -98,6 +99,7 @@ fun MouseHotspotEditorDialog(
                     .wrapContentHeight(),
                 shadowElevation = 3.dp,
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
             ) {

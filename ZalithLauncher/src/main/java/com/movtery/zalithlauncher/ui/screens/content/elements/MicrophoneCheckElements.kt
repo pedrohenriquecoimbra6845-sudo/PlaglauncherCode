@@ -68,6 +68,7 @@ import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.microphone.MicMeter
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 sealed interface MicrophoneCheckState {
     data object None : MicrophoneCheckState
@@ -160,6 +161,7 @@ fun MicrophoneCheckDialog(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

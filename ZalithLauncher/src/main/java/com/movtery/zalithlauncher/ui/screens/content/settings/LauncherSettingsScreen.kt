@@ -139,6 +139,7 @@ import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 private const val TAG = "LauncherSettingsScreen"
 
@@ -941,7 +942,8 @@ private fun CustomThemeDialog(
                 shadowElevation = 3.dp,
                 color = cardColor(false),
                 contentColor = onCardColor(),
-                shape = MaterialTheme.shapes.extraLarge
+                shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(all = 16.dp),

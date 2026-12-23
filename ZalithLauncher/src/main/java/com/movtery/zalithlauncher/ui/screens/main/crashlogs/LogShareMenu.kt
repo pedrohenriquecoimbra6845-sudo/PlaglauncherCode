@@ -39,6 +39,7 @@ import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog as Dialog
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 sealed interface LogShareMenuOperation {
     data object None : LogShareMenuOperation
@@ -70,6 +71,7 @@ fun LogShareMenu(
                     color = cardColor(false),
                     contentColor = onCardColor(),
                     shape = MaterialTheme.shapes.extraLarge,
+                    border = plagDialogBorder(),
                     shadowElevation = 6.dp
                 ) {
                     Column(

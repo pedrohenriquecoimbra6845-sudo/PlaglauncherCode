@@ -60,6 +60,7 @@ import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * 编辑点击事件：切换控件层可见性
@@ -122,7 +123,8 @@ fun EditSwitchLayersVisibilityDialog(
                 shadowElevation = 3.dp,
                 color = cardColor(false),
                 contentColor = onCardColor(),
-                shape = MaterialTheme.shapes.extraLarge
+                shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(all = 16.dp),

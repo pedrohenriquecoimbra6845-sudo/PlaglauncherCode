@@ -45,6 +45,7 @@ import com.movtery.zalithlauncher.ui.components.PositionFilledTonalButton
 import com.movtery.zalithlauncher.ui.components.rememberDialogMaxHeight
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * 样式操作遇到同 uuid 冲突时的三选对话框
@@ -80,6 +81,7 @@ fun StyleConflictDialog(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMxHeight))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 6.dp

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
+import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.setting.enums.AnimationStyle
 import com.movtery.zalithlauncher.utils.animation.EaseOutFluent
@@ -146,7 +147,7 @@ fun Modifier.animated(
 ): Modifier = this.graphicsLayer {
     val progress = ctx.progress.value
     val direction = if (from == AnimatedDirection.Auto) ctx.defaultDirection else from
-    val style = AllSettings.launcherAnimationStyle.state
+    val style = effectiveAnimationStyle()
     if (style != AnimationStyle.DEFAULT && direction != AnimatedDirection.None) {
         //Plag Launcher: one of the styles of the settings (bubbles, bounce, jelly...)
         applyAnimationStyle(style, progress, distance.toPx())
@@ -309,7 +310,7 @@ private fun swapAnimateProgressAsState(
     extraDelayMillis: Int
 ): State<Float> {
     if (SwapTimeline.isSwapClosed()) return rememberUpdatedState(newValue = 1f)
-    val style = AllSettings.launcherAnimationStyle.state
+    val style = effectiveAnimationStyle()
     val spec: TweenSpec<Float> = if (isVisible) {
         tween(
             durationMillis = SwapTimeline.enterItem(style),
@@ -610,4 +611,13 @@ private class AnimatedLazyListScopeImpl(
             content(index, item, ctx)
         }
     }
+}
+
+/**
+ * Plag Launcher r0.2.4 OverFix: the blur of every item is a RenderEffect per item and per frame, too heavy for a weak phone
+ * (and a page has dozens of items), so the plain slide plays there. The other styles are only a transformation of the layer.
+ */
+private fun effectiveAnimationStyle(): AnimationStyle {
+    val style = AllSettings.launcherAnimationStyle.state
+    return if (style == AnimationStyle.BLUR && TokitoPerf.cleanMenu()) AnimationStyle.DEFAULT else style
 }

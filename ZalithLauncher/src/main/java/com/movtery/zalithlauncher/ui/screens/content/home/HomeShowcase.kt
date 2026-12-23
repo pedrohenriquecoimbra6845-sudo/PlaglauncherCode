@@ -201,8 +201,10 @@ fun HomeShowcase(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Image(
-                    painter = painterResource(R.drawable.plag_first_entry),
+                //r0.2.4 OverFix: Coil decodes it outside of the main thread and keeps it in memory; painterResource decoded this
+                //1280x720 picture again, on the main thread, every time the home page was opened (a hitch when changing page)
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(R.drawable.plag_first_entry).build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

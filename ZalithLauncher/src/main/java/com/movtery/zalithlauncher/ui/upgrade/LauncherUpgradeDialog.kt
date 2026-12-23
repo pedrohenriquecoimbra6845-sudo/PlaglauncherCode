@@ -58,6 +58,7 @@ import com.movtery.zalithlauncher.upgrade.findCurrentBody
 import com.movtery.zalithlauncher.upgrade.getCurrentCouldDrive
 import com.movtery.zalithlauncher.utils.formatDate
 import java.util.Locale
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 @Composable
 fun UpgradeDialog(
@@ -95,6 +96,7 @@ fun UpgradeDialog(
                     .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                     .wrapContentHeight(),
                 shape = MaterialTheme.shapes.extraLarge,
+                border = plagDialogBorder(),
                 color = cardColor(false),
                 contentColor = onCardColor(),
                 shadowElevation = 3.dp

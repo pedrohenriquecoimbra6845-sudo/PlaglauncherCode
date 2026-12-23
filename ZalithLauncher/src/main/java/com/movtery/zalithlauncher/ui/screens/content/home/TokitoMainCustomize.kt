@@ -61,6 +61,7 @@ import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * Tokito Launcher: the window "Editar menus" of the strip at the top of the home screen.
@@ -92,6 +93,7 @@ fun TokitoMainCustomizeDialog(onDismiss: () -> Unit) {
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.92f),
             shape = MaterialTheme.shapes.extraLarge,
+            border = plagDialogBorder(),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {

@@ -59,6 +59,7 @@ import com.movtery.zalithlauncher.utils.device.VulkanDependency
 import com.movtery.zalithlauncher.utils.device.VulkanRequirements
 import com.movtery.zalithlauncher.utils.device.profileSupport
 import com.movtery.zalithlauncher.utils.device.supports
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 @Composable
 fun VulkanChecker(
@@ -101,6 +102,7 @@ fun VulkanChecker(
                             .heightIn(max = (maxHeight - 12.dp).coerceAtMost(rememberDialogMaxHeight()))
                             .wrapContentHeight(),
                         shape = MaterialTheme.shapes.extraLarge,
+                        border = plagDialogBorder(),
                         color = cardColor(false),
                         contentColor = onCardColor(),
                         shadowElevation = 6.dp

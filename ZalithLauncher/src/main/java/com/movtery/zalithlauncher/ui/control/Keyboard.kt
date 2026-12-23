@@ -76,6 +76,7 @@ import com.movtery.zalithlauncher.ui.theme.cardTitleColor
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 private data class TabItem(val title: String)
 
@@ -478,6 +479,7 @@ private fun KeyboardNavDialog(
             modifier = Modifier.fillMaxWidth(0.75f),
             shadowElevation = 3.dp,
             shape = MaterialTheme.shapes.extraLarge,
+            border = plagDialogBorder(),
             color = cardColor(false),
             contentColor = onCardColor(),
         ) {

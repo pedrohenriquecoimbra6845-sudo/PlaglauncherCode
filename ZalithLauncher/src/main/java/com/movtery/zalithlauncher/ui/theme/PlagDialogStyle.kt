@@ -6,6 +6,7 @@
 
 package com.movtery.zalithlauncher.ui.theme
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CutCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -62,4 +64,20 @@ fun Modifier.plagDialogPanel(
             applyGlass = false,
             glassMode = AllSettings.liquidGlassMode.state
         )
+}
+
+/**
+ * Plag Launcher r0.2.4 OverFix: the outline of a window in the layout that the player chose. The old windows draw their panel
+ * with a `Surface`, which takes this as its `border`.
+ */
+@Composable
+fun plagDialogBorder(): BorderStroke {
+    val cs = MaterialTheme.colorScheme
+    return when (AllSettings.launcherStyle.state) {
+        LauncherStyle.NEON -> BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(cs.primary, cs.secondary)))
+        LauncherStyle.MINECRAFT -> BorderStroke(2.dp, Color.Black)
+        LauncherStyle.LIQUID_GLASS -> BorderStroke(1.2.dp, Color.White.copy(alpha = 0.35f))
+        LauncherStyle.TRANSPARENT -> BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+        LauncherStyle.PLAGPUNK -> BorderStroke(1.6.dp, Brush.horizontalGradient(listOf(cs.tertiary, cs.primary, cs.secondary)))
+    }
 }

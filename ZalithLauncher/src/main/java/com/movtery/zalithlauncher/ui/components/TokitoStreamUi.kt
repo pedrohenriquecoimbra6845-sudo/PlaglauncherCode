@@ -98,6 +98,7 @@ import com.movtery.zalithlauncher.setting.enums.OptimizationMode
 import com.movtery.zalithlauncher.tokito.LiveAccounts
 import com.movtery.zalithlauncher.tokito.StreamPlatform
 import com.movtery.zalithlauncher.tokito.TokitoStream
+import com.movtery.zalithlauncher.ui.theme.plagDialogBorder
 
 /**
  * Tokito Launcher: the Stream panel. It helps the player to make a live (TikTok, YouTube, Twitch) that is light
@@ -126,6 +127,7 @@ fun TokitoStreamDialog(
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.92f),
             shape = MaterialTheme.shapes.extraLarge,
+            border = plagDialogBorder(),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
