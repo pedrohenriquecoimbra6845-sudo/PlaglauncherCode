@@ -2710,4 +2710,11 @@
     <string name="plag_load_video">Carregar vídeo</string>
     <string name="plag_load_image">Carregar imagem</string>
     <string name="plag_search_placeholder">Pesquisar</string>
+    <string name="fpsstable_title">FPS Estável</string>
+    <string name="fpsstable_summary">Sem limite de FPS. Descobre a faixa de 10 em 10 FPS em que o seu celular joga (por exemplo, 120 a 130) e crava o piso dela. Se o FPS cair abaixo do piso, o launcher reforça na hora a prioridade do jogo e a dica de desempenho do Android (ADPF) até voltar. Se o celular não aguentar o piso por 10 segundos, a faixa desce 10 FPS; quando ele aguentar mais, a faixa sobe sozinha.</string>
+    <string name="fpsstable_only_game">A faixa é descoberta dentro do jogo: entre em um mundo ou servidor e jogue uns 8 segundos.</string>
+    <string name="fpsstable_learning">Descobrindo a faixa do seu celular… %1$d%%</string>
+    <string name="fpsstable_band">Faixa travada: %1$d a %2$d FPS · agora %3$d FPS</string>
+    <string name="fpsstable_assist">Reforço ligado (nível %1$d): o FPS caiu abaixo do piso.</string>
+    <string name="fpsstable_steady">Estável: sem precisar de reforço.</string>
 </resources>

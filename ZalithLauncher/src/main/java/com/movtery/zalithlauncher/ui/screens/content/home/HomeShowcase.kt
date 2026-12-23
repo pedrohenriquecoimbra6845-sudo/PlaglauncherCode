@@ -98,7 +98,7 @@ object PlagNavRequest {
     var openLayouts by mutableStateOf(false)
 }
 
-private val PanelHeight = 208.dp
+private val PanelHeight = 188.dp
 private val PanelShape = CutCornerShape(topStart = 26.dp, bottomEnd = 26.dp)
 
 private const val SOCIAL_TIKTOK_PLAG = "https://tiktok.com/@plaglauncher"
@@ -146,13 +146,13 @@ fun HomeShowcase(
         modifier = modifier
             .fillMaxWidth()
             .height(PanelHeight),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(
             modifier = Modifier
-                .width(112.dp)
+                .width(78.dp)
                 .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ShowcaseSideButton(
                 iconRes = R.drawable.ic_setting_launcher,
@@ -232,7 +232,7 @@ fun HomeShowcase(
                 Text(
                     modifier = Modifier.padding(horizontal = 56.dp),
                     text = stringResource(R.string.showcase_title),
-                    style = showcaseText(if (narrow) 20.sp else 28.sp),
+                    style = showcaseText(if (narrow) 18.sp else 26.sp),
                     textAlign = TextAlign.Center,
                     maxLines = 2
                 )
@@ -393,7 +393,7 @@ private fun ShowcaseSideButton(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = launcherButtonShape(CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp))
+    val shape = launcherButtonShape(CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp))
     Box(
         modifier = modifier
             .launcherButtonPanel(shape = shape, tint = scheme.surfaceContainerLow)
@@ -404,20 +404,20 @@ private fun ShowcaseSideButton(
             modifier = Modifier
                 .fillMaxSize()
                 .plagOptionFill(customizable = true)
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(20.dp),
                 painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = scheme.onSurface
             )
             Text(
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 2.dp),
                 text = label,
-                style = TextStyle(fontFamily = PlagFonts.lilitaFamily, fontSize = 15.sp, color = scheme.onSurface),
+                style = TextStyle(fontFamily = PlagFonts.lilitaFamily, fontSize = 12.sp, lineHeight = 13.sp, color = scheme.onSurface),
                 textAlign = TextAlign.Center,
                 maxLines = 2
             )

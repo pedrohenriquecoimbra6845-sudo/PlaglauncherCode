@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.activities
 import android.view.MotionEvent
 import com.movtery.zalithlauncher.tokito.PlagFluid
 import com.movtery.zalithlauncher.tokito.AntiStutter
+import com.movtery.zalithlauncher.tokito.FpsStabilizer
 import com.movtery.zalithlauncher.tokito.TokitoAdpf
 import com.movtery.zalithlauncher.tokito.TokitoThreadBoost
 import com.movtery.zalithlauncher.tokito.TokitoStats
@@ -650,6 +651,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         super.onResume()
         fpsGovernor?.setBackground(false)
         TokitoThreadBoost.setForeground(true)
+        FpsStabilizer.setForeground(true)
         TokitoStats.setForeground(true)
         //the microphone permission may have been given while the game was paused
         voiceBridge?.update()
@@ -662,6 +664,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         super.onPause()
         fpsGovernor?.setBackground(true)
         TokitoThreadBoost.setForeground(false)
+        FpsStabilizer.setForeground(false)
         TokitoStats.setForeground(false)
         withHandler { onPause() }
         CallbackBridge.resetInputState()
@@ -770,6 +773,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         adpf = null
         threadBoostJob?.cancel()
         threadBoostJob = null
+        fpsStableJob?.cancel()
+        fpsStableJob = null
         AntiStutter.detach()
         voiceBridge?.stop()
         voiceBridge = null
@@ -1029,6 +1034,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         }
         //Plag Launcher: "light and fluid chunks" = priority of the threads of the game (no JVM argument), only while the option is on
         threadBoostJob = TokitoThreadBoost.launchIn(lifecycleScope)
+        //Plag Launcher r0.2.4: "FPS Estável" (learns the band of 10 FPS of the phone and reinforces the game when the FPS falls under it)
+        fpsStableJob = FpsStabilizer.launchIn(lifecycleScope)
         //Plag Launcher: AntiStutter of the camera (sub-pixel camera and the button "Registrar travadas" of the Performance menu)
         AntiStutter.attach(this, lifecycleScope)
         //Plag Launcher: the "Clean" menu of the game also looks at what the phone is (not at its temperature)
@@ -1060,6 +1067,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     private var adpf: TokitoAdpf? = null
     private var adpfJob: Job? = null
     private var threadBoostJob: Job? = null
+    private var fpsStableJob: Job? = null
 
     /**
      * Plag Launcher: "Zero-Latency Touch". On the first touch of a gesture the window asks Android to deliver the

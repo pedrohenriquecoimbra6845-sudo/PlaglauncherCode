@@ -56,19 +56,22 @@ class TokitoAdpf(private val context: Context) {
     fun launchIn(scope: CoroutineScope, displayHz: () -> Int): Job = scope.launch {
         try {
             while (isActive) {
-                delay(SAMPLE_INTERVAL_MS)
+                //the FPS Estável needs a report every quarter of a second to notice a drop at once
+                delay(if (FpsStabilizer.engaged()) FAST_INTERVAL_MS else SAMPLE_INTERVAL_MS)
+                val stable = FpsStabilizer.engaged()
                 val wantMax = AntiStutter.level() >= AntiStutter.LEVEL_MAX
-                if (!(AllSettings.perfAdpf.getValue() || wantMax) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                if (!(AllSettings.perfAdpf.getValue() || wantMax || stable) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     close()
                     continue
                 }
                 //AntiStutter level 3 adds the main thread and the render thread of Android to the session: a new session
                 if (session != null && wantMax != sessionMax) dropSession()
-                val measuredFps = CallbackBridge.getCurrentFps()
-                if (measuredFps <= 0) continue
+                val measuredFps = if (stable) FpsStabilizer.fastFps() else CallbackBridge.getCurrentFps().toDouble()
+                if (measuredFps <= 0.0) continue
                 // FPS counters are commonly updated in windows; smooth them to avoid scheduler hints oscillating
                 // sharply from one short sample to the next. This is a pacing hint, not an FPS limiter.
-                smoothedFps = if (smoothedFps <= 0.0) measuredFps.toDouble()
+                // (the FPS Estável already measures the last half second, so it is used as it is)
+                smoothedFps = if (stable || smoothedFps <= 0.0) measuredFps
                     else smoothedFps + (measuredFps - smoothedFps) * FPS_SMOOTHING
 
                 val ceiling = TokitoPerf.effectiveCeiling()
@@ -79,9 +82,12 @@ class TokitoAdpf(private val context: Context) {
                 // CPU headroom and increase heat without improving presented frames.
                 // This remains a scheduling hint only: it never caps Minecraft's FPS.
                 val targetFps = when {
+                    //FPS Estável: the goal is the floor of the band; under it the actual time is longer than the goal and
+                    //Android raises the CPU speed (above it nothing is asked, so the phone does not heat for nothing)
+                    stable -> FpsStabilizer.floor.coerceIn(30, 480)
                     ceiling > 0 -> minOf(ceiling, hz)
                     else -> hz
-                }.coerceIn(30, 240)
+                }.coerceIn(30, 480)
 
                 runCatching { reportApi31(smoothedFps, targetFps) }
                     .onFailure {
@@ -162,6 +168,7 @@ class TokitoAdpf(private val context: Context) {
         // CallbackBridge's FPS counter is refreshed in one-second windows; sample at that
         // cadence instead of repeatedly reporting the same stale value four times.
         private const val SAMPLE_INTERVAL_MS = 1000L
+        private const val FAST_INTERVAL_MS = 250L
         private const val FPS_SMOOTHING = 0.25
         /** Android 12 or newer is needed */
         fun supported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

@@ -88,6 +88,9 @@ public final class ZLBridge {
     /** Plag Launcher: frames, hitches, ms lost to hitches, worst frame (ms), total ms counted, frames of 50 ms or more */
     @Keep public static native long[] stallStats();
 
+    /** Plag Launcher: frames shown by the game since it started (always counted; FpsStabilizer reads it every 250 ms) */
+    @Keep public static native long frameCount();
+
     /** Plag Launcher: the camera receives the finger position with its decimals instead of whole pixels */
     @Keep public static native void setSubPixelCamera(boolean on);
 

@@ -4238,4 +4238,11 @@
     <string name="plag_load_video">Load video</string>
     <string name="plag_load_image">Load image</string>
     <string name="plag_search_placeholder">Search</string>
+    <string name="fpsstable_title">Stable FPS</string>
+    <string name="fpsstable_summary">No FPS limit. It learns the band of 10 FPS where your phone plays (for example 120 to 130) and locks the floor of it. If the FPS falls under the floor, the launcher reinforces the priority of the game and the performance hint of Android (ADPF) at once, until it recovers. If the phone cannot hold the floor for 10 seconds, the band goes down 10 FPS; when it can do more, the band goes up by itself.</string>
+    <string name="fpsstable_only_game">The band is learned inside the game: enter a world or a server and play for about 8 seconds.</string>
+    <string name="fpsstable_learning">Learning the band of your phone… %1$d%%</string>
+    <string name="fpsstable_band">Locked band: %1$d to %2$d FPS · now %3$d FPS</string>
+    <string name="fpsstable_assist">Reinforcement on (level %1$d): the FPS fell under the floor.</string>
+    <string name="fpsstable_steady">Steady: no reinforcement needed.</string>
 </resources>

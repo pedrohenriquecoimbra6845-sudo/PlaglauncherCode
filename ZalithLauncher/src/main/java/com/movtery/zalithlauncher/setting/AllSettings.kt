@@ -1334,6 +1334,13 @@ object AllSettings : SettingsRegistry() {
     val perfAdpf = boolSetting("perfAdpf", true)
 
     /**
+     * Plag Launcher r0.2.4 (Performance): "FPS Estável". There is no FPS limit: it learns the band of 10 FPS where the phone plays
+     * (for example 120 to 130) and, when the FPS falls under the floor of the band, reinforces the priority of the game threads and
+     * the ADPF hint at once (see FpsStabilizer). Off by default.
+     */
+    val perfFpsStable = boolSetting("perfFpsStable", false)
+
+    /**
      * Plag Launcher (Chat): the servers of the friends chat that this phone is in, as a JSON list
      * (code of the server, name that only this phone shows, channels). The messages are not saved.
      */

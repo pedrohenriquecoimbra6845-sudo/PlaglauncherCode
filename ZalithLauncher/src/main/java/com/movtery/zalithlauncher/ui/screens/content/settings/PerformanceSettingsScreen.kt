@@ -44,6 +44,7 @@ import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AntiStutterCard
 import com.movtery.zalithlauncher.ui.components.CleanMenuCard
+import com.movtery.zalithlauncher.ui.components.FpsStableCard
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
 import com.movtery.zalithlauncher.ui.components.OptimizationPanel
 import com.movtery.zalithlauncher.ui.components.PlagBoosterCard
@@ -290,6 +291,11 @@ fun PerformanceExperimentalCards() {
             summary = stringResource(R.string.perf_mgfix_summary)
         )
     }
+
+    Spacer(modifier = Modifier.height(10.dp))
+
+    //Plag Launcher r0.2.4: Stable FPS (the band is learned inside the game)
+    FpsStableCard(modifier = Modifier.fillMaxWidth())
 
     Spacer(modifier = Modifier.height(10.dp))
 

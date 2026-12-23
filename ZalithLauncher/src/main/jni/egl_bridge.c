@@ -473,7 +473,18 @@ JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setFpsLim
     g_fpsLimit = limit < 0 ? 0 : limit;
 }
 
+/*
+ * Plag Launcher: how many frames the game has shown since it started. It is always counted (one add per frame, no clock read),
+ * so FpsStabilizer can read the real FPS of the last quarter of a second instead of waiting for the one-second counter.
+ */
+static volatile long long g_frameCount = 0;
+
+JNIEXPORT jlong JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_frameCount(JNIEnv* env, ABI_COMPAT jclass clazz) {
+    return (jlong) g_frameCount;
+}
+
 EXTERNAL_API void pojavSwapBuffers() {
+    g_frameCount++;
     plag_check_stall();
     plag_stats_frame();
     calculateFPS();

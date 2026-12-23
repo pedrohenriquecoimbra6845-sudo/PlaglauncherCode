@@ -96,6 +96,7 @@ import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CleanMenuCard
+import com.movtery.zalithlauncher.ui.components.FpsStableCard
 import com.movtery.zalithlauncher.ui.components.IconTextButton
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PlagColorsContent
@@ -673,6 +674,9 @@ fun LauncherSettingsScreen(
                         summary = "Controla somente as luzes piscando no topo da interface."
                     )
                 }
+            }
+            AnimatedItem { ctx ->
+                FpsStableCard(modifier = Modifier.fillMaxWidth().animated(ctx))
             }
             AnimatedItem { ctx ->
                 CleanMenuCard(modifier = Modifier.fillMaxWidth().animated(ctx))

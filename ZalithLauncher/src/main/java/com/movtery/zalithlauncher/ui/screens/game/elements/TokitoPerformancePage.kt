@@ -70,6 +70,7 @@ import com.movtery.zalithlauncher.tokito.TokitoStream
 import com.movtery.zalithlauncher.ui.theme.FpsLight
 import com.movtery.zalithlauncher.ui.components.AntiStutterCard
 import com.movtery.zalithlauncher.ui.components.CleanMenuCard
+import com.movtery.zalithlauncher.ui.components.FpsStableCard
 import com.movtery.zalithlauncher.ui.components.MenuListLayout
 import com.movtery.zalithlauncher.ui.components.MenuSliderLayout
 import com.movtery.zalithlauncher.ui.components.MenuSwitchButton
@@ -162,6 +163,9 @@ internal fun TokitoPerformancePage(
             HardwareInfo()
 
             FluidCard()
+
+            //Plag Launcher r0.2.4: Stable FPS (band of 10 FPS, reinforcement when the FPS falls under the floor)
+            FpsStableCard(modifier = Modifier.fillMaxWidth())
 
             //Plag Launcher: AntiStutter of the camera and the button "Registrar travadas"
             AntiStutterCard(modifier = Modifier.fillMaxWidth())

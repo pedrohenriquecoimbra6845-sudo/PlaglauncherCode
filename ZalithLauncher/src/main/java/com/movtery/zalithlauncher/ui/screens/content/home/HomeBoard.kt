@@ -411,15 +411,23 @@ private fun HomeBoardContent(
                     horizontalArrangement = Arrangement.spacedBy(BoardGap),
                     verticalAlignment = Alignment.Top
                 ) {
-                    FlowRow(
-                        modifier = tilesModifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    //Plag Launcher r0.2.4: the left side is the tiles and, below them, the "screen" with the squares of the versions
+                    //(it fills the space that was empty beside the column of the Mini Wallpaper; no need to scroll down to find it)
+                    Column(
+                        modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TimeTile(timeTile, BigShapes[1])
-                        leftTiles.forEachIndexed { index, tile ->
-                            StripTileView(tile = tile, shapeIn = SmallShapes[index % SmallShapes.size])
+                        FlowRow(
+                            modifier = tilesModifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TimeTile(timeTile, BigShapes[1])
+                            leftTiles.forEachIndexed { index, tile ->
+                                StripTileView(tile = tile, shapeIn = SmallShapes[index % SmallShapes.size])
+                            }
                         }
+                        HomeShowcase(onLaunchGame = onLaunchGame, onOpenLayouts = onOpenLayouts)
                     }
                     Column(
                         modifier = Modifier.width(heroWidth),
@@ -537,8 +545,11 @@ private fun HomeBoardContent(
                 }
             }
 
-            //Plag Launcher r0.2.4: the "screen" of the home (picture, title, squares of the versions, honor line, buttons)
-            HomeShowcase(onLaunchGame = onLaunchGame, onOpenLayouts = onOpenLayouts)
+            //Plag Launcher r0.2.4: on a narrow screen the "screen" of the home (picture, title, squares of the versions, honor
+            //line, buttons) goes at the end; on a wide screen it is in the empty space of the second row (above)
+            if (compact) {
+                HomeShowcase(onLaunchGame = onLaunchGame, onOpenLayouts = onOpenLayouts)
+            }
 
             // Visible project credits at the bottom of the home screen.
             Column(
