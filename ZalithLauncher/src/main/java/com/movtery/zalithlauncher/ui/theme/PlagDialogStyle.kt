@@ -7,6 +7,7 @@
 package com.movtery.zalithlauncher.ui.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +25,7 @@ import com.movtery.zalithlauncher.setting.AllSettings
  * Minecraft (square stone with the bevel of the game's menus) and PlagPunk (cut corners with the LED border).
  */
 @Composable
-fun plagDialogShape(): Shape = when (AllSettings.launcherStyle.state) {
+fun plagDialogShape(): CornerBasedShape = when (AllSettings.launcherStyle.state) {
     LauncherStyle.MINECRAFT -> RectangleShape
     LauncherStyle.PLAGPUNK -> CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp)
     LauncherStyle.LIQUID_GLASS -> RoundedCornerShape(PlagCorners.of(24.dp))
