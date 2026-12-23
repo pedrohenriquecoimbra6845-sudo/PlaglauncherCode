@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "plag_nucleo",
 	"version": "${version}",
-	"name": "Nucleo (Plag Launcher)",
+	"name": "Plag Client",
 	"description": "Shows the Plag Launcher panel with the pictures of the launchers on the title screen, \"PLAG EDITION\" (or the launcher in use) under the logo, the Plag intro as loading screen and the picture of your launcher and of the creators beside the names (tab list, chat and name tag). The detection is a guess made from files and properties, not artificial intelligence.",
 	"authors": [
 		"Claude", "pedznb"

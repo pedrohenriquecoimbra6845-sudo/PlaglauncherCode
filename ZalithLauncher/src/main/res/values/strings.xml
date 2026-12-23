@@ -3843,7 +3843,7 @@
     <string name="music_track_retro_nivel">Next Level</string>
     <string name="tokito_main_item_nucleo">PlagMods</string>
     <string name="home_item_nucleo_desc">Download and install Plag Launcher mods directly into your Minecraft versions.</string>
-    <string name="nucleo_intro">The Núcleo Plag mod can be downloaded and installed directly into a compatible Minecraft version.</string>
+    <string name="nucleo_intro">The Plag Client mod can be downloaded and installed directly into a compatible Minecraft version.</string>
     <string name="nucleo_phone">On this phone</string>
     <string name="nucleo_pc">On the PC</string>
     <string name="nucleo_installed">Installed · %1$s</string>
@@ -3851,11 +3851,11 @@
     <string name="nucleo_not_installed">Not installed</string>
     <string name="nucleo_in_use">in use</string>
     <string name="nucleo_pc_note">The PC launchers are found inside the game, by their files. These badges are made by the Plag Launcher: they are not the official logos.</string>
-    <string name="nucleo_mod_title">Nucleo mod</string>
+    <string name="nucleo_mod_title">Plag Client</string>
     <string name="nucleo_mod_body">A Minecraft mod that draws, on the left of the title screen, the Plag Launcher logo and small tags of the other launchers (phone and PC), and marks the one in use. It finds the launcher with simple rules (files, folders and properties of the game): it is not artificial intelligence and it can be wrong. The files of the mod are on the downloads page, only for the versions that were built.</string>
     <string name="nucleo_open_downloads">Download</string>
     <string name="plagmods_intro">Browse compatible Minecraft instances and install Núcleo Plag directly into the selected instance. The mod JAR is downloaded on demand and is not included in the launcher APK.</string>
-    <string name="plagmods_nucleo_title">Núcleo Plag</string>
+    <string name="plagmods_nucleo_title">Plag Client</string>
     <string name="plagmods_nucleo_description">Adds the Plag Launcher panel to Minecraft, with launcher badges, Plag Edition title-screen branding and player tags where supported.</string>
     <string name="plagmods_select_version">Choose an installed compatible version</string>
     <string name="plagmods_no_compatible">No supported instance was found. Available builds: Fabric 26.2, Fabric 1.21.11 and Forge 1.8.9.</string>

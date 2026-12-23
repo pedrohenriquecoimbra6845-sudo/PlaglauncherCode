@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * The Nucleo (Minecraft 1.8.9, Forge): the panel on the title screen, the "PLAG EDITION" banner and the pictures
  * beside the names (tab list, chat, name above the head). There is no custom loading screen in this version.
  */
-@Mod(modid = "plagnucleo", name = "Nucleo (Plag Launcher)", version = "0.1.0", clientSideOnly = true,
+@Mod(modid = "plagnucleo", name = "Plag Client", version = "0.1.0", clientSideOnly = true,
         acceptedMinecraftVersions = "[1.8.9]")
 public class NucleoForge {
     private DynamicTexture banner;

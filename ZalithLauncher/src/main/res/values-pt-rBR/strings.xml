@@ -2316,7 +2316,7 @@
     <string name="music_track_retro_nivel">Próximo Nível</string>
     <string name="tokito_main_item_nucleo">PlagMods</string>
     <string name="home_item_nucleo_desc">Baixe e instale Mods do Plag Launcher diretamente nas suas versões do Minecraft.</string>
-    <string name="nucleo_intro">O Núcleo Plag pode ser baixado e instalado diretamente em uma versão compatível do Minecraft.</string>
+    <string name="nucleo_intro">O Plag Client pode ser baixado e instalado diretamente em uma versão compatível do Minecraft.</string>
     <string name="nucleo_phone">Neste celular</string>
     <string name="nucleo_pc">No PC</string>
     <string name="nucleo_installed">Instalado · %1$s</string>
@@ -2324,11 +2324,11 @@
     <string name="nucleo_not_installed">Não instalado</string>
     <string name="nucleo_in_use">em uso</string>
     <string name="nucleo_pc_note">Os launchers do PC são encontrados dentro do jogo, pelos arquivos deles. Estes selos foram feitos pelo Plag Launcher: não são os logos oficiais.</string>
-    <string name="nucleo_mod_title">Mod do Núcleo</string>
+    <string name="nucleo_mod_title">Plag Client</string>
     <string name="nucleo_mod_body">Um mod de Minecraft que desenha, à esquerda da tela inicial, o logo do Plag Launcher e selos dos outros launchers (celular e PC), e marca o que está em uso. Ele descobre o launcher com regras simples (arquivos, pastas e propriedades do jogo): não é inteligência artificial e pode errar. Os arquivos do mod ficam na página de downloads, só para as versões que foram montadas.</string>
     <string name="nucleo_open_downloads">Baixar</string>
     <string name="plagmods_intro">Veja as versões compatíveis do Minecraft e instale o Núcleo Plag diretamente na versão escolhida. O arquivo JAR é baixado sob demanda e não fica incluído no APK do Launcher.</string>
-    <string name="plagmods_nucleo_title">Núcleo Plag</string>
+    <string name="plagmods_nucleo_title">Plag Client</string>
     <string name="plagmods_nucleo_description">Adiciona ao Minecraft o painel do Plag Launcher, com selos de launchers, identidade Plag Edition na tela inicial e identificadores de jogadores quando compatíveis.</string>
     <string name="plagmods_select_version">Escolha uma versão instalada compatível</string>
     <string name="plagmods_no_compatible">Nenhuma versão compatível foi encontrada. Builds disponíveis: Fabric 26.2, Fabric 1.21.11 e Forge 1.8.9.</string>

@@ -1,4 +1,4 @@
-# Nucleo mod / Mod do Núcleo
+# Plag Client (the "Nucleo" mod) / Plag Client (o mod "Núcleo")
 
 A client-side Minecraft mod of the **Plag Launcher**. Everything works alone: nobody else needs the mod.
 
