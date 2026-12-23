@@ -25,6 +25,7 @@ import android.content.ContextWrapper
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
+import android.view.LayoutInflater
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
@@ -38,22 +39,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoPerf
@@ -82,12 +92,11 @@ object PlagIntro {
     @Volatile
     var played = false
 
-    /**
-     * Safety timeout for a broken or stalled intro player. The bundled Plag intro is longer than the
-     * original 4.5-second placeholder, so the timeout must leave enough room for the complete video.
-     * Normal playback leaves the intro through STATE_ENDED; this limit is only a failure fallback.
-     */
+    /** Safety timeout for a broken or stalled intro player */
     const val HARD_LIMIT_MS = 25000L
+
+    /** Longest time without a moving picture before the video is given up */
+    const val NO_PICTURE_MS = 4000L
 
     /**
      * A phone that is old, short of memory, in battery saver or already hot plays the light copy of the video (960x540, Main
@@ -108,59 +117,18 @@ object PlagIntro {
         lowRam || smallRam || old || saver || hot
     }.getOrDefault(false)
 
-    fun videoUri(context: Context): Uri {
+    fun videoUri(context: Context, lite: Boolean = useLiteVideo(context)): Uri {
         val app = context.applicationContext
-        val res = if (useLiteVideo(app)) R.raw.plag_intro_lite else R.raw.plag_intro
+        val res = if (lite) R.raw.plag_intro_lite else R.raw.plag_intro
         return Uri.parse("android.resource://${app.packageName}/$res")
     }
 
-    @Volatile
-    private var preloadedPlayer: ExoPlayer? = null
-
-    /** Prepare the bundled video while startup checks run; no network or download is involved. */
-    fun preload(context: Context) {
-        if (!AllSettings.plagIntroVideo.getValue() || handledInProcess) return
-        synchronized(this) {
-            if (preloadedPlayer != null) return
-            runCatching {
-                val appContext = context.applicationContext
-                val uri = videoUri(appContext)
-                val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .build()
-                // The bundled intro is local. A short startup buffer makes the first frame appear sooner
-                // while keeping enough headroom to avoid stalls during normal playback.
-                val loadControl = DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(500, 5_000, 250, 500)
-                    .build()
-                preloadedPlayer = ExoPlayer.Builder(
-                    appContext,
-                    DefaultRenderersFactory(appContext).setEnableDecoderFallback(true)
-                ).setLoadControl(loadControl).build().apply {
-                    setAudioAttributes(audioAttributes, false)
-                    setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
-                    trackSelectionParameters = trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !AllSettings.plagIntroSound.getValue())
-                        .build()
-                    repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
-                    setMediaItem(MediaItem.fromUri(uri))
-                    prepare()
-                }
-            }
-        }
-    }
-
-    fun takePreloadedPlayer(): ExoPlayer? = synchronized(this) {
-        preloadedPlayer.also { preloadedPlayer = null }
-    }
-
-    fun releasePreloadedPlayer() {
-        synchronized(this) {
-            preloadedPlayer?.release()
-            preloadedPlayer = null
-        }
-    }
+    /**
+     * Kept for the activities that call it. No decoder is prepared before the video is on the screen: a decoder that
+     * starts without a surface and moves to the real one later can give sound without picture on some chips.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun preload(context: Context) = Unit
 }
 
 /**
@@ -169,8 +137,8 @@ object PlagIntro {
  * ([TokitoEntryOverlay] waits for it), and a tap on the screen (or the back button) skips it.
  *
  * It is left out only when the player turned the video off. A weak, old or hot phone plays a light copy of it (see
- * [PlagIntro.useLiteVideo]) and a video that stalls or cannot play lets the launcher go on after 3 s. The launcher keeps
- * loading under the video, so it costs no extra waiting.
+ * [PlagIntro.useLiteVideo]). A video that gives no picture is tried once more with the light copy, then the launcher
+ * goes on. The launcher keeps loading under the video, so it costs no extra waiting.
  */
 @Composable
 fun PlagIntroOverlay() {
@@ -196,13 +164,11 @@ fun PlagIntroOverlay() {
         })
     } else {
         LaunchedEffect(Unit) {
-            PlagIntro.releasePreloadedPlayer()
             TokitoEntry.introFinished.value = true
         }
     }
 }
 
-@OptIn(UnstableApi::class)
 @Composable
 private fun PlagIntroStage(onDone: () -> Unit) {
     val context = LocalContext.current
@@ -226,8 +192,7 @@ private fun PlagIntroStage(onDone: () -> Unit) {
             }
         }
     }
-    val preparedPlayer = remember { PlagIntro.takePreloadedPlayer() }
-    val uri = remember { PlagIntro.videoUri(context) }
+    var lite by remember { mutableStateOf(PlagIntro.useLiteVideo(context)) }
     val sound = AllSettings.plagIntroSound.state
     val fade = remember { Animatable(1f) }
     var leaving by remember { mutableStateOf(false) }
@@ -259,25 +224,16 @@ private fun PlagIntroStage(onDone: () -> Unit) {
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        //Plag OverFix: use TextureView for the intro so Android/Compose can reliably layer the
-        //full-frame video, fade layer and touch layer together. SurfaceView has a separate
-        //composition plane and can cover or mis-layer those UI elements on some devices.
-        VideoPlayer(
-            videoUri = uri,
-            modifier = Modifier.fillMaxSize(),
-            autoPlay = true,
-            loop = false,
-            muted = !sound,
-            // Fit the complete video frame; never crop the intro edges.
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT,
-            preparedPlayer = preparedPlayer,
-            ignoreAdaptivePause = true,
-            useSurfaceView = false,
-            //a decoder that does not start, or that stops in the middle, must not keep a black screen: go on to the launcher
-            stallTimeoutMs = 3_000L,
-            onEnded = { leaving = true }
-        )
-        //a video on a surface cannot be faded with its parent, so a black layer over it does the fade out
+        //a new copy of the video gets a new player and a new view (the old ones are released)
+        key(lite) {
+            PlagIntroVideo(
+                lite = lite,
+                sound = sound,
+                onFinished = { leaving = true },
+                onNoPicture = { if (lite) leaving = true else lite = true }
+            )
+        }
+        //a video cannot be faded with its parent, so a black layer over it does the fade out
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -296,6 +252,115 @@ private fun PlagIntroStage(onDone: () -> Unit) {
     }
 }
 
+/**
+ * The video itself. It is prepared after the surface of the screen exists, and it starts to play when the first frame
+ * is drawn. TextureView, so the fade and touch layers stay above it on every phone.
+ */
+@OptIn(UnstableApi::class)
+@Composable
+private fun PlagIntroVideo(
+    lite: Boolean,
+    sound: Boolean,
+    onFinished: () -> Unit,
+    onNoPicture: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val finished by rememberUpdatedState(onFinished)
+    val noPicture by rememberUpdatedState(onNoPicture)
+    var pictureShown by remember { mutableStateOf(false) }
+
+    val player = remember {
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(500, 5_000, 250, 500)
+            .build()
+        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
+            .setLoadControl(loadControl)
+            .build().apply {
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build()
+                setAudioAttributes(audioAttributes, false)
+                setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
+                trackSelectionParameters = trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !sound)
+                    .build()
+                repeatMode = Player.REPEAT_MODE_OFF
+                playWhenReady = false
+            }
+    }
+
+    val playerView = remember {
+        (LayoutInflater.from(context).inflate(R.layout.player_texture_view, null) as PlayerView).apply {
+            this.player = player
+            // Fit the complete video frame; never crop the intro edges.
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+    }
+
+    DisposableEffect(player, lifecycleOwner) {
+        val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                pictureShown = true
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) finished()
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                noPicture()
+            }
+        }
+        player.addListener(listener)
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (pictureShown) player.play()
+                Lifecycle.Event.ON_STOP -> player.pause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+
+    LaunchedEffect(player) {
+        //wait (at most 1 s) for the surface of the screen before the decoder starts
+        var waited = 0L
+        while (player.surfaceSize.width <= 0 && waited < 1_000L) {
+            delay(32L)
+            waited += 32L
+        }
+        player.setMediaItem(MediaItem.fromUri(PlagIntro.videoUri(context, lite)))
+        player.prepare()
+
+        var still = 0L
+        var lastPosition = -1L
+        while (player.playbackState != Player.STATE_ENDED) {
+            delay(500L)
+            //nothing is counted while the launcher is not on the screen
+            if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
+            val position = player.currentPosition
+            still = if (pictureShown && position != lastPosition) 0L else still + 500L
+            lastPosition = position
+            if (still >= PlagIntro.NO_PICTURE_MS) {
+                noPicture()
+                break
+            }
+        }
+    }
+
+    AndroidView(
+        factory = { playerView },
+        modifier = Modifier.fillMaxSize()
+    )
+}
 
 private fun Context.findActivity(): Activity? {
     var current: Context = this
