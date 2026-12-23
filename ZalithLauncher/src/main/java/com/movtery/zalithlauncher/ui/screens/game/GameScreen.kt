@@ -73,6 +73,7 @@ import com.movtery.layer_controller.layout.loadLayoutFromFile
 import com.movtery.layer_controller.observable.ObservableControlLayout
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.bridge.CURSOR_DISABLED
+import com.movtery.zalithlauncher.bridge.ZLBridge
 import com.movtery.zalithlauncher.bridge.ZLBridgeStates
 import com.movtery.zalithlauncher.bridge.ZLNativeInvoker
 import com.movtery.zalithlauncher.game.input.LWJGLCharSender
@@ -105,7 +106,6 @@ import com.movtery.zalithlauncher.ui.control.gyroscope.isGyroscopeAvailable
 import com.movtery.zalithlauncher.ui.control.hotbarPercentage
 import com.movtery.zalithlauncher.ui.control.input.TextInputMode
 import com.movtery.zalithlauncher.ui.control.mouse.SwitchableMouseLayout
-import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableFpsBall
 import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableGameBall
 import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableStatsPanel
 import com.movtery.zalithlauncher.ui.screens.game.elements.TokitoGameMenu
@@ -149,6 +149,9 @@ private const val TAG = "GameScreen"
 
 /** 帧率历史记录的最大时间节点数 */
 private const val FPS_HISTORY_SIZE = 15
+/** r0.2.5: how often the FPS of the ball is read (ms) and how many reads make one point of the chart (one second) */
+private const val FPS_SAMPLE_MS = 250L
+private const val FPS_TICKS_PER_POINT = 4
 /** 最高/最低帧所在节点被清理后，重算前等待的时间节点数 */
 private const val FPS_RESYNC_NODES = 10
 
@@ -199,14 +202,49 @@ private class GameViewModel(
         fpsMinResyncCountdown = -1
         //开启一个新的协程，每秒更新一次帧率数据
         fpsJob = viewModelScope.launch(Dispatchers.Default) {
+            //Plag Launcher r0.2.5: the number of the ball is read 4 times per second from the frame counter of the game (the
+            //frames of the last half second), so it follows the game almost in real time. The chart keeps one point per second.
+            var nativeCounter = true
+            var lastFrames = -1L
+            var lastNs = 0L
+            var previousWindow = -1.0
+            var tick = 0
             while (true) {
                 runCatching {
                     ensureActive()
                 }.onFailure {
                     break
                 }
-                recordFps(CallbackBridge.getCurrentFps())
-                delay(1000L.milliseconds)
+                delay(FPS_SAMPLE_MS)
+                var shown = -1
+                if (nativeCounter) {
+                    val frames = try {
+                        ZLBridge.frameCount()
+                    } catch (e: Throwable) {
+                        nativeCounter = false
+                        -1L
+                    }
+                    val nowNs = System.nanoTime()
+                    if (frames >= 0L) {
+                        if (lastFrames in 0..frames) {
+                            val seconds = (nowNs - lastNs) / 1_000_000_000.0
+                            if (seconds > 0.05 && seconds < 1.5) {
+                                val window = (frames - lastFrames) / seconds
+                                val smooth = if (previousWindow >= 0.0) (window + previousWindow) / 2.0 else window
+                                previousWindow = window
+                                shown = (smooth + 0.5).toInt()
+                            } else {
+                                previousWindow = -1.0
+                            }
+                        }
+                        lastFrames = frames
+                        lastNs = nowNs
+                    }
+                }
+                if (!nativeCounter) shown = CallbackBridge.getCurrentFps()
+                if (shown < 0) continue
+                tick++
+                if (tick % FPS_TICKS_PER_POINT == 0) recordFps(shown) else gameFps = shown
             }
         }
     }
@@ -892,6 +930,13 @@ fun GameScreen(
                 onSavePos = { AllSettings.menuBallPos.save() },
                 opened = viewModel.gameMenuState == MenuState.SHOW,
                 alpha = ballAlpha.coerceIn(0.35f, 1f),
+                scale = AllSettings.menuBallScale.state / 100f,
+                showFps = AllSettings.showFPS.state,
+                gameFps = { viewModel.gameFps },
+                fpsDisplayMode = AllSettings.fpsDisplayMode.state,
+                fpsHistory = { viewModel.fpsHistory },
+                fpsMax = { viewModel.fpsMax },
+                fpsMin = { viewModel.fpsMin },
                 onClick = {
                     viewModel.gameMenuState =
                         if (viewModel.gameMenuState == MenuState.SHOW) MenuState.HIDE else MenuState.SHOW
@@ -899,23 +944,6 @@ fun GameScreen(
             )
             // The FPS bubble and stats panel stay hidden while the game menu is open.
             if (viewModel.gameMenuState != MenuState.SHOW) {
-                if (AllSettings.showFPS.state) {
-                    DraggableFpsBall(
-                        position = AllSettings.fpsBallPos.state,
-                        onPositionChanged = {
-                            AllSettings.fpsBallPos.updateState(it)
-                        },
-                        onSavePos = {
-                            AllSettings.fpsBallPos.save()
-                        },
-                        gameFps = { viewModel.gameFps },
-                        fpsDisplayMode = AllSettings.fpsDisplayMode.state,
-                        fpsHistory = { viewModel.fpsHistory },
-                        fpsMax = { viewModel.fpsMax },
-                        fpsMin = { viewModel.fpsMin },
-                        alpha = ballAlpha
-                    )
-                }
                 if (AllSettings.showStatsPanel.state) {
                     DraggableStatsPanel(
                         position = AllSettings.statsPanelPos.state,

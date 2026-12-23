@@ -18,6 +18,17 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontFamily
+import com.movtery.zalithlauncher.ui.components.RainbowColors
+import com.movtery.zalithlauncher.ui.components.gameFpsColor
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -99,6 +110,15 @@ fun DraggableGameBall(
     onSavePos: () -> Unit,
     opened: Boolean,
     alpha: Float = 1f,
+    /** r0.2.5: size of the whole piece (1 = normal), the slider of the game menu */
+    scale: Float = 1f,
+    /** r0.2.5: the FPS is part of the same piece now, on its right side (no bubble of its own) */
+    showFps: Boolean = false,
+    gameFps: () -> Int = { 0 },
+    fpsDisplayMode: FpsDisplayMode = FpsDisplayMode.NUMBER,
+    fpsHistory: () -> List<Int> = { emptyList() },
+    fpsMax: () -> Int = { 0 },
+    fpsMin: () -> Int = { 0 },
     onClick: () -> Unit = {}
 ) {
     FloatingBall(
@@ -113,42 +133,12 @@ fun DraggableGameBall(
         color = Color.Transparent,
         shape = RectangleShape
     ) {
-        MenuBallContent(opened = opened)
-    }
-}
-
-/** The bubble of the FPS: beside the menu ball when it has no place of its own yet */
-@Composable
-fun DraggableFpsBall(
-    position: Offset,
-    onPositionChanged: (Offset) -> Unit,
-    onSavePos: () -> Unit,
-    gameFps: () -> Int,
-    fpsDisplayMode: FpsDisplayMode,
-    fpsHistory: () -> List<Int>,
-    fpsMax: () -> Int,
-    fpsMin: () -> Int,
-    alpha: Float = 1f
-) {
-    val density = LocalDensity.current
-    FloatingBall(
-        modifier = Modifier.focusProperties {
-            canFocus = false
-        },
-        position = position,
-        onPositionChanged = onPositionChanged,
-        onSavePos = onSavePos,
-        alpha = alpha,
-        color = Color.Transparent,
-        shape = RectangleShape,
-        defaultPosition = { parentWidth, _, _, _ ->
-            //the menu ball starts at the top center: this one starts right beside it
-            Offset(parentWidth / 2f + with(density) { 36.dp.toPx() }, with(density) { 2.dp.toPx() })
-        }
-    ) {
-        FpsBallContent(
+        PlagBallContent(
+            opened = opened,
+            scale = scale,
+            showFps = showFps,
             fps = gameFps(),
-            fpsDisplayMode = fpsDisplayMode,
+            chart = fpsDisplayMode == FpsDisplayMode.CHART,
             fpsHistory = fpsHistory,
             fpsMax = fpsMax,
             fpsMin = fpsMin
@@ -212,91 +202,165 @@ private fun rememberPlagStats(): State<PlagStats.Sample?> {
     }
 }
 
-// -------------------------------------------------------------------------------------------- menu ball
+// -------------------------------------------------------------------------------------------- menu ball + FPS
 
+/** Pixel grid of the ball (odd, so the star has a middle pixel) */
+private const val BALL_GRID = 13
+
+private val BallBorder = Color(0xFF111111)
+private val BallBase = Color(0xFF8B8B8B)
+private val BallLight = Color(0xFF9C9C9C)
+private val BallDark = Color(0xFF7A7A7A)
+private val BallEdgeLight = Color(0xFFD0D0D0)
+private val BallEdgeDark = Color(0xFF555555)
+
+/** The star of the middle, 7x7 pixels (a 4 point sparkle) */
+private val StarPixels = listOf(
+    "...#...",
+    "...#...",
+    "..###..",
+    "#######",
+    "..###..",
+    "...#...",
+    "...#..."
+)
+
+/**
+ * The menu ball and the FPS in one piece. The ball is a pixel block in the style of the game's buttons (grey stone, dark
+ * outline, light top edge, dark bottom edge; it looks pressed while the menu is open). The star in the middle has the color of
+ * the FPS (red, orange, yellow, green, cyan, and a rainbow from 100 FPS). The FPS is written on its right, stuck to it.
+ */
 @Composable
-private fun MenuBallContent(opened: Boolean) {
-    val lights = rememberNeonLights()
-    val spin by animateFloatAsState(
-        targetValue = if (opened) 90f else 0f,
-        animationSpec = tween(durationMillis = 260),
-        label = "menu-ball-spin"
-    )
-    Box(modifier = Modifier.padding(GlowPad)) {
-        Box(
-            modifier = Modifier
-                .size(width = 46.dp, height = 40.dp)
-                .neonGlass(shape = NeonHexagon, lights = lights),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .size(20.dp)
-                    .graphicsLayer { rotationZ = spin }
-            ) {
-                val spark = sparklePath(center = center, radius = this.size.minDimension / 2f)
-                drawPath(path = spark, color = lights.main.copy(alpha = 0.40f), style = sparkleGlowStroke(4.dp.toPx()))
-                drawPath(path = spark, color = Color.White)
-            }
-        }
-    }
-}
-
-// --------------------------------------------------------------------------------------------- FPS bubble
-
-@Composable
-private fun FpsBallContent(
+private fun PlagBallContent(
+    opened: Boolean,
+    scale: Float,
+    showFps: Boolean,
     fps: Int,
-    fpsDisplayMode: FpsDisplayMode,
+    chart: Boolean,
     fpsHistory: () -> List<Int>,
     fpsMax: () -> Int,
     fpsMin: () -> Int
 ) {
-    val lights = rememberNeonLights()
-    val chart = fpsDisplayMode == FpsDisplayMode.CHART
-    val shape = if (chart) RoundedCornerShape(PlagCorners.of(16.dp)) else RoundedCornerShape(percent = 50)
-    Box(modifier = Modifier.padding(GlowPad)) {
-        Row(
-            modifier = Modifier
-                .neonGlass(shape = shape, lights = lights)
-                .padding(horizontal = if (chart) 8.dp else 10.dp, vertical = if (chart) 6.dp else 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            FpsLight(fps = fps, diameter = 11.dp)
+    val s = scale.coerceIn(0.5f, 2f)
+    val ball = (44f * s).dp
+    Row(
+        modifier = Modifier.padding(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PixelBall(opened = opened, size = ball, fps = fps)
+        if (showFps && !opened) {
             if (chart) {
                 FpsChart(
+                    modifier = Modifier.padding(start = 2.dp),
                     history = fpsHistory(),
                     fpsMax = fpsMax(),
                     fpsMin = fpsMin()
                 )
             } else {
-                //the numbers stay white: the color of the FPS is the light beside them
-                FpsColoredText(
-                    modifier = Modifier.widthIn(min = 26.dp),
-                    text = if (fps > 0) fps.toString() else "—",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                    textAlign = TextAlign.Center,
-                    shadow = true
-                )
-                Text(
-                    text = "FPS",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.6f)
-                )
-            }
-            if (FpsGovernorState.danger) {
-                //an old phone that is in danger gets a red warning sign
-                Text(
-                    text = "⚠",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = FpsRed
-                )
+                PixelFpsLabel(fps = fps, height = ball * 0.72f, scale = s)
             }
         }
     }
 }
+
+@Composable
+private fun PixelBall(opened: Boolean, size: androidx.compose.ui.unit.Dp, fps: Int) {
+    val starColor = if (fps > 0) gameFpsColor(fps) else Color(0xFFE0E0E0)
+    //the rainbow (from 100 FPS) moves 8 times per second: the phase is only read while drawing
+    var phase by remember { mutableIntStateOf(0) }
+    if (starColor == null) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(125L)
+                phase = (phase + 1) % RainbowColors.size
+            }
+        }
+    }
+    Canvas(modifier = Modifier.size(size)) {
+        val cell = this.size.width / BALL_GRID
+        fun pixel(x: Int, y: Int, color: Color) {
+            drawRect(color = color, topLeft = Offset(x * cell, y * cell), size = Size(cell + 0.6f, cell + 0.6f))
+        }
+        val last = BALL_GRID - 1
+        val topEdge = if (opened) BallEdgeDark else BallEdgeLight
+        val bottomEdge = if (opened) BallEdgeLight else BallEdgeDark
+        for (y in 0..last) {
+            for (x in 0..last) {
+                val corner = (x == 0 || x == last) && (y == 0 || y == last)
+                if (corner) continue
+                val color = when {
+                    x == 0 || y == 0 || x == last || y == last -> BallBorder
+                    y == 1 || x == 1 -> topEdge
+                    y == last - 1 || x == last - 1 -> bottomEdge
+                    else -> when ((x * 7 + y * 13 + x * y) % 5) {
+                        0 -> BallLight
+                        1 -> BallDark
+                        else -> BallBase
+                    }
+                }
+                pixel(x, y, color)
+            }
+        }
+        //the star: a shadow one pixel down and right, then the star itself
+        val origin = (BALL_GRID - StarPixels.size) / 2
+        for (pass in 0..1) {
+            for (row in StarPixels.indices) {
+                for (col in StarPixels[row].indices) {
+                    if (StarPixels[row][col] != '#') continue
+                    val x = origin + col
+                    val y = origin + row
+                    if (pass == 0) {
+                        pixel(x + 1, y + 1, Color.Black.copy(alpha = 0.45f))
+                    } else {
+                        val color = starColor ?: RainbowColors[(col + row + phase) % RainbowColors.size]
+                        pixel(x, y, color)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The FPS beside the ball: dark pixel panel, number in white, "FPS" small */
+@Composable
+private fun PixelFpsLabel(fps: Int, height: androidx.compose.ui.unit.Dp, scale: Float) {
+    Row(
+        modifier = Modifier
+            .height(height)
+            .background(Color(0xCC1B1B1B))
+            .border((2f * scale).dp, BallBorder)
+            .padding(horizontal = (6f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((3f * scale).dp)
+    ) {
+        Text(
+            modifier = Modifier.widthIn(min = (28f * scale).dp),
+            text = if (fps > 0) fps.toString() else "—",
+            style = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Black,
+                fontSize = (16f * scale).sp,
+                color = Color.White,
+                shadow = Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f)
+            ),
+            textAlign = TextAlign.End
+        )
+        Text(
+            text = "FPS",
+            style = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = (9f * scale).sp,
+                color = Color.White.copy(alpha = 0.6f)
+            )
+        )
+        if (FpsGovernorState.danger) {
+            //an old phone that is in danger gets a red warning sign
+            Text(text = "⚠", fontSize = (11f * scale).sp, color = FpsRed)
+        }
+    }
+}
+
 
 // --------------------------------------------------------------------------------------------- side panel
 

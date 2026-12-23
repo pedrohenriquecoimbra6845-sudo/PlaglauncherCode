@@ -4252,4 +4252,5 @@
     <string name="perf_cull_biomes_summary">Turns the blend of the biome colors (grass, leaves, water) off while you play, so chunks are built faster and the game stutters less when many load. Your video setting comes back when you leave the world. Needs the Plag Client mod on Fabric 1.21.11. Applies at the next game start.</string>
     <string name="perf_cull_caves_title">Cave culling</string>
     <string name="perf_cull_caves_summary">Underground in the Overworld (no sky light, below Y 56) the game draws entities at its shortest distance, so mobs behind the rock are not drawn. On the surface it comes back to what you chose. The culling of the cave chunks itself is already done by Minecraft. Needs the Plag Client mod on Fabric 1.21.11. Applies at the next game start.</string>
+    <string name="game_menu_option_menu_ball_size">Floating Button Size</string>
 </resources>

@@ -343,6 +343,25 @@ private fun GameActionContent(
                 enabled = AllSettings.showMenuBall.state
             )
         }
+        //Plag Launcher r0.2.5: size of the floating button (menu ball + FPS)
+        item {
+            MenuSliderLayout(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(R.string.game_menu_option_menu_ball_size),
+                value = AllSettings.menuBallScale.state,
+                valueRange = AllSettings.menuBallScale.floatRange,
+                onValueChange = { value ->
+                    AllSettings.menuBallScale.updateState(value)
+                },
+                onValueChangeFinished = { value ->
+                    AllSettings.menuBallScale.save(value)
+                },
+                suffix = "%",
+                color = color,
+                contentColor = contentColor,
+                enabled = AllSettings.showMenuBall.state
+            )
+        }
         //Tokito Launcher: what the FPS governor of the optimization mode is doing (same Hz and FPS, live)
         item {
             val optMode = AllSettings.launcherOptimizationMode.state

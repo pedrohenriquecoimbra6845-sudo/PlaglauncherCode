@@ -939,6 +939,11 @@ object AllSettings : SettingsRegistry() {
     val menuBallOpacity = intSetting("menuBallOpacity", 100, 20..100)
 
     /**
+     * Plag Launcher r0.2.5: size of the floating button (menu ball + FPS), in percent. Slider of the game menu.
+     */
+    val menuBallScale = intSetting("menuBallScale", 100, 60..180)
+
+    /**
      * Plag Launcher: the place of the bubble of the FPS (it is its own bubble, apart from the menu ball)
      */
     val fpsBallPos = offsetSetting("fpsBallPos", Offset.Zero)

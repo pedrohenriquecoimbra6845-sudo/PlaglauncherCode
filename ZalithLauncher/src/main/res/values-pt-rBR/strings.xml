@@ -2724,4 +2724,5 @@
     <string name="perf_cull_biomes_summary">Desliga a mistura das cores dos biomas (grama, folhas, água) enquanto você joga, então as chunks são montadas mais rápido e o jogo trava menos quando muitas carregam. A sua configuração de vídeo volta quando você sai do mundo. Precisa do mod Plag Client no Fabric 1.21.11. Vale a partir da próxima vez que abrir o jogo.</string>
     <string name="perf_cull_caves_title">Culling de cavernas</string>
     <string name="perf_cull_caves_summary">Debaixo da terra no Overworld (sem luz do céu, abaixo do Y 56) o jogo desenha as entidades na menor distância, então os mobs atrás da pedra não são desenhados. Na superfície volta ao que você escolheu. O culling das chunks de caverna em si o Minecraft já faz sozinho. Precisa do mod Plag Client no Fabric 1.21.11. Vale a partir da próxima vez que abrir o jogo.</string>
+    <string name="game_menu_option_menu_ball_size">Tamanho do botão flutuante</string>
 </resources>
