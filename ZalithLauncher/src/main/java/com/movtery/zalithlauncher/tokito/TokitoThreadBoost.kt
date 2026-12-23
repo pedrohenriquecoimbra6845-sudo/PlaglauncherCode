@@ -78,6 +78,21 @@ object TokitoThreadBoost {
     /** TID -> exact priority before this helper changed it. */
     private val changed = HashMap<Int, PriorityChange>()
 
+    /**
+     * TID -> name of the thread. A game has 100 or more threads and the scan runs twice a second, so reading the name of every
+     * thread each time was a few hundred small file reads per second (with the MobileGlues Fix on, that weighed on the FPS).
+     * A name is kept once it is a real one; the names are read again every 10 seconds (a thread can be renamed) and the names of
+     * threads that ended are dropped.
+     */
+    private val names = HashMap<Int, String>()
+    private var scans = 0
+
+    private fun nameOf(tid: Int): String =
+        names[tid] ?: runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("").also { name ->
+            //a thread that has not been named yet ("Thread-5") is read again at the next scan
+            if (name.isNotEmpty() && !name.startsWith("Thread-")) names[tid] = name
+        }
+
     fun setForeground(value: Boolean) {
         foreground = value
         if (!value) restore()
@@ -130,11 +145,12 @@ object TokitoThreadBoost {
         val level = AntiStutter.level()
         val strong = OptimizationProfile.lightChunks()
         val alive = HashSet<Int>()
+        if (++scans % 20 == 0) names.clear()
         runCatching {
             File("/proc/self/task").listFiles()?.forEach { dir ->
                 val tid = dir.name.toIntOrNull() ?: return@forEach
                 alive.add(tid)
-                val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("")
+                val name = nameOf(tid)
                 val wanted = priorityFor(tid, name, level, strong) ?: return@forEach
                 val previous = changed[tid]
                 if (previous?.applied == wanted) return@forEach
@@ -154,9 +170,9 @@ object TokitoThreadBoost {
         // This also prevents a reused/renamed thread from keeping an old priority.
         val stale = changed.keys.filter { tid ->
             if (tid !in alive) return@filter true
-            val name = runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("")
-            priorityFor(tid, name, level, strong) == null
+            priorityFor(tid, nameOf(tid), level, strong) == null
         }
+        names.keys.retainAll(alive)
         stale.forEach { tid ->
             val previous = changed.remove(tid) ?: return@forEach
             runCatching { Process.setThreadPriority(tid, previous.original) }
