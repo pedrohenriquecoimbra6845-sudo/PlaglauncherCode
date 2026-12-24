@@ -11,8 +11,8 @@ import net.minecraft.client.gui.screens.TitleScreen;
 
 /**
  * The Nucleo (Minecraft 26.2, Fabric): the panel on the title screen, the "PLAG EDITION" banner, the Plag
- * loading screen (a mixin, see LoadingOverlayMixin) and the pictures beside the names (tab list, chat, name above
- * the head: mixins too).
+ * loading screen (a mixin, see LoadingOverlayMixin), the pictures beside the names (tab list, chat, name above
+ * the head: mixins too) and the client menu with its HUD (PlagClient262).
  */
 public final class NucleoClient implements ClientModInitializer {
 	@Override
@@ -21,6 +21,11 @@ public final class NucleoClient implements ClientModInitializer {
 			NucleoLog.once("start", "mod started (Fabric 26.2) | " + NucleoPanel.result());
 		} catch (RuntimeException | LinkageError e) {
 			System.err.println("[Nucleo] could not detect the launcher: " + e);
+		}
+		try {
+			PlagClient262.register();
+		} catch (RuntimeException | LinkageError e) {
+			System.err.println("[Nucleo] the client menu is off: " + e);
 		}
 		ClientTickEvents.END_CLIENT_TICK.register(LoadingHook::tick);
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {

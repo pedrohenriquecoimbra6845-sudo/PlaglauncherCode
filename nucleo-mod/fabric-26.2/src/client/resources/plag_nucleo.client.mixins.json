@@ -9,7 +9,8 @@
 		"LevelLoadingScreenMixin",
 		"LoadingOverlayMixin",
 		"PlayerInfoMixin",
-		"PlayerMixin"
+		"PlayerMixin",
+		"SetTimeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
