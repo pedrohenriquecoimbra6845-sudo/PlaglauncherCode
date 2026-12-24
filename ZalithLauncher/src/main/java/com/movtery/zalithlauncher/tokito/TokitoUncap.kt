@@ -36,11 +36,12 @@ private const val TAG = "TokitoUncap"
  * - `maxFps` goes to 260, the value that every version of the game shows as "Unlimited";
  * - `enableVsync` goes to `false`.
  *
- * Nothing else of the options is touched (render distance, shaders, graphics and the rest stay as the player chose).
- *
  * The values that were there before are saved in the game folder ([BACKUP]) and put back when the switch is turned off
  * (at the next start of the game), unless the player changed that option in the game after the launcher wrote it: what the
  * player chose by hand is never overwritten on the way back. It never throws: a failure here must not stop the game from opening.
+ *
+ * With or without the SpeedCap, the game (1.21.2 and newer) is told to limit the FPS only while it is minimized, never
+ * because it thinks that the player is away. Older versions do not have this option.
  */
 object TokitoUncap {
     private const val BACKUP = "tokito_uncap_backup.txt"
@@ -54,6 +55,8 @@ object TokitoUncap {
 
     /** Called when the game starts, before the options are saved (see [TokitoPerf.applyGameOptions]). */
     fun applyToOptions(version: Version) {
+        runCatching { MCOptions.set("inactivityFpsLimit", "\"minimized\"") }
+            .onFailure { Logger.warning(TAG, "Could not set the inactivity limit of the game", it) }
         runCatching { applyInternal(version) }
             .onFailure { Logger.warning(TAG, "Could not apply the SpeedCap to the options of the game", it) }
     }
