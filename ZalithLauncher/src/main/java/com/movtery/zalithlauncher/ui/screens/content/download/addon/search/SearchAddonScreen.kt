@@ -370,7 +370,7 @@ fun SearchAddonScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         
-                        .height(40.dp)
+                        .height(56.dp)
                         .padding(horizontal = 12.dp, vertical = 3.dp),
                     value = viewModel.searchFilter.searchName,
                     suggestions = searchedMcMods,

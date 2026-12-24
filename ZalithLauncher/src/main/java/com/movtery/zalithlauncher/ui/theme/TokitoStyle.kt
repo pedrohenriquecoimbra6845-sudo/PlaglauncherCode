@@ -39,6 +39,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.roundToInt
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
@@ -643,13 +647,16 @@ internal fun Modifier.tokitoPanelFor(
  * launcher and the borders read it only while drawing: nothing recomposes, only the thin borders are drawn again.
  */
 @Composable
-private fun plagLedPulse(from: Float, durationMs: Int): () -> Float {
+private fun plagLedPulse(from: Float, durationMs: Int): State<Float> {
     val animated = AllSettings.plagPunkAnimation.state && !TokitoPerf.cleanMenu() && !TokitoPerf.resting
+    if (!animated) return rememberUpdatedState(0.6f)
     val clock = LocalPlagClock.current
-    return remember(animated, clock, from, durationMs) {
-        val still: () -> Float = { 0.6f }
-        val moving: () -> Float = { from + (1f - from) * clock.pingPong(durationMs * 2) }
-        if (animated) moving else still
+    //16 steps per sweep: the LEDs are drawn again about 20 times a second, not at every frame of the screen
+    return remember(clock, from, durationMs) {
+        derivedStateOf {
+            val raw = from + (1f - from) * clock.pingPong(durationMs * 2)
+            (raw * 16f).roundToInt() / 16f
+        }
     }
 }
 
@@ -665,7 +672,7 @@ private fun DrawScope.ledBorder(outline: Outline, clip: Path, width: Float, brus
 /** Frame of a PlagPunk panel: HUD marks behind the content, then three LED borders over it */
 private fun Modifier.plagPunkPanelFrame(
     shape: Shape,
-    pulse: () -> Float,
+    pulse: State<Float>,
     primary: Color,
     secondary: Color,
     tertiary: Color,
@@ -675,7 +682,7 @@ private fun Modifier.plagPunkPanelFrame(
     val clip = Path().apply { addOutline(outline) }
     val ledColors = listOf(primary, secondary, Color(0xFFFF5A36), tertiary, Color(0xFF3EA6FF), primary)
     onDrawWithContent {
-        val p = pulse()
+        val p = pulse.value
         val ledBrush = Brush.linearGradient(
             colors = ledColors,
             start = Offset(x = 0f, y = p * 120f),
@@ -715,7 +722,7 @@ private fun Modifier.plagPunkPanelFrame(
 /** Frame of a PlagPunk button: two soft LED borders and the gradient line, drawn over the content */
 private fun Modifier.plagPunkButtonFrame(
     shape: Shape,
-    pulse: () -> Float,
+    pulse: State<Float>,
     primary: Color,
     secondary: Color,
     tertiary: Color
@@ -725,7 +732,7 @@ private fun Modifier.plagPunkButtonFrame(
     val ledColors = listOf(primary, secondary, Color(0xFFFF5A36), tertiary, Color(0xFF3EA6FF), primary)
     onDrawWithContent {
         drawContent()
-        val p = pulse()
+        val p = pulse.value
         val frameBrush = Brush.linearGradient(
             ledColors,
             start = Offset(0f, p * 90f),
