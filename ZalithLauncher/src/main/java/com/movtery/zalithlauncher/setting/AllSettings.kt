@@ -919,6 +919,9 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: in-game FPS measurement source (standard sampler or Rust EMA). */
     val fpsCounterMode = enumSetting("fpsCounterMode", FpsCounterMode.STANDARD)
 
+    /** Enables PetLib auxiliary Rust workers; does not change Minecraft engine threads. */
+    val rustWorkerPoolEnabled = boolSetting("rustWorkerPoolEnabled", true)
+
     /**
      * 在游戏菜单悬浮窗上显示内存
      */
