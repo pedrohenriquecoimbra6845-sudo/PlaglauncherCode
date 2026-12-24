@@ -662,11 +662,11 @@ private fun plagLedPulse(from: Float, durationMs: Int): State<Float> {
 
 /** An inner border of [width] pixels drawn in the draw phase (the same look as Modifier.border, but it can follow the pulse) */
 private fun DrawScope.ledBorder(outline: Outline, clip: Path, width: Float, color: Color) {
-    clipPath(clip) { drawOutline(outline = outline, color = color, style = Stroke(width = width * 2f)) }
+    drawPath(path = clip, color = color, style = Stroke(width = width * 2f))
 }
 
 private fun DrawScope.ledBorder(outline: Outline, clip: Path, width: Float, brush: Brush) {
-    clipPath(clip) { drawOutline(outline = outline, brush = brush, style = Stroke(width = width * 2f)) }
+    drawPath(path = clip, brush = brush, style = Stroke(width = width * 2f))
 }
 
 /** Frame of a PlagPunk panel: HUD marks behind the content, then three LED borders over it */

@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.game
 
+import com.movtery.petlib.PetLibFpsCounter
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -85,6 +87,7 @@ import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerI
 import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerTouchModifier
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.setting.enums.FpsCounterMode
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.setting.enums.toAction
 import com.movtery.zalithlauncher.terracotta.Terracotta
@@ -208,37 +211,70 @@ private class GameViewModel(
             //single read of 3 frames does not jump around. The chart keeps one point per second.
             var nativeCounter = true
             val samples = kotlin.collections.ArrayDeque<LongArray>()
+            var rustCounter: PetLibFpsCounter? = null
+            var rustModeEnabled = false
             var tick = 0
-            while (true) {
-                runCatching {
-                    ensureActive()
-                }.onFailure {
-                    break
-                }
-                delay(FPS_SAMPLE_MS)
-                var shown = -1
-                if (nativeCounter) {
-                    val frames = try {
-                        ZLBridge.frameCount()
-                    } catch (e: Throwable) {
-                        nativeCounter = false
-                        -1L
+            try {
+                while (true) {
+                    runCatching {
+                        ensureActive()
+                    }.onFailure {
+                        break
                     }
-                    val nowNs = System.nanoTime()
-                    if (frames >= 0L) {
-                        samples.addLast(longArrayOf(nowNs, frames))
-                        while (samples.size > 2 && nowNs - samples.first()[0] > FPS_WINDOW_NS) samples.removeFirst()
-                        val first = samples.first()
-                        val seconds = (nowNs - first[0]) / 1_000_000_000.0
-                        if (samples.size >= 2 && seconds > 0.04 && frames >= first[1]) {
-                            shown = ((frames - first[1]) / seconds + 0.5).toInt()
+                    delay(FPS_SAMPLE_MS)
+
+                    // The Rust counter is optional and can be switched while the game is running.
+                    // It receives Minecraft's cumulative frame count, never the launcher's UI frames.
+                    val wantsRust = AllSettings.fpsCounterMode.state == FpsCounterMode.RUST
+                    if (wantsRust != rustModeEnabled) {
+                        rustCounter?.close()
+                        rustCounter = if (wantsRust) {
+                            runCatching { PetLibFpsCounter() }.getOrNull()
+                        } else {
+                            null
+                        }
+                        rustModeEnabled = wantsRust
+                        samples.clear()
+                    }
+
+                    var shown = -1
+                    if (nativeCounter) {
+                        val frames = try {
+                            ZLBridge.frameCount()
+                        } catch (e: Throwable) {
+                            nativeCounter = false
+                            -1L
+                        }
+                        val nowNs = System.nanoTime()
+                        if (frames >= 0L) {
+                            val rustFps = if (rustModeEnabled) {
+                                runCatching { rustCounter?.tick(frames) ?: -1 }.getOrDefault(-1)
+                            } else {
+                                -1
+                            }
+                            if (rustFps >= 0) {
+                                shown = rustFps
+                            } else {
+                                // If the native Rust library is unavailable, preserve the original sampler.
+                                rustCounter?.close()
+                                rustCounter = null
+                                samples.addLast(longArrayOf(nowNs, frames))
+                                while (samples.size > 2 && nowNs - samples.first()[0] > FPS_WINDOW_NS) samples.removeFirst()
+                                val first = samples.first()
+                                val seconds = (nowNs - first[0]) / 1_000_000_000.0
+                                if (samples.size >= 2 && seconds > 0.04 && frames >= first[1]) {
+                                    shown = ((frames - first[1]) / seconds + 0.5).toInt()
+                                }
+                            }
                         }
                     }
+                    if (!nativeCounter) shown = CallbackBridge.getCurrentFps()
+                    if (shown < 0) continue
+                    tick++
+                    if (tick % FPS_TICKS_PER_POINT == 0) recordFps(shown) else gameFps = shown
                 }
-                if (!nativeCounter) shown = CallbackBridge.getCurrentFps()
-                if (shown < 0) continue
-                tick++
-                if (tick % FPS_TICKS_PER_POINT == 0) recordFps(shown) else gameFps = shown
+            } finally {
+                rustCounter?.close()
             }
         }
     }

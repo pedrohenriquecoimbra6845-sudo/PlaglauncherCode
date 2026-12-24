@@ -18,15 +18,19 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
 import com.movtery.zalithlauncher.ui.components.RainbowColors
 import com.movtery.zalithlauncher.ui.components.gameFpsColor
 import androidx.compose.animation.core.animateFloatAsState
@@ -87,12 +91,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /*
- * Plag Launcher: the three pieces that float over the game, all of them neon glass (see NeonKit.kt):
+ * Plag Launcher: the two pieces that float over the game:
  *
- * - the menu ball: a hexagon with a spark inside (it turns a quarter when the menu is open);
- * - the FPS bubble: the FPS in white, and a light beside it that has the color of the level
- *   (10 FPS is red, then orange, yellow, green, cyan, and rainbow from 100 FPS);
- * - the side panel: RAM, battery, CPU, GPU and temperature, each one with its own light.
+ * - the menu ball with the FPS: a pixel block with a star in the middle that has the color of the level
+ *   (10 FPS is red, then orange, yellow, green, cyan, and rainbow from 100 FPS), and the FPS beside it;
+ * - the side panel: RAM, battery, CPU, GPU and temperature, each one with its own light. A tap changes its size.
  *
  * Each one can be dragged by itself, and the game menu has the switches for them.
  */
@@ -101,7 +104,12 @@ import kotlin.math.roundToInt
 private val GlowPad = 7.dp
 
 /** How often the numbers of the side panel are read */
-private const val STATS_INTERVAL_MS = 1500L
+private const val STATS_INTERVAL_MS = 500L
+
+/** The sizes that a tap on the side panel goes through */
+private val StatsScales = listOf(0.8f, 1f, 1.3f, 1.6f)
+private const val STATS_PREFS = "plag_stats_panel"
+private const val STATS_SCALE_KEY = "scale"
 
 @Composable
 fun DraggableGameBall(
@@ -161,6 +169,9 @@ fun DraggableStatsPanel(
     val showTemp = AllSettings.statsTemp.state
     if (showRam || showBattery || showCpu || showGpu || showTemp) {
         val density = LocalDensity.current
+        val context = LocalContext.current
+        val prefs = remember(context) { context.getSharedPreferences(STATS_PREFS, Context.MODE_PRIVATE) }
+        var panelScale by remember { mutableFloatStateOf(prefs.getFloat(STATS_SCALE_KEY, 1f)) }
         val sample by rememberPlagStats()
         FloatingBall(
             modifier = Modifier.focusProperties {
@@ -169,6 +180,11 @@ fun DraggableStatsPanel(
             position = position,
             onPositionChanged = onPositionChanged,
             onSavePos = onSavePos,
+            onClick = {
+                val next = StatsScales.firstOrNull { it > panelScale + 0.01f } ?: StatsScales.first()
+                panelScale = next
+                prefs.edit().putFloat(STATS_SCALE_KEY, next).apply()
+            },
             alpha = alpha,
             color = Color.Transparent,
             shape = RectangleShape,
@@ -176,14 +192,19 @@ fun DraggableStatsPanel(
                 Offset(with(density) { 4.dp.toPx() }, with(density) { 52.dp.toPx() })
             }
         ) {
-            StatsPanelContent(
-                sample = sample,
-                showRam = showRam,
-                showBattery = showBattery,
-                showCpu = showCpu,
-                showGpu = showGpu,
-                showTemp = showTemp
-            )
+            //the whole panel (texts, lights and spaces) grows or shrinks together
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density * panelScale, density.fontScale)
+            ) {
+                StatsPanelContent(
+                    sample = sample,
+                    showRam = showRam,
+                    showBattery = showBattery,
+                    showCpu = showCpu,
+                    showGpu = showGpu,
+                    showTemp = showTemp
+                )
+            }
         }
     }
 }
@@ -427,7 +448,8 @@ private fun StatsPanelContent(
                         hot = if (processor) 75f else 43f
                     ),
                     label = "TEMP",
-                    value = if (celsius.isNaN()) DASH else "${celsius.roundToInt()}°C"
+                    //it says what was measured: the processor, or the battery when the processor cannot be read
+                    value = if (celsius.isNaN()) DASH else "${celsius.roundToInt()}°C " + if (processor) "CPU" else "BAT"
                 )
             }
         }
