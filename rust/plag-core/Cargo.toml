@@ -1,0 +1,12 @@
+[package]
+name = "plag-core"
+version = "0.1.0"
+edition = "2021"
+description = "Plag Launcher: experimental Rust helpers (worker pool and a fast FPS counter). Not part of the Android build yet."
+license = "GPL-3.0-only"
+
+[lib]
+name = "plag_core"
+path = "src/lib.rs"
+
+[dependencies]

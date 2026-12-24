@@ -158,7 +158,9 @@ fun SkinSiteWindow(title: String, url: String, onDismiss: () -> Unit) {
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                     val target = request.url.toString()
-                                    if (target.substringBefore('?').endsWith(".png", ignoreCase = true)) {
+                                    if (target.substringBefore('?').endsWith(".png", ignoreCase = true) ||
+                                        target.contains("textures.minecraft.net/texture/")
+                                    ) {
                                         saveSkinFrom(target)
                                         return true
                                     }
