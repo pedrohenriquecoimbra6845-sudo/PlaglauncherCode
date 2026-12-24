@@ -1,16 +1,16 @@
 {
-  "_como_usar": "Aviso remoto do Plag Launcher. Aumente id para cada novo aviso. versionCode indica a versão anunciada; maintenance false mantém o launcher liberado.",
-  "id": 5,
+  "_como_usar": "Aviso remoto do Plag Launcher. Aumente id para cada novo aviso. versionCode é a versão mínima anunciada; maintenance false mantém o launcher liberado.",
+  "id": 6,
   "maintenance": false,
-  "versionCode": 205,
-  "versionName": "r0.2.4 OverFix",
+  "versionCode": 206,
+  "versionName": "r0.2.5 Christmas",
   "title": {
-    "pt": "Atualização disponível — Plag Launcher r0.2.4 OverFix",
-    "en": "Update available — Plag Launcher r0.2.4 OverFix"
+    "pt": "Atualização disponível — Plag Launcher r0.2.5 Christmas",
+    "en": "Update available — Plag Launcher r0.2.5 Christmas"
   },
   "message": {
-    "pt": "Uma nova versão do Plag Launcher está disponível: r0.2.4 OverFix. Esta atualização traz personalização dos botões, suporte a GIF e PNG, opções de vídeo e efeitos, melhorias nas animações e correções na pesquisa de Mods, Texturas, ModPacks, Shaders e Mundos. Toque em Abrir para acessar a Release oficial e baixar o APK.",
-    "en": "A new Plag Launcher version is available: r0.2.4 OverFix. This update adds button customization, GIF and PNG support, video and effects options, animation improvements, and search fixes for Mods, Resource Packs, ModPacks, Shaders, and Worlds. Tap Open to visit the official release and download the APK."
+    "pt": "Uma nova versão do Plag Launcher está disponível: r0.2.5 Christmas. Abra a Release oficial para conferir as novidades e baixar o APK. O aviso aparece para quem está usando uma versão anterior do Launcher.",
+    "en": "A new Plag Launcher version is available: r0.2.5 Christmas. Open the official release to see what's new and download the APK. This notice is shown to users on earlier Launcher versions."
   },
-  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.2.4"
+  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.2.5"
 }
