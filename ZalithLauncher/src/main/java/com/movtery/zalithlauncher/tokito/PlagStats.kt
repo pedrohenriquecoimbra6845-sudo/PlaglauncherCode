@@ -34,12 +34,13 @@ import kotlin.math.roundToInt
  * Plag Launcher: the numbers of the side panel over the game (RAM, battery, CPU, GPU and temperature).
  *
  * What an app is allowed to read changes from phone to phone, so every number can be "unknown" and the panel then shows a dash:
- * - RAM and battery come from the system and always work.
+ * - RAM and battery come from the system and always work. The total RAM is rounded up to the size the phone is sold with.
  * - CPU is the use of the game itself (the time that its process spent on the processor, over all the cores). The use
  *   of the whole phone is not readable by apps since Android 8.
  * - GPU is read from the files of the driver (Adreno, Mali and others). Many phones do not let apps read them; then the
  *   clock of the GPU is shown when it can be read, and a dash when it cannot.
- * - Temperature is the one of the processor when the phone lets the app read it, and the one of the battery otherwise.
+ * - Temperature is the hottest sensor of the processor when the phone lets the app read it, and the one of the battery
+ *   otherwise.
  */
 object PlagStats {
     /** An unknown number */
@@ -124,7 +125,7 @@ object PlagStats {
         private var gpuClockFile: File? = null
         private var gpuProbed = false
 
-        private var thermalFile: File? = null
+        private var thermalFiles: List<File> = emptyList()
         private var thermalProbed = false
 
         init {
@@ -136,8 +137,11 @@ object PlagStats {
         fun read(): Sample {
             val memory = ActivityManager.MemoryInfo()
             runCatching { appContext.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory) }
-            val totalMb = (memory.totalMem / (1024L * 1024L)).toInt()
-            val usedMb = ((memory.totalMem - memory.availMem) / (1024L * 1024L)).toInt()
+            //the system reports a little less than the phone has (the kernel keeps a part): 7.4 GB is an 8 GB phone
+            val gib = 1024L * 1024L * 1024L
+            val totalMb = ((memory.totalMem + gib - 1L) / gib * 1024L).toInt()
+            val availableMb = (memory.availMem / (1024L * 1024L)).toInt()
+            val usedMb = (totalMb - availableMb).coerceAtLeast(0)
 
             val battery = runCatching {
                 appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -155,7 +159,9 @@ object PlagStats {
             val gpuMhz = gpuClockFile?.firstLongOrNull()?.let { toMhz(it) } ?: UNKNOWN
 
             if (!thermalProbed) probeThermal()
-            val processorTemp = thermalFile?.firstIntOrNull()?.let { normalizeTemp(it) }
+            val processorTemp = thermalFiles
+                .mapNotNull { file -> file.firstIntOrNull()?.let { normalizeTemp(it) } }
+                .maxOrNull()
             val temp = processorTemp ?: if (batteryTenths != Int.MIN_VALUE) batteryTenths / 10f else Float.NaN
 
             return Sample(
@@ -186,7 +192,7 @@ object PlagStats {
             val ticks = processTicks()
             val now = SystemClock.elapsedRealtimeNanos()
             val wallSeconds = (now - lastNanos) / 1_000_000_000.0
-            //less than half a second is too short to say anything: the reading is kept for the next time
+            //less than 0.4 s is too short to say anything: the reading is kept for the next time
             if (ticks < 0 || lastTicks < 0 || wallSeconds < 0.4) return UNKNOWN
             val usedSeconds = (ticks - lastTicks).toDouble() / ticksPerSecond
             lastTicks = ticks
@@ -228,7 +234,7 @@ object PlagStats {
 
         // ------------------------------------------------------------------------------- the temperature
 
-        /** Looks for the thermal zone of the processor (it only looks once; some phones do not let the app read any) */
+        /** Looks for the thermal zones of the processor (it only looks once; some phones do not let the app read any) */
         private fun probeThermal() {
             thermalProbed = true
             val zones = runCatching { File("/sys/class/thermal").listFiles() }.getOrNull() ?: return
@@ -240,9 +246,10 @@ object PlagStats {
                     if (type != null && temp.firstIntOrNull()?.let { normalizeTemp(it) } != null) type to temp else null
                 }
             for (word in THERMAL_TYPES) {
-                val found = readable.firstOrNull { it.first.contains(word) }
-                if (found != null) {
-                    thermalFile = found.second
+                //"ap" is so short that it must be the start of the name
+                val found = readable.filter { if (word == "ap") it.first.startsWith(word) else it.first.contains(word) }
+                if (found.isNotEmpty()) {
+                    thermalFiles = found.map { it.second }.take(12)
                     return
                 }
             }
