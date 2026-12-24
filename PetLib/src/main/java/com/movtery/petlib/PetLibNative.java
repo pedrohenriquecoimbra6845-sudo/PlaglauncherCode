@@ -82,4 +82,7 @@ final class PetLibNative {
 
     /** Releases the Rust FPS counter state. */
     static native void nativeDestroyFpsCounter(long ptr);
+
+    /** Enables or disables auxiliary Rust worker threads. */
+    static native void nativeSetWorkerPoolEnabled(boolean enabled);
 }
