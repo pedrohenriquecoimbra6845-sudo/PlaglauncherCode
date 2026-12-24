@@ -1,6 +1,7 @@
 //! PetLib 渲染核心：皮肤玩家模型的软件光栅化预览。
 
 pub mod animation;
+pub mod fps_counter;
 pub mod api;
 mod clip;
 mod clip_data;
