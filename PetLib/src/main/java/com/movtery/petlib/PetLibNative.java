@@ -73,4 +73,13 @@ final class PetLibNative {
     static native void nativeRender(long ptr, int width, int height, float now, float dt, Bitmap bitmap);
 
     static native boolean nativeHitTest(long ptr, float x, float y);
+
+    /** Creates the Rust FPS counter state. */
+    static native long nativeCreateFpsCounter();
+
+    /** Samples the cumulative number of frames rendered by Minecraft. */
+    static native int nativeTickFpsCounter(long ptr, long frameCount);
+
+    /** Releases the Rust FPS counter state. */
+    static native void nativeDestroyFpsCounter(long ptr);
 }
