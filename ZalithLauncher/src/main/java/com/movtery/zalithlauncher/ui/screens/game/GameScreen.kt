@@ -87,7 +87,6 @@ import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerI
 import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerTouchModifier
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.setting.AllSettings
-import com.movtery.zalithlauncher.setting.enums.FpsCounterMode
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.setting.enums.toAction
 import com.movtery.zalithlauncher.terracotta.Terracotta
@@ -213,6 +212,7 @@ private class GameViewModel(
             val samples = kotlin.collections.ArrayDeque<LongArray>()
             var rustCounter: PetLibFpsCounter? = null
             var rustModeEnabled = false
+            var rustFailed = false
             var tick = 0
             try {
                 while (true) {
@@ -223,9 +223,9 @@ private class GameViewModel(
                     }
                     delay(FPS_SAMPLE_MS)
 
-                    // The Rust counter is optional and can be switched while the game is running.
-                    // It receives Minecraft's cumulative frame count, never the launcher's UI frames.
-                    val wantsRust = AllSettings.fpsCounterMode.state == FpsCounterMode.RUST
+                    // The Rust counter is always used (no option). It receives Minecraft's cumulative frame
+                    // count, never the launcher's UI frames. If the native library fails, the sampler below takes over.
+                    val wantsRust = !rustFailed
                     if (wantsRust != rustModeEnabled) {
                         rustCounter?.close()
                         rustCounter = if (wantsRust) {
@@ -258,6 +258,7 @@ private class GameViewModel(
                                 // If the native Rust library is unavailable, preserve the original sampler.
                                 rustCounter?.close()
                                 rustCounter = null
+                                rustFailed = true
                                 samples.addLast(longArrayOf(nowNs, frames))
                                 while (samples.size > 2 && nowNs - samples.first()[0] > FPS_WINDOW_NS) samples.removeFirst()
                                 val first = samples.first()

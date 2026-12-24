@@ -35,7 +35,6 @@ import com.movtery.zalithlauncher.setting.enums.AppLanguage
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
-import com.movtery.zalithlauncher.setting.enums.FpsCounterMode
 import com.movtery.zalithlauncher.setting.enums.LoadingTheme
 import com.movtery.zalithlauncher.setting.enums.GamepadInputMode
 import com.movtery.zalithlauncher.setting.enums.GestureActionType
@@ -915,12 +914,6 @@ object AllSettings : SettingsRegistry() {
      * 游戏内帧率的展示模式
      */
     val fpsDisplayMode = enumSetting("fpsDisplayMode", FpsDisplayMode.NUMBER)
-
-    /** Plag Launcher: in-game FPS measurement source (standard sampler or Rust EMA). */
-    val fpsCounterMode = enumSetting("fpsCounterMode", FpsCounterMode.STANDARD)
-
-    /** Enables PetLib auxiliary Rust workers; does not change Minecraft engine threads. */
-    val rustWorkerPoolEnabled = boolSetting("rustWorkerPoolEnabled", true)
 
     /**
      * 在游戏菜单悬浮窗上显示内存

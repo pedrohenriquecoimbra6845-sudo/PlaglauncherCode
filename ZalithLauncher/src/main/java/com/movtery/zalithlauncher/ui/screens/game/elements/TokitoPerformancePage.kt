@@ -65,7 +65,6 @@ import com.movtery.zalithlauncher.game.launch.FpsGovernorState
 import com.movtery.zalithlauncher.game.launch.getSocName
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.setting.enums.OptimizationMode
-import com.movtery.zalithlauncher.setting.enums.FpsCounterMode
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.tokito.TokitoPerf
@@ -113,9 +112,9 @@ internal fun TokitoPerformancePage(
     val context = LocalContext.current
     val rule = AllSettings.resolutionRule.state
 
-    // Keep the native Rust worker pool synchronized with the persisted in-game option.
-    LaunchedEffect(AllSettings.rustWorkerPoolEnabled.state) {
-        runCatching { PetLibWorkerPool.setEnabled(AllSettings.rustWorkerPoolEnabled.state) }
+    // The Rust worker pool is always on (no option); if the native library is missing it is simply skipped.
+    LaunchedEffect(Unit) {
+        runCatching { PetLibWorkerPool.setEnabled(true) }
     }
 
     //Plag Launcher: two columns when the panel is wide, one column that scrolls when it is narrow (the menu is small now)
@@ -185,47 +184,6 @@ internal fun TokitoPerformancePage(
 
         //-------------------------------------------------------------------------------------- what can be changed
         val change: @Composable ColumnScope.() -> Unit = {
-            SectionTitle("Contador de FPS")
-            Text(
-                text = "Escolha como o FPS real do Minecraft será calculado.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilterChip(
-                    selected = AllSettings.fpsCounterMode.state == FpsCounterMode.STANDARD,
-                    onClick = { AllSettings.fpsCounterMode.save(FpsCounterMode.STANDARD) },
-                    label = { Text("Padrão") }
-                )
-                FilterChip(
-                    selected = AllSettings.fpsCounterMode.state == FpsCounterMode.RUST,
-                    onClick = { AllSettings.fpsCounterMode.save(FpsCounterMode.RUST) },
-                    label = { Text("Rust (EMA)") }
-                )
-            }
-
-            SectionTitle("Pool de tarefas Rust")
-            MenuSwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = "Workers auxiliares",
-                switch = AllSettings.rustWorkerPoolEnabled.state,
-                onSwitch = { enabled ->
-                    AllSettings.rustWorkerPoolEnabled.save(enabled)
-                    runCatching { PetLibWorkerPool.setEnabled(enabled) }
-                },
-                color = color,
-                contentColor = contentColor
-            )
-            Text(
-                text = "Controla as threads Rust auxiliares do Plag Launcher. Não altera diretamente as threads nem o FPS do motor do Minecraft.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             SectionTitle(stringResource(R.string.plag_opt_title))
             //Plag Launcher: one automatic profile (the modes Live, PVP, Brutal and Survival are gone)
             Row(
