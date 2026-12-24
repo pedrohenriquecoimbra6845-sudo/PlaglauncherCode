@@ -34,13 +34,13 @@ private const val TAG = "FpsStabilizer"
  * 2. For [LEARN_MS] of play (about 8 seconds, so it locks fast) it learns where the phone plays: the FPS that the game does
  *    not go below (the lower quarter of what it measured) is rounded to a band of 10 FPS. 124, 126 and 129 FPS become the band
  *    120 to 130, and the FLOOR of the band is 120.
- * 3. From then on, when the FPS (the last half second) falls below the floor, the help starts at once (level 1), grows after one
- *    second (level 2) and after three seconds (level 3) and is released after three calm seconds. The help is what the phone can
+ * 3. From then on, when the FPS (the last half second) falls below the floor, strong help starts at once (level 2), goes to the
+ *    maximum (level 3) after 750 ms and is only released after ten calm seconds. The help is what the phone can
  *    do without touching the game or the FPS: the priority of the threads of the game and of the main thread (see
  *    [TokitoThreadBoost]), the loaders of chunks and particles run behind the render thread, and the ADPF hint session of Android
  *    ([TokitoAdpf]) gets the floor as its goal and a report every 250 ms, so Android raises the CPU speed when the game is below it.
  * 4. The band follows the phone: when the lower quarter of the last 5 seconds is in a higher band, the floor goes up (it can jump
- *    more than one band); when the phone cannot hold the floor for 10 seconds even with the help, the floor goes down one band
+ *    more than one band); when the phone cannot hold the floor for 20 seconds even with the help, the floor goes down one band
  *    (and comes back up by itself when the phone holds more again). A promise of "never below" that the hardware cannot keep would
  *    be a lie, so the band is honest about what the phone does.
  *
@@ -66,10 +66,11 @@ object FpsStabilizer {
     private const val LOWER_SAMPLES = 40
 
     private const val RAISE_COOLDOWN_MS = 3_000L
-    private const val LOWER_AFTER_DIP_MS = 10_000L
-    private const val LEVEL2_AFTER_MS = 1_000L
-    private const val LEVEL3_AFTER_MS = 3_000L
-    private const val RELEASE_AFTER_CALM_MS = 3_000L
+    private const val LOWER_AFTER_DIP_MS = 20_000L
+    /** 0: the first drop already gets the strong help */
+    private const val LEVEL2_AFTER_MS = 0L
+    private const val LEVEL3_AFTER_MS = 750L
+    private const val RELEASE_AFTER_CALM_MS = 10_000L
 
     /** The switch is on and the game is running */
     var active by mutableStateOf(false)
