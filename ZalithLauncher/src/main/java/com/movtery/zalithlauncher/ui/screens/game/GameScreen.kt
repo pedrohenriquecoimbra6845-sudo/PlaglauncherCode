@@ -233,7 +233,7 @@ private class GameViewModel(
                         } else {
                             null
                         }
-                        rustModeEnabled = wantsRust && rustCounter != null
+                        rustModeEnabled = wantsRust
                         samples.clear()
                     }
 
@@ -258,7 +258,6 @@ private class GameViewModel(
                                 // If the native Rust library is unavailable, preserve the original sampler.
                                 rustCounter?.close()
                                 rustCounter = null
-                                rustModeEnabled = false
                                 samples.addLast(longArrayOf(nowNs, frames))
                                 while (samples.size > 2 && nowNs - samples.first()[0] > FPS_WINDOW_NS) samples.removeFirst()
                                 val first = samples.first()
