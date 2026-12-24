@@ -128,6 +128,27 @@ fun TokitoNoticesDialog(
                     )
                 }
 
+                if (releaseState.checking && releaseState.release == null) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(
+                        text = "Verificando atualizações do Plag Launcher...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (releaseState.failed && releaseState.release == null) {
+                    Text(
+                        text = "Não foi possível verificar as atualizações agora. Verifique sua conexão e tente novamente.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (releaseState.release == null) {
+                    Text(
+                        text = "Seu Plag Launcher está atualizado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 releaseState.release?.let { release ->
                     Text(
                         text = "ATUALIZAÇÃO DO PLAG LAUNCHER",
