@@ -1,14 +1,15 @@
-//! 常驻并行池：跨帧复用 OS 线程，免去逐帧 spawn/join 的内核调度开销。
+//! Processo paralelo persistente para tarefas independentes do rasterizador PetLib.
 //!
-//! 任务以"函数指针 + 裸指针实参"投递，池本身不解引用任何指针；
-//! 指针的有效期由 `run_jobs` 的完成等待保证：提交方阻塞至全部任务
-//! 结束才返回，任务实参所指的数据因此始终存活。
+//! O pool vive durante a vida do processo nativo. A thread chamadora também
+//! executa tarefas, portanto a fila continua progredindo mesmo quando o pool
+//! auxiliar está desativado ou nenhum worker pôde ser criado.
 
 use std::collections::VecDeque;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 
-/// 任务执行体。`arg` 由提交方构造，仅在本任务运行期间有效。
+/// Corpo da tarefa. O argumento é válido até run_jobs aguardar a conclusão.
 type Run = unsafe fn(*mut ());
 
 #[derive(Clone, Copy)]
@@ -17,47 +18,70 @@ pub(crate) struct Job {
     pub(crate) arg: *mut (),
 }
 
-// SAFETY: arg 所指数据只在 run_jobs 返回前被访问，
-// 跨线程传递以 run_jobs 的完成等待为边界。
+// SAFETY: run_jobs mantém os dados referenciados vivos até pending chegar a zero.
 unsafe impl Send for Job {}
 
 struct PoolState {
     queue: VecDeque<Job>,
-    /// 已提交未完成的任务数（含主线程领取的）
     pending: usize,
-    /// 任一任务 panic 时置位，由 run_jobs 收尾时重现
     panicked: bool,
+    enabled: bool,
 }
 
 struct Shared {
     state: Mutex<PoolState>,
-    /// 有新任务入队
     job_ready: Condvar,
-    /// pending 归零
     all_done: Condvar,
 }
 
 static POOL: OnceLock<Arc<Shared>> = OnceLock::new();
+static WORKERS_ENABLED: AtomicBool = AtomicBool::new(true);
 
-/// 提交一批互不依赖的任务并等待全部完成；主线程同样领取任务执行。
-/// `workers` 为常驻工作线程数（主线程之外），仅首次调用生效。
-/// 任务 panic 不穿越本函数边界：收尾时以 panic 重现，对齐旧的 join 语义。
+fn lock_state(shared: &Shared) -> MutexGuard<'_, PoolState> {
+    // Recupera o estado após poison em vez de derrubar as threads restantes.
+    shared.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Liga/desliga os workers auxiliares. Desligado, a thread chamadora executa
+/// a fila sequencialmente; tarefas em andamento terminam normalmente.
+pub(crate) fn set_enabled(enabled: bool) {
+    WORKERS_ENABLED.store(enabled, Ordering::Release);
+    if let Some(shared) = POOL.get() {
+        lock_state(shared).enabled = enabled;
+        // Ao ligar, acorda todos os workers que estavam aguardando.
+        shared.job_ready.notify_all();
+    }
+}
+
+/// Retorna se o processamento auxiliar está habilitado.
+pub(crate) fn is_enabled() -> bool {
+    WORKERS_ENABLED.load(Ordering::Acquire)
+}
+
+/// Executa uma leva de tarefas independentes e aguarda todas terminarem.
+/// `workers` é o número máximo de threads auxiliares e só é usado na
+/// primeira inicialização; a thread chamadora sempre participa do trabalho.
 pub(crate) fn run_jobs(jobs: &[Job], workers: usize) {
     if jobs.is_empty() {
         return;
     }
     let shared = POOL.get_or_init(|| spawn(workers));
     {
-        let mut state = shared.state.lock().unwrap();
+        let mut state = lock_state(shared);
+        state.enabled = WORKERS_ENABLED.load(Ordering::Acquire);
         state.panicked = false;
         state.queue.extend(jobs.iter().copied());
         state.pending += jobs.len();
+        if state.enabled {
+            shared.job_ready.notify_all();
+        }
     }
-    shared.job_ready.notify_all();
 
+    // A thread chamadora ajuda a executar tarefas. Isso evita deadlock e
+    // garante progresso mesmo se a criação de algum worker falhar.
     loop {
         let job = {
-            let mut state = shared.state.lock().unwrap();
+            let mut state = lock_state(shared);
             loop {
                 if let Some(job) = state.queue.pop_front() {
                     break Some(job);
@@ -65,45 +89,54 @@ pub(crate) fn run_jobs(jobs: &[Job], workers: usize) {
                 if state.pending == 0 {
                     break None;
                 }
-                state = shared.all_done.wait(state).unwrap();
+                state = shared
+                    .all_done
+                    .wait(state)
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
             }
         };
         match job {
-            Some(job) => execute(&shared.state, &shared.all_done, job),
+            Some(job) => execute(shared, job),
             None => break,
         }
     }
 
-    if shared.state.lock().unwrap().panicked {
-        panic!("parallel job panicked");
+    if lock_state(shared).panicked {
+        panic!("parallel PetLib task panicked");
     }
 }
 
-fn execute(state: &Mutex<PoolState>, all_done: &Condvar, job: Job) {
-    // SAFETY: run/arg 由提交方按本模块文档约定构造。
+fn execute(shared: &Shared, job: Job) {
+    // SAFETY: run/arg foram construídos pelo chamador e permanecem válidos
+    // até a contagem pending chegar a zero.
     let ok = catch_unwind(AssertUnwindSafe(|| unsafe { (job.run)(job.arg) })).is_ok();
-    let mut state = state.lock().unwrap();
-    state.pending -= 1;
+    let mut state = lock_state(shared);
+    state.pending = state.pending.saturating_sub(1);
     if !ok {
         state.panicked = true;
     }
     if state.pending == 0 {
-        all_done.notify_all();
+        shared.all_done.notify_all();
     }
 }
 
-fn worker_loop(shared: &Shared) {
+fn worker_loop(shared: Arc<Shared>) {
     loop {
         let job = {
-            let mut state = shared.state.lock().unwrap();
+            let mut state = lock_state(&shared);
             loop {
-                if let Some(job) = state.queue.pop_front() {
-                    break job;
+                if state.enabled {
+                    if let Some(job) = state.queue.pop_front() {
+                        break job;
+                    }
                 }
-                state = shared.job_ready.wait(state).unwrap();
+                state = shared
+                    .job_ready
+                    .wait(state)
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
             }
         };
-        execute(&shared.state, &shared.all_done, job);
+        execute(&shared, job);
     }
 }
 
@@ -113,16 +146,19 @@ fn spawn(workers: usize) -> Arc<Shared> {
             queue: VecDeque::new(),
             pending: 0,
             panicked: false,
+            enabled: WORKERS_ENABLED.load(Ordering::Acquire),
         }),
         job_ready: Condvar::new(),
         all_done: Condvar::new(),
     });
+
     for index in 0..workers {
-        let shared = Arc::clone(&shared);
-        std::thread::Builder::new()
-            .name(format!("PetLibRaster{index}"))
-            .spawn(move || worker_loop(&shared))
-            .expect("spawn raster worker");
+        let worker_shared = Arc::clone(&shared);
+        // Falha ao criar um worker não encerra o app: a thread chamadora
+        // continua consumindo toda a fila.
+        let _ = std::thread::Builder::new()
+            .name(format!("PetLibWorker{index}"))
+            .spawn(move || worker_loop(worker_shared));
     }
     shared
 }
