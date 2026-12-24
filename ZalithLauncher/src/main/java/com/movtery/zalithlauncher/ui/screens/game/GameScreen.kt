@@ -149,9 +149,10 @@ private const val TAG = "GameScreen"
 
 /** 帧率历史记录的最大时间节点数 */
 private const val FPS_HISTORY_SIZE = 15
-/** r0.2.5: how often the FPS of the ball is read (ms) and how many reads make one point of the chart (one second) */
-private const val FPS_SAMPLE_MS = 250L
-private const val FPS_TICKS_PER_POINT = 4
+/** r0.2.5: how often the FPS of the ball is read (ms), the span of frames each read looks at, and how many reads make one point of the chart (one second) */
+private const val FPS_SAMPLE_MS = 50L
+private const val FPS_WINDOW_NS = 250_000_000L
+private const val FPS_TICKS_PER_POINT = 20
 /** 最高/最低帧所在节点被清理后，重算前等待的时间节点数 */
 private const val FPS_RESYNC_NODES = 10
 
@@ -202,12 +203,11 @@ private class GameViewModel(
         fpsMinResyncCountdown = -1
         //开启一个新的协程，每秒更新一次帧率数据
         fpsJob = viewModelScope.launch(Dispatchers.Default) {
-            //Plag Launcher r0.2.5: the number of the ball is read 4 times per second from the frame counter of the game (the
-            //frames of the last half second), so it follows the game almost in real time. The chart keeps one point per second.
+            //Plag Launcher r0.2.5: the number of the ball is read 20 times per second (every 50 ms) from the frame counter of
+            //the game. Each read shows the frames of the last quarter of a second, so it follows the game almost at once and a
+            //single read of 3 frames does not jump around. The chart keeps one point per second.
             var nativeCounter = true
-            var lastFrames = -1L
-            var lastNs = 0L
-            var previousWindow = -1.0
+            val samples = kotlin.collections.ArrayDeque<LongArray>()
             var tick = 0
             while (true) {
                 runCatching {
@@ -226,19 +226,13 @@ private class GameViewModel(
                     }
                     val nowNs = System.nanoTime()
                     if (frames >= 0L) {
-                        if (lastFrames in 0..frames) {
-                            val seconds = (nowNs - lastNs) / 1_000_000_000.0
-                            if (seconds > 0.05 && seconds < 1.5) {
-                                val window = (frames - lastFrames) / seconds
-                                val smooth = if (previousWindow >= 0.0) (window + previousWindow) / 2.0 else window
-                                previousWindow = window
-                                shown = (smooth + 0.5).toInt()
-                            } else {
-                                previousWindow = -1.0
-                            }
+                        samples.addLast(longArrayOf(nowNs, frames))
+                        while (samples.size > 2 && nowNs - samples.first()[0] > FPS_WINDOW_NS) samples.removeFirst()
+                        val first = samples.first()
+                        val seconds = (nowNs - first[0]) / 1_000_000_000.0
+                        if (samples.size >= 2 && seconds > 0.04 && frames >= first[1]) {
+                            shown = ((frames - first[1]) / seconds + 0.5).toInt()
                         }
-                        lastFrames = frames
-                        lastNs = nowNs
                     }
                 }
                 if (!nativeCounter) shown = CallbackBridge.getCurrentFps()
