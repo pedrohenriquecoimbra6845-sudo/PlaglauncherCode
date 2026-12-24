@@ -1,16 +1,16 @@
 {
-  "_como_usar": "Aviso remoto do Plag Launcher. Aumente id para cada novo aviso. versionCode 0 mostra para todas as versões compatíveis; maintenance false mantém o launcher liberado.",
-  "id": 4,
+  "_como_usar": "Aviso remoto do Plag Launcher. Aumente id para cada novo aviso. versionCode indica a versão anunciada; maintenance false mantém o launcher liberado.",
+  "id": 5,
   "maintenance": false,
-  "versionCode": 0,
-  "versionName": "",
+  "versionCode": 205,
+  "versionName": "r0.2.4 OverFix",
   "title": {
-    "pt": "Plag Launcher r0.1.8 OverFix — novidades, melhorias e correções",
-    "en": "Plag Launcher r0.1.8 OverFix — additions, improvements and fixes"
+    "pt": "Atualização disponível — Plag Launcher r0.2.4 OverFix",
+    "en": "Update available — Plag Launcher r0.2.4 OverFix"
   },
   "message": {
-    "pt": "PLAG LAUNCHER r0.1.8 OVERFIX\n\nADICIONADO\n• SpeedCap sem limite artificial de FPS: o Minecraft pode renderizar o máximo que o dispositivo conseguir.\n\nMELHORADO\n• Gerenciamento das prioridades das threads para equilibrar renderização e tarefas do jogo.\n• Frame pacing para buscar quadros mais consistentes e reduzir oscilações de FPS.\n\nCORRIGIDO\n• Restauração das prioridades originais das threads após o gerenciamento.\n• Controle das threads encerradas para evitar manter registros de tarefas que já não estão ativas.\n\nOs resultados de FPS dependem do aparelho, da versão do Minecraft, dos mods e das configurações. Toque em Abrir para ver a Release oficial e os arquivos.",
-    "en": "PLAG LAUNCHER r0.1.8 OVERFIX\n\nADDED\n• SpeedCap without an artificial FPS cap: Minecraft can render as fast as the device allows.\n\nIMPROVED\n• Thread-priority management to better balance rendering and game tasks.\n• Frame pacing to aim for more consistent frames and fewer FPS fluctuations.\n\nFIXED\n• Restoring original thread priorities after management.\n• Tracking of terminated threads, preventing stale entries for tasks that are no longer active.\n\nFPS results depend on the device, Minecraft version, mods, and settings. Tap Open to view the official Release and its files."
+    "pt": "Uma nova versão do Plag Launcher está disponível: r0.2.4 OverFix. Esta atualização traz personalização dos botões, suporte a GIF e PNG, opções de vídeo e efeitos, melhorias nas animações e correções na pesquisa de Mods, Texturas, ModPacks, Shaders e Mundos. Toque em Abrir para acessar a Release oficial e baixar o APK.",
+    "en": "A new Plag Launcher version is available: r0.2.4 OverFix. This update adds button customization, GIF and PNG support, video and effects options, animation improvements, and search fixes for Mods, Resource Packs, ModPacks, Shaders, and Worlds. Tap Open to visit the official release and download the APK."
   },
-  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.1.8"
+  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.2.4"
 }
