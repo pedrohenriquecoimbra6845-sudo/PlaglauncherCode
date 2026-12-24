@@ -156,6 +156,13 @@ object PlagColors {
             }
             while (true) {
                 delay(HUE_STEP_MS)
+                //r0.2.5: a new color scheme makes everything that reads a color compose again (a hitch of the screen), so the
+                //step waits until nothing is touched, scrolled or moving (up to 15 s), and it is made while the screen is still
+                var waited = 0
+                while ((TokitoPerf.touchedRecently() || TokitoPerf.lightUi()) && waited < 60) {
+                    delay(250L)
+                    waited++
+                }
                 //a short lag is being relieved: this step waits for the next one
                 //(r0.1.8: also not while the game is being played: a new color scheme composes the whole screen again)
                 if (!TokitoPerf.lightUi() && !TokitoPerf.gameplayUi) value = (value + HUE_STEP_DEGREES) % 360
@@ -183,6 +190,17 @@ object PlagColors {
      * Empty when the mode is off.
      */
     fun stops(p: PlagPalette): List<Color> {
+        //r0.2.5: the brushes ask for the stops at every frame of every animated border; the list is made once per palette
+        stopsCache[p]?.let { return it }
+        val made = makeStops(p)
+        if (stopsCache.size > 24) stopsCache.clear()
+        stopsCache[p] = made
+        return made
+    }
+
+    private val stopsCache = java.util.concurrent.ConcurrentHashMap<PlagPalette, List<Color>>()
+
+    private fun makeStops(p: PlagPalette): List<Color> {
         val list = when (p.mode) {
             PlagColorMode.RAINBOW -> RAINBOW_STOPS.map { shiftHue(it, p.shift) }
             PlagColorMode.GRADIENT -> listOf(Color(p.a), Color(p.b), Color(p.c)).map { shiftHue(it, p.shift) }

@@ -64,6 +64,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.ContentScale
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -413,12 +415,18 @@ private fun HomeBoardContent(
                 ) {
                     //Plag Launcher r0.2.4: the left side is the tiles and, below them, the "screen" with the squares of the versions
                     //(it fills the space that was empty beside the column of the Mini Wallpaper; no need to scroll down to find it)
+                    //r0.2.5: and it grows to take the whole height that is still free beside the right column
+                    var leftTilesPx by remember { mutableIntStateOf(0) }
+                    var rightColumnPx by remember { mutableIntStateOf(0) }
+                    val freeDp = with(LocalDensity.current) { (rightColumnPx - leftTilesPx).toDp() } - 8.dp
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FlowRow(
-                            modifier = tilesModifier.fillMaxWidth(),
+                            modifier = tilesModifier
+                                .fillMaxWidth()
+                                .onSizeChanged { leftTilesPx = it.height },
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -427,10 +435,16 @@ private fun HomeBoardContent(
                                 StripTileView(tile = tile, shapeIn = SmallShapes[index % SmallShapes.size])
                             }
                         }
-                        HomeShowcase(onLaunchGame = onLaunchGame, onOpenLayouts = onOpenLayouts)
+                        HomeShowcase(
+                            onLaunchGame = onLaunchGame,
+                            onOpenLayouts = onOpenLayouts,
+                            panelHeight = freeDp.coerceIn(HomeShowcaseMinHeight, 320.dp)
+                        )
                     }
                     Column(
-                        modifier = Modifier.width(heroWidth),
+                        modifier = Modifier
+                            .width(heroWidth)
+                            .onSizeChanged { rightColumnPx = it.height },
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (wideOn) {

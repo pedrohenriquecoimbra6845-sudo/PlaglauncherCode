@@ -62,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -99,6 +100,9 @@ object PlagNavRequest {
 }
 
 private val PanelHeight = 188.dp
+
+/** The smallest height of the panel; the board makes it taller when there is room left beside it (r0.2.5) */
+val HomeShowcaseMinHeight = PanelHeight
 private val PanelShape = CutCornerShape(topStart = 26.dp, bottomEnd = 26.dp)
 
 private const val SOCIAL_TIKTOK_PLAG = "https://tiktok.com/@plaglauncher"
@@ -116,7 +120,9 @@ private const val SOCIAL_YOUTUBE = "https://www.youtube.com/@PedzMC"
 fun HomeShowcase(
     onLaunchGame: (Version) -> Unit,
     onOpenLayouts: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** r0.2.5: the height of the panel; the board gives it the room that was left empty beside it */
+    panelHeight: Dp = PanelHeight
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -145,7 +151,7 @@ fun HomeShowcase(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(PanelHeight),
+            .height(panelHeight),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(
@@ -238,7 +244,8 @@ fun HomeShowcase(
                     textAlign = TextAlign.Center,
                     maxLines = 2
                 )
-                ShowcaseVersions(onLaunchGame = onLaunchGame)
+                //the squares of the versions grow with the panel (70 dp in the smallest one)
+                ShowcaseVersions(onLaunchGame = onLaunchGame, rowHeight = (70.dp + (panelHeight - PanelHeight) * 0.5f).coerceIn(70.dp, 110.dp))
                 HonorLine()
             }
 
@@ -285,7 +292,7 @@ private fun showcaseText(size: androidx.compose.ui.unit.TextUnit): TextStyle = T
 
 /** The squares of the versions: the cards that the player pinned, or else the installed versions. */
 @Composable
-private fun ShowcaseVersions(onLaunchGame: (Version) -> Unit) {
+private fun ShowcaseVersions(onLaunchGame: (Version) -> Unit, rowHeight: Dp) {
     val cards by VersionCardManager.cards.collectAsStateWithLifecycle()
     val installed by VersionsManager.versions.collectAsStateWithLifecycle()
     val shown = remember(cards, installed) {
@@ -301,7 +308,7 @@ private fun ShowcaseVersions(onLaunchGame: (Version) -> Unit) {
         )
     } else {
         LazyRow(
-            modifier = Modifier.fillMaxWidth().height(70.dp),
+            modifier = Modifier.fillMaxWidth().height(rowHeight),
             contentPadding = PaddingValues(horizontal = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
@@ -310,7 +317,7 @@ private fun ShowcaseVersions(onLaunchGame: (Version) -> Unit) {
                 val shape = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)
                 Column(
                     modifier = Modifier
-                        .size(width = 68.dp, height = 66.dp)
+                        .size(width = rowHeight * 0.97f, height = rowHeight - 4.dp)
                         .clip(shape)
                         .background(Color.Black.copy(alpha = 0.5f))
                         .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
@@ -319,7 +326,7 @@ private fun ShowcaseVersions(onLaunchGame: (Version) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    VersionIconImage(version = version, modifier = Modifier.size(30.dp))
+                    VersionIconImage(version = version, modifier = Modifier.size(rowHeight * 0.43f))
                     Text(
                         text = version.getVersionName(),
                         style = showcaseText(11.sp),

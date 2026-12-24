@@ -23,6 +23,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -75,6 +76,18 @@ fun rememberPlagClock(): State<Long> {
     }
     return clock
 }
+
+/** One step of the clock that the decorations read: about 30 a second */
+const val PLAG_CLOCK_STEP_MS = 33L
+
+/**
+ * r0.2.5: the same clock in steps of [stepMs]. What reads it while drawing is drawn again only when the step changes (about 30
+ * times a second) and not at every frame of a 90 or 120 Hz screen. The slow gradients and pulses move a few degrees per second,
+ * so they look the same, with a fraction of the drawing and of the gradient brushes that are made on a weak phone.
+ */
+@Composable
+fun State<Long>.steppedBy(stepMs: Long = PLAG_CLOCK_STEP_MS): State<Long> =
+    remember(this, stepMs) { derivedStateOf { (value / stepMs) * stepMs } }
 
 /** Where a loop of [periodMs] is now, from 0 to 1 (and back to 0). Read it inside a draw scope or a graphics layer. */
 fun State<Long>.loop(periodMs: Int): Float = (value % periodMs).toFloat() / periodMs

@@ -211,6 +211,16 @@ object TokitoPerf {
     var gameplayUi: Boolean = false
 
     /**
+     * r0.2.5: uptime (ms) of the last touch on the launcher, set by MainActivity. Heavy work that happens by itself every few
+     * seconds (the new color scheme of "animate the whole theme") waits until nothing is being touched or scrolled.
+     */
+    @Volatile
+    var lastTouchUptime: Long = 0L
+
+    fun touchedRecently(withinMs: Long = 900L): Boolean =
+        android.os.SystemClock.uptimeMillis() - lastTouchUptime < withinMs
+
+    /**
      * true while the game is being opened: the launch screen covers the launcher, so what moves under it
      * (the flowing colors, the hero, the background video) is held still and the phone's effort goes to the game
      */

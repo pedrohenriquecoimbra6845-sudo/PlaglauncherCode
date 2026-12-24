@@ -641,7 +641,8 @@ fun ZalithLauncherTheme(
     val premium = PlagColors.activePalette()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { PlagColors.refreshOwned() } }
     //the slow clock: everything that moves by itself reads it (a few ticks a second, no animation of its own)
-    val plagClock = rememberPlagClock()
+    //r0.2.5: the decorations read the clock in steps of about 30 a second (not at every frame of the screen)
+    val plagClock = rememberPlagClock().steppedBy()
     val plagPhase = rememberPlagPhase(premium, clock = plagClock)
 
     val targetColorScheme = remember(
