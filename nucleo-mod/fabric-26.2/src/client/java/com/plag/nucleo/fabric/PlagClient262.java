@@ -34,7 +34,8 @@ public final class PlagClient262 {
 	}
 
 	static void register() {
-		core = new PlagCore(FabricLoader.getInstance().getConfigDir().resolve("plag_client.properties").toFile());
+		core = new PlagCore(FabricLoader.getInstance().getConfigDir().resolve("plag_client.properties").toFile(),
+				FabricLoader.getInstance().getGameDir().toFile());
 		ClientTickEvents.END_CLIENT_TICK.register(PlagClient262::tick);
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (player == Minecraft.getInstance().player) {
@@ -51,7 +52,10 @@ public final class PlagClient262 {
 					long now = System.currentTimeMillis();
 					boolean playing = client.gui.screen() == null;
 					core.mouse(playing && client.mouseHandler.isLeftPressed(), playing && client.mouseHandler.isRightPressed(), now);
-					core.drawHud(new McPainter(graphics, client.font), data(client), now);
+					//the editor draws the HUD itself
+					if (!(client.gui.screen() instanceof PlagMenuScreen && core.editing())) {
+						core.drawHud(new McPainter(graphics, client.font), data(client), now);
+					}
 				});
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (graphics, delta) -> {
 			Minecraft client = Minecraft.getInstance();
@@ -102,6 +106,7 @@ public final class PlagClient262 {
 	}
 
 	private static void tick(Minecraft client) {
+		core.poll(System.currentTimeMillis());
 		boolean down = InputConstants.isKeyDown(client.getWindow(), core.menuKey());
 		boolean playing = client.player != null && client.gui.screen() == null;
 		//a short tap opens the menu; holding the key is still the sneak of the game

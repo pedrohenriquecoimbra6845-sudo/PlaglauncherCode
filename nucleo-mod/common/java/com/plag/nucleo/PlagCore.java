@@ -14,14 +14,23 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
-/** Settings, menu, HUD and crosshair of the client. Plain Java: the game part only feeds and draws it. */
+/** Settings, menu, HUD editor and crosshair of the client. Plain Java: the game part only feeds and draws it. */
 public final class PlagCore {
 	/** GLFW codes of the two keys that can open the menu */
 	public static final int KEY_LSHIFT = 340;
 	public static final int KEY_RSHIFT = 344;
+	/** What a click did */
+	public static final int NOTHING = 0;
+	public static final int HANDLED = 1;
+	public static final int CLOSE = 2;
 
-	private static final String[] TABS = {"Mods", "Jogo", "Mira", "Config"};
-	private static final String[] CORNERS = {"Cima esq.", "Cima dir.", "Baixo esq.", "Baixo dir."};
+	/** Files shared with the launcher (see PlagBridge in the launcher) */
+	private static final String REQUEST = "plag_bridge_request.txt";
+	private static final String STATUS = "plag_bridge_status.txt";
+
+	private static final String[] TABS = {"Mods", "Jogo", "Mira", "Desempenho", "Config"};
+	private static final String[] HUD = {"fps", "cps", "ram", "combo", "tps", "ping", "time", "totem"};
+	private static final String[] HUD_NAMES = {"FPS", "CPS", "RAM", "Combo", "TPS", "Ping", "Hora real", "Totens"};
 	private static final String[] COLOR_NAMES = {"Branco", "Verde", "Ciano", "Vermelho", "Amarelo", "Roxo"};
 	private static final int[] COLORS = {0xFFFFFFFF, 0xFF55FF55, 0xFF33E6FF, 0xFFFF5555, 0xFFFFE055, 0xFFC77DFF};
 	private static final String[] SHAPES = {"Padrão", "Cruz", "Ponto", "Círculo", "X"};
@@ -29,9 +38,8 @@ public final class PlagCore {
 	private static final String[] THICK = {"1", "2", "3"};
 	private static final String[] GAPS = {"2", "4", "6", "0", "1"};
 	private static final String[] KEYS = {"LShift", "RShift"};
-
-	private static final int ROW = 18;
-	private static final int TOP = 38;
+	private static final String[] THEME_NAMES = {"Launcher", "Liquid Glass", "Transparente", "Neon", "Minecraft", "PlagPunk"};
+	private static final String[] THEME_IDS = {"", "LIQUID_GLASS", "TRANSPARENT", "NEON", "MINECRAFT", "PLAGPUNK"};
 
 	/** What the game part reads for the HUD */
 	public static final class Data {
@@ -42,24 +50,65 @@ public final class PlagCore {
 		public long ramMaxMb;
 	}
 
-	/** One line of the menu: a switch (values null, info null), a list of values, or only a text */
-	private static final class Item {
+	/** Colors of one launcher theme */
+	private static final class Theme {
+		final int panel;
+		final int side;
+		final int card;
+		final int accent;
+		final int onAccent;
+		final int border;
+		final boolean bevel;
+
+		Theme(int panel, int side, int card, int accent, int onAccent, int border, boolean bevel) {
+			this.panel = panel;
+			this.side = side;
+			this.card = card;
+			this.accent = accent;
+			this.onAccent = onAccent;
+			this.border = border;
+			this.bevel = bevel;
+		}
+	}
+
+	private static final int TOGGLE = 0;
+	private static final int CYCLE = 1;
+	private static final int STABLE = 2;
+	private static final int RECORD = 3;
+	private static final int INFO = 4;
+
+	/** One card of the menu */
+	private static final class Card {
+		final int kind;
 		final String key;
 		final String label;
 		final String[] values;
-		final String info;
+		int x;
+		int y;
+		int w;
 
-		Item(String key, String label, String[] values, String info) {
+		Card(int kind, String key, String label, String[] values) {
+			this.kind = kind;
 			this.key = key;
 			this.label = label;
 			this.values = values;
-			this.info = info;
 		}
 	}
 
 	private final Properties props = new Properties();
+	private final Properties status = new Properties();
 	private final File file;
+	private final File gameDir;
+	private long lastPoll;
 	private int tab;
+
+	private boolean editing;
+	private String dragging;
+	private int grabX;
+	private int grabY;
+	private int dragX;
+	private int dragY;
+	private Data last = new Data();
 
 	private final ArrayDeque<Long> left = new ArrayDeque<Long>();
 	private final ArrayDeque<Long> right = new ArrayDeque<Long>();
@@ -70,18 +119,23 @@ public final class PlagCore {
 	private long lastTimePacket;
 	private double tps = -1;
 
-	public PlagCore(File file) {
+	public PlagCore(File file, File gameDir) {
 		this.file = file;
-		if (file.isFile()) {
-			try (InputStream in = new FileInputStream(file)) {
-				props.load(in);
+		this.gameDir = gameDir;
+		load(props, file);
+	}
+
+	private static void load(Properties into, File from) {
+		if (from.isFile()) {
+			try (InputStream in = new FileInputStream(from)) {
+				into.load(in);
 			} catch (Exception e) {
-				System.err.println("[Nucleo] could not read the client settings: " + e);
+				System.err.println("[Nucleo] could not read " + from.getName() + ": " + e);
 			}
 		}
 	}
 
-	// ------------------------------------------------------------------ settings
+	// ------------------------------------------------------------------ settings and launcher
 
 	public boolean on(String key) {
 		boolean def = key.equals("hud.fps") || key.equals("hud.scoreboard") || key.equals("hud.hotbar")
@@ -123,6 +177,43 @@ public final class PlagCore {
 
 	public int menuKey() {
 		return index("menu.key", KEYS.length) == 1 ? KEY_RSHIFT : KEY_LSHIFT;
+	}
+
+	/** Reads once a second what the launcher says (theme, stable FPS, recording) */
+	public void poll(long now) {
+		if (now - lastPoll >= 1000L) {
+			lastPoll = now;
+			status.clear();
+			load(status, new File(gameDir, STATUS));
+		}
+	}
+
+	private void request(String line) {
+		try (OutputStream out = new FileOutputStream(new File(gameDir, REQUEST), true)) {
+			out.write((line + "\n").getBytes("UTF-8"));
+		} catch (Exception e) {
+			System.err.println("[Nucleo] could not talk to the launcher: " + e);
+		}
+	}
+
+	private Theme theme() {
+		String id = THEME_IDS[index("theme", THEME_IDS.length)];
+		if (id.isEmpty()) {
+			id = status.getProperty("theme", "LIQUID_GLASS");
+		}
+		if (id.equals("TRANSPARENT")) {
+			return new Theme(0x98000000, 0x30FFFFFF, 0x28FFFFFF, 0xFFE88AC8, 0xFF200818, 0x50FFFFFF, false);
+		}
+		if (id.equals("NEON")) {
+			return new Theme(0xF00A0814, 0xFF110E20, 0xFF1E1936, 0xFF00F0FF, 0xFF00252A, 0xFFFF2BD6, false);
+		}
+		if (id.equals("MINECRAFT")) {
+			return new Theme(0xF8272727, 0xFF1F1F1F, 0xFF4A4A4A, 0xFF7CB342, 0xFF10240A, 0xFF000000, true);
+		}
+		if (id.equals("PLAGPUNK")) {
+			return new Theme(0xF4120A1E, 0xFF1B0F2E, 0xFF281743, 0xFFFF2BD6, 0xFF2A0024, 0xFF00F0FF, false);
+		}
+		return new Theme(0xE816181D, 0x26FFFFFF, 0x30FFFFFF, 0xFFEDEDED, 0xFF101014, 0x90FFFFFF, false);
 	}
 
 	// ------------------------------------------------------------------ counters
@@ -180,45 +271,117 @@ public final class PlagCore {
 
 	// ------------------------------------------------------------------ HUD
 
-	public void drawHud(NucleoPainter p, Data data, long now) {
-		List<String> lines = new ArrayList<String>();
-		if (on("hud.fps")) {
-			lines.add("FPS: " + data.fps);
+	private String hudText(int element, long now) {
+		if (element == 0) {
+			return "FPS: " + last.fps;
 		}
-		if (on("hud.cps")) {
-			lines.add("CPS: " + left.size() + " | " + right.size());
+		if (element == 1) {
+			return "CPS: " + left.size() + " | " + right.size();
 		}
-		if (on("hud.ram")) {
-			lines.add("RAM: " + data.ramUsedMb + "/" + data.ramMaxMb + " MB");
+		if (element == 2) {
+			return "RAM: " + last.ramUsedMb + "/" + last.ramMaxMb + " MB";
 		}
-		if (on("hud.combo")) {
-			lines.add("Combo: " + (now - lastHit > 3000L ? 0 : combo));
+		if (element == 3) {
+			return "Combo: " + (now - lastHit > 3000L ? 0 : combo);
 		}
-		if (on("hud.tps")) {
-			lines.add("TPS: " + (tps < 0 ? "--" : String.format(Locale.US, "%.1f", tps)));
+		if (element == 4) {
+			return "TPS: " + (tps < 0 ? "--" : String.format(Locale.US, "%.1f", tps));
 		}
-		if (on("hud.ping")) {
-			lines.add("Ping: " + (data.ping < 0 ? "--" : data.ping + " ms"));
+		if (element == 5) {
+			return "Ping: " + (last.ping < 0 ? "--" : last.ping + " ms");
 		}
-		if (on("hud.time")) {
-			lines.add(new SimpleDateFormat("HH:mm:ss").format(new Date()));
+		if (element == 6) {
+			return new SimpleDateFormat("HH:mm:ss").format(new Date());
 		}
-		if (on("hud.totem")) {
-			lines.add("Totens: " + data.totems);
-		}
-		int corner = index("hud.corner", CORNERS.length);
-		int color = COLORS[index("hud.color", COLORS.length)];
-		boolean atRight = corner == 1 || corner == 3;
-		int y = corner >= 2 ? p.height() - 44 - lines.size() * 12 : 4;
-		for (String line : lines) {
-			int w = p.textWidth(line) + 8;
-			int x = atRight ? p.width() - w - 4 : 4;
-			if (on("hud.bg")) {
-				p.rect(x, y, x + w, y + 11, 0x90000000);
+		return "Totens: " + last.totems;
+	}
+
+	/** Where an element is: {x, y, width}. Positions are kept in thousandths of the screen, so they fit any GUI scale. */
+	private int[] place(NucleoPainter p, int element, String text) {
+		int w = p.textWidth(text) + 8;
+		int x = 4;
+		int y = 4 + element * 12;
+		String saved = props.getProperty("pos." + HUD[element]);
+		if (saved != null) {
+			String[] parts = saved.split(",");
+			try {
+				x = Integer.parseInt(parts[0]) * p.width() / 1000;
+				y = Integer.parseInt(parts[1]) * p.height() / 1000;
+			} catch (RuntimeException e) {
+				props.remove("pos." + HUD[element]);
 			}
-			p.text(line, x + 4, y + 2, color);
-			y += 12;
 		}
+		if (HUD[element].equals(dragging)) {
+			x = dragX;
+			y = dragY;
+		}
+		x = Math.max(0, Math.min(x, p.width() - w));
+		y = Math.max(0, Math.min(y, p.height() - 11));
+		return new int[] {x, y, w};
+	}
+
+	private void element(NucleoPainter p, int[] at, String text) {
+		if (on("hud.bg")) {
+			p.rect(at[0], at[1], at[0] + at[2], at[1] + 11, 0x90000000);
+		}
+		p.text(text, at[0] + 4, at[1] + 2, COLORS[index("hud.color", COLORS.length)]);
+	}
+
+	public void drawHud(NucleoPainter p, Data data, long now) {
+		last = data;
+		for (int i = 0; i < HUD.length; i++) {
+			if (on("hud." + HUD[i])) {
+				String text = hudText(i, now);
+				element(p, place(p, i, text), text);
+			}
+		}
+		String recording = status.getProperty("recording", "");
+		if (!recording.isEmpty()) {
+			String text = "Gravando travadas " + recording + " - mexa a câmera";
+			int x = (p.width() - p.textWidth(text)) / 2;
+			p.rect(x - 4, 18, x + p.textWidth(text) + 4, 30, 0xC0000000);
+			p.text(text, x, 20, 0xFFFFE055);
+		}
+	}
+
+	public boolean editing() {
+		return editing;
+	}
+
+	public void resetEditor() {
+		editing = false;
+		dragging = null;
+	}
+
+	/** The finger or the mouse let go: the element stays where it is */
+	public void release(int width, int height) {
+		if (dragging != null && width > 0 && height > 0) {
+			set("pos." + dragging, (Math.max(0, dragX) * 1000 / width) + "," + (Math.max(0, dragY) * 1000 / height));
+		}
+		dragging = null;
+	}
+
+	private void drawEditor(NucleoPainter p, int mouseX, int mouseY) {
+		Theme theme = theme();
+		if (dragging != null) {
+			dragX = mouseX - grabX;
+			dragY = mouseY - grabY;
+		}
+		long now = System.currentTimeMillis();
+		for (int i = 0; i < HUD.length; i++) {
+			if (on("hud." + HUD[i])) {
+				String text = hudText(i, now);
+				int[] at = place(p, i, text);
+				outline(p, at[0] - 1, at[1] - 1, at[2] + 2, 13, theme.accent);
+				element(p, at, text);
+			}
+		}
+		int cx = p.width() / 2;
+		int cy = p.height() / 2;
+		button(p, theme, cx - 74, cy - 8, 70, 16, "Concluir", true);
+		button(p, theme, cx + 4, cy - 8, 70, 16, "Resetar", false);
+		String help = "Arraste os HUDs";
+		p.text(help, cx - p.textWidth(help) / 2, cy + 14, 0xFFFFFFFF);
 	}
 
 	// ------------------------------------------------------------------ crosshair
@@ -262,112 +425,198 @@ public final class PlagCore {
 
 	// ------------------------------------------------------------------ menu
 
-	private List<Item> items() {
-		List<Item> list = new ArrayList<Item>();
+	private static void outline(NucleoPainter p, int x, int y, int w, int h, int color) {
+		p.rect(x, y, x + w, y + 1, color);
+		p.rect(x, y + h - 1, x + w, y + h, color);
+		p.rect(x, y + 1, x + 1, y + h - 1, color);
+		p.rect(x + w - 1, y + 1, x + w, y + h - 1, color);
+	}
+
+	private static void centered(NucleoPainter p, String text, int x, int y, int w, int color) {
+		p.text(text, x + (w - p.textWidth(text)) / 2, y, color);
+	}
+
+	private static void button(NucleoPainter p, Theme theme, int x, int y, int w, int h, String text, boolean active) {
+		p.rect(x, y, x + w, y + h, active ? theme.accent : theme.card);
+		if (theme.bevel) {
+			p.rect(x, y, x + w, y + 1, 0x50FFFFFF);
+			p.rect(x, y + h - 1, x + w, y + h, 0x80000000);
+		}
+		centered(p, text, x, y + (h - 8) / 2, w, active ? theme.onAccent : 0xFFFFFFFF);
+	}
+
+	private static int[] panel(int width, int height) {
+		int w = Math.min(364, width - 12);
+		int h = Math.min(192, height - 8);
+		return new int[] {(width - w) / 2, (height - h) / 2, w, h};
+	}
+
+	private List<Card> cards(int[] box) {
+		List<Card> list = new ArrayList<Card>();
 		if (tab == 0) {
-			String[] keys = {"fps", "cps", "ram", "combo", "tps", "ping", "time", "totem", "scoreboard", "hotbar"};
-			String[] labels = {"FPS", "CPS", "RAM", "Combo", "TPS", "Ping", "Hora real", "Totens", "Scoreboard", "Hotbar"};
-			for (int i = 0; i < keys.length; i++) {
-				list.add(new Item("hud." + keys[i], labels[i], null, null));
+			for (int i = 0; i < HUD.length; i++) {
+				list.add(new Card(TOGGLE, "hud." + HUD[i], HUD_NAMES[i], null));
 			}
+			list.add(new Card(TOGGLE, "hud.scoreboard", "Scoreboard", null));
+			list.add(new Card(TOGGLE, "hud.hotbar", "Hotbar", null));
 		} else if (tab == 1) {
-			list.add(new Item("game.sprint", "Sprint sempre", null, null));
-			list.add(new Item("game.bright", "Full Bright", null, null));
-			list.add(new Item("game.bob", "Balanço da visão", null, null));
-			list.add(new Item("game.fpsboost", "FPS Boost", null, null));
-			list.add(new Item("game.cullbiome", "Culling biomas", null, null));
-			list.add(new Item("game.cullcave", "Culling cavernas", null, null));
+			list.add(new Card(TOGGLE, "game.sprint", "Sprint", null));
+			list.add(new Card(TOGGLE, "game.bright", "Full Bright", null));
+			list.add(new Card(TOGGLE, "game.bob", "Balanço da visão", null));
 		} else if (tab == 2) {
-			list.add(new Item("cross.shape", "Mira", SHAPES, null));
-			list.add(new Item("cross.color", "Cor", COLOR_NAMES, null));
-			list.add(new Item("cross.size", "Tamanho", SIZES, null));
-			list.add(new Item("cross.thick", "Espessura", THICK, null));
-			list.add(new Item("cross.gap", "Abertura", GAPS, null));
+			list.add(new Card(CYCLE, "cross.shape", "Formato", SHAPES));
+			list.add(new Card(CYCLE, "cross.color", "Cor", COLOR_NAMES));
+			list.add(new Card(CYCLE, "cross.size", "Tamanho", SIZES));
+			list.add(new Card(CYCLE, "cross.thick", "Espessura", THICK));
+			list.add(new Card(CYCLE, "cross.gap", "Abertura", GAPS));
+		} else if (tab == 3) {
+			list.add(new Card(STABLE, "", "FPS Estável", null));
+			list.add(new Card(RECORD, "", "Registrar travadas", null));
+			list.add(new Card(TOGGLE, "game.fpsboost", "FPS Boost", null));
+			list.add(new Card(TOGGLE, "game.cullbiome", "Culling biomas", null));
+			list.add(new Card(TOGGLE, "game.cullcave", "Culling cavernas", null));
+			list.add(new Card(INFO, "", "MobileGlues Fix", null));
 		} else {
-			list.add(new Item("hud.corner", "HUD", CORNERS, null));
-			list.add(new Item("hud.color", "Cor HUD", COLOR_NAMES, null));
-			list.add(new Item("hud.bg", "Fundo HUD", null, null));
-			list.add(new Item("menu.key", "Tecla", KEYS, null));
-			String fix = System.getProperty("nucleo.preload") != null ? "ligado" : "no Launcher";
-			list.add(new Item("", "MobileGlues Fix", null, fix));
-			list.add(new Item("", "FPS Estável", null, "no Launcher"));
-			list.add(new Item("", "Travadas", null, "no Launcher"));
+			list.add(new Card(CYCLE, "theme", "Tema", THEME_NAMES));
+			list.add(new Card(CYCLE, "hud.color", "Cor do HUD", COLOR_NAMES));
+			list.add(new Card(TOGGLE, "hud.bg", "Fundo do HUD", null));
+			list.add(new Card(CYCLE, "menu.key", "Tecla do menu", KEYS));
+		}
+		int space = box[2] - 76;
+		int columns = space >= 228 ? 3 : 2;
+		int cardW = space / columns;
+		for (int i = 0; i < list.size(); i++) {
+			Card card = list.get(i);
+			card.x = box[0] + 74 + (i % columns) * cardW;
+			card.y = box[1] + 22 + (i / columns) * 33;
+			card.w = cardW - 3;
 		}
 		return list;
 	}
 
-	private static int panelWidth(int width) {
-		return Math.min(300, width - 16);
-	}
-
-	private static int panelHeight() {
-		return TOP + 5 * ROW + 6;
-	}
-
 	public void drawMenu(NucleoPainter p, int mouseX, int mouseY) {
-		int w = panelWidth(p.width());
-		int h = panelHeight();
-		int x = (p.width() - w) / 2;
-		int y = (p.height() - h) / 2;
-		p.rect(x - 1, y - 1, x + w + 1, y + h + 1, 0x90FFFFFF);
-		p.rect(x, y, x + w, y + h, 0xF0101014);
-		p.text("PLAG CLIENT", x + 8, y + 6, 0xFFFFFFFF);
-		int tabW = (w - 8) / TABS.length;
-		for (int i = 0; i < TABS.length; i++) {
-			int tx = x + 4 + i * tabW;
-			p.rect(tx + 1, y + 18, tx + tabW - 1, y + 33, i == tab ? 0xFFEDEDED : 0x30FFFFFF);
-			p.text(TABS[i], tx + (tabW - p.textWidth(TABS[i])) / 2, y + 22, i == tab ? 0xFF101014 : 0xFFFFFFFF);
+		if (editing) {
+			drawEditor(p, mouseX, mouseY);
+			return;
 		}
-		List<Item> list = items();
-		int cellW = (w - 8) / 2;
-		for (int i = 0; i < list.size(); i++) {
-			Item item = list.get(i);
-			int cx = x + 4 + (i % 2) * cellW;
-			int cy = y + TOP + (i / 2) * ROW;
-			boolean hover = mouseX >= cx && mouseX < cx + cellW && mouseY >= cy && mouseY < cy + ROW;
-			p.rect(cx + 1, cy + 1, cx + cellW - 1, cy + ROW - 1, hover ? 0x50FFFFFF : 0x28FFFFFF);
-			String value;
-			int color = 0xFFCFCFCF;
-			if (item.info != null) {
-				value = item.info;
-				color = 0xFF8A8A8A;
-			} else if (item.values != null) {
-				value = item.values[index(item.key, item.values.length)];
-			} else {
-				boolean enabled = on(item.key);
-				value = enabled ? "ON" : "OFF";
-				color = enabled ? 0xFF55FF55 : 0xFF8A8A8A;
+		Theme theme = theme();
+		int[] box = panel(p.width(), p.height());
+		int x = box[0];
+		int y = box[1];
+		int w = box[2];
+		int h = box[3];
+		outline(p, x - 1, y - 1, w + 2, h + 2, theme.border);
+		p.rect(x, y, x + w, y + h, theme.panel);
+		p.rect(x, y, x + 70, y + h, theme.side);
+		centered(p, "PLAG", x, y + 7, 70, theme.accent);
+		for (int i = 0; i < TABS.length; i++) {
+			button(p, theme, x + 3, y + 22 + i * 19, 64, 17, TABS[i], i == tab);
+		}
+		button(p, theme, x + 3, y + h - 20, 64, 17, "Editar HUD", false);
+		outline(p, x + 3, y + h - 20, 64, 17, theme.accent);
+		p.text(TABS[tab], x + 76, y + 8, 0xFFFFFFFF);
+		for (Card card : cards(box)) {
+			boolean hover = mouseX >= card.x && mouseX < card.x + card.w && mouseY >= card.y && mouseY < card.y + 30;
+			p.rect(card.x, card.y, card.x + card.w, card.y + 30, theme.card);
+			if (hover || theme.bevel) {
+				outline(p, card.x, card.y, card.w, 30, hover ? theme.accent : theme.border);
 			}
-			p.text(item.label, cx + 5, cy + 5, 0xFFFFFFFF);
-			p.text(value, cx + cellW - 5 - p.textWidth(value), cy + 5, color);
+			centered(p, card.label, card.x, card.y + 5, card.w, 0xFFFFFFFF);
+			String value;
+			boolean active = false;
+			if (card.kind == CYCLE) {
+				value = card.values[index(card.key, card.values.length)];
+			} else if (card.kind == TOGGLE) {
+				active = on(card.key);
+				value = active ? "ATIVADO" : "OFF";
+			} else if (card.kind == STABLE) {
+				String said = status.getProperty("fpsStable");
+				active = "true".equals(said);
+				value = said == null ? "Sem Launcher" : active ? "ATIVADO" : "OFF";
+			} else if (card.kind == RECORD) {
+				String recording = status.getProperty("recording", "");
+				active = !recording.isEmpty();
+				value = status.getProperty("theme") == null ? "Sem Launcher" : active ? recording : "INICIAR";
+			} else {
+				value = System.getProperty("nucleo.preload") != null ? "ligado" : "no Launcher";
+			}
+			p.rect(card.x + 6, card.y + 16, card.x + card.w - 6, card.y + 27, active ? theme.accent : 0x60000000);
+			centered(p, value, card.x, card.y + 18, card.w, active ? theme.onAccent : 0xFFCFCFCF);
 		}
 	}
 
-	public boolean clickMenu(int mouseX, int mouseY, int width, int height) {
-		int w = panelWidth(width);
-		int x = (width - w) / 2;
-		int y = (height - panelHeight()) / 2;
-		int tabW = (w - 8) / TABS.length;
-		if (mouseY >= y + 18 && mouseY < y + 33) {
+	public int clickMenu(int mouseX, int mouseY, int width, int height, NucleoPainter measure) {
+		if (editing) {
+			int cx = width / 2;
+			int cy = height / 2;
+			if (mouseY >= cy - 8 && mouseY < cy + 8 && mouseX >= cx - 74 && mouseX < cx - 4) {
+				resetEditor();
+				return HANDLED;
+			}
+			if (mouseY >= cy - 8 && mouseY < cy + 8 && mouseX >= cx + 4 && mouseX < cx + 74) {
+				for (String id : HUD) {
+					set("pos." + id, null);
+				}
+				return HANDLED;
+			}
+			return NOTHING;
+		}
+		int[] box = panel(width, height);
+		int x = box[0];
+		int y = box[1];
+		if (mouseX >= x && mouseX < x + 70) {
 			for (int i = 0; i < TABS.length; i++) {
-				if (mouseX >= x + 4 + i * tabW && mouseX < x + 4 + (i + 1) * tabW) {
+				if (mouseY >= y + 22 + i * 19 && mouseY < y + 39 + i * 19) {
 					tab = i;
-					return true;
+					return HANDLED;
 				}
 			}
+			if (mouseY >= y + box[3] - 20 && mouseY < y + box[3] - 3) {
+				editing = true;
+				return HANDLED;
+			}
+			return NOTHING;
 		}
-		List<Item> list = items();
-		int cellW = (w - 8) / 2;
-		for (int i = 0; i < list.size(); i++) {
-			Item item = list.get(i);
-			int cx = x + 4 + (i % 2) * cellW;
-			int cy = y + TOP + (i / 2) * ROW;
-			if (item.info == null && mouseX >= cx && mouseX < cx + cellW && mouseY >= cy && mouseY < cy + ROW) {
-				if (item.values != null) {
-					set(item.key, String.valueOf((index(item.key, item.values.length) + 1) % item.values.length));
-				} else {
-					set(item.key, String.valueOf(!on(item.key)));
-				}
+		for (Card card : cards(box)) {
+			if (mouseX < card.x || mouseX >= card.x + card.w || mouseY < card.y || mouseY >= card.y + 30) {
+				continue;
+			}
+			if (card.kind == CYCLE) {
+				set(card.key, String.valueOf((index(card.key, card.values.length) + 1) % card.values.length));
+			} else if (card.kind == TOGGLE) {
+				set(card.key, String.valueOf(!on(card.key)));
+			} else if (card.kind == STABLE && status.getProperty("fpsStable") != null) {
+				boolean next = !"true".equals(status.getProperty("fpsStable"));
+				request("fpsStable=" + next);
+				status.setProperty("fpsStable", String.valueOf(next));
+				lastPoll = System.currentTimeMillis() + 1000L;
+			} else if (card.kind == RECORD && status.getProperty("theme") != null) {
+				request("record");
+				//the menu closes, so the player can move the camera while it records
+				return CLOSE;
+			}
+			return HANDLED;
+		}
+		return NOTHING;
+	}
+
+	/** In the editor: takes the element under the pointer (needs the text width, so it gets a painter) */
+	public boolean grab(NucleoPainter p, int mouseX, int mouseY) {
+		if (!editing) {
+			return false;
+		}
+		long now = System.currentTimeMillis();
+		for (int i = HUD.length - 1; i >= 0; i--) {
+			if (!on("hud." + HUD[i])) {
+				continue;
+			}
+			int[] at = place(p, i, hudText(i, now));
+			if (mouseX >= at[0] - 3 && mouseX < at[0] + at[2] + 3 && mouseY >= at[1] - 3 && mouseY < at[1] + 14) {
+				dragging = HUD[i];
+				grabX = mouseX - at[0];
+				grabY = mouseY - at[1];
+				dragX = at[0];
+				dragY = at[1];
 				return true;
 			}
 		}
