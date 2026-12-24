@@ -39,6 +39,8 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoNotice
 import com.movtery.zalithlauncher.tokito.TokitoNotices
+import com.movtery.zalithlauncher.tokito.TokitoReleaseInfo
+import com.movtery.zalithlauncher.tokito.TokitoReleaseUpdates
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 
@@ -58,6 +60,7 @@ fun TokitoNoticeHost(isVisible: Boolean) {
     val context = LocalContext.current
     var showWhatsNew by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<TokitoNotice?>(null) }
+    var releaseUpdate by remember { mutableStateOf<TokitoReleaseInfo?>(null) }
 
     LaunchedEffect(Unit) {
         //not over the entry animation
@@ -72,6 +75,12 @@ fun TokitoNoticeHost(isVisible: Boolean) {
                 showWhatsNew = true
             }
         }
+
+        // Check the official Plag Launcher Releases on every app start, independently of creator notices.
+        // This is what makes existing installations receive an in-app update prompt when a newer release exists.
+        TokitoReleaseUpdates.refresh(force = true)
+        releaseUpdate = TokitoReleaseUpdates.state.value.release
+            ?.takeIf { TokitoReleaseUpdates.state.value.showPrompt }
 
         val found = TokitoNotices.check() ?: return@LaunchedEffect
         //the maintenance mode has its own screen (TokitoMaintenanceHost)
@@ -92,6 +101,19 @@ fun TokitoNoticeHost(isVisible: Boolean) {
             onDismiss = {
                 showWhatsNew = false
                 AllSettings.tokitoLastSeenVersion.save(BuildConfig.VERSION_CODE)
+            }
+        )
+    } else if (releaseUpdate != null) {
+        val update = releaseUpdate!!
+        TokitoReleaseUpdateDialog(
+            release = update,
+            onDismiss = {
+                TokitoReleaseUpdates.dismiss(update.tagName)
+                releaseUpdate = null
+            },
+            onOpenRelease = {
+                TokitoReleaseUpdates.dismiss(update.tagName)
+                releaseUpdate = null
             }
         )
     } else {
