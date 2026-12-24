@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
+import com.movtery.petlib.PetLibWorkerPool
+
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import android.app.ActivityManager
 import android.content.Context
@@ -48,6 +50,7 @@ import com.movtery.zalithlauncher.ui.components.NeonSwitch as Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -109,6 +112,11 @@ internal fun TokitoPerformancePage(
     val mode = AllSettings.launcherOptimizationMode.state
     val context = LocalContext.current
     val rule = AllSettings.resolutionRule.state
+
+    // Keep the native Rust worker pool synchronized with the persisted in-game option.
+    LaunchedEffect(AllSettings.rustWorkerPoolEnabled.state) {
+        runCatching { PetLibWorkerPool.setEnabled(AllSettings.rustWorkerPoolEnabled.state) }
+    }
 
     //Plag Launcher: two columns when the panel is wide, one column that scrolls when it is narrow (the menu is small now)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -199,6 +207,24 @@ internal fun TokitoPerformancePage(
                     label = { Text("Rust (EMA)") }
                 )
             }
+
+            SectionTitle("Pool de tarefas Rust")
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = "Workers auxiliares",
+                switch = AllSettings.rustWorkerPoolEnabled.state,
+                onSwitch = { enabled ->
+                    AllSettings.rustWorkerPoolEnabled.save(enabled)
+                    runCatching { PetLibWorkerPool.setEnabled(enabled) }
+                },
+                color = color,
+                contentColor = contentColor
+            )
+            Text(
+                text = "Controla as threads Rust auxiliares do Plag Launcher. Não altera diretamente as threads nem o FPS do motor do Minecraft.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             SectionTitle(stringResource(R.string.plag_opt_title))
             //Plag Launcher: one automatic profile (the modes Live, PVP, Brutal and Survival are gone)
