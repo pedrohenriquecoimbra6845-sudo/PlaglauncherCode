@@ -62,6 +62,7 @@ import com.movtery.zalithlauncher.game.launch.FpsGovernorState
 import com.movtery.zalithlauncher.game.launch.getSocName
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.setting.enums.OptimizationMode
+import com.movtery.zalithlauncher.setting.enums.FpsCounterMode
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.tokito.TokitoPerf
@@ -176,6 +177,29 @@ internal fun TokitoPerformancePage(
 
         //-------------------------------------------------------------------------------------- what can be changed
         val change: @Composable ColumnScope.() -> Unit = {
+            SectionTitle("Contador de FPS")
+            Text(
+                text = "Escolha como o FPS real do Minecraft será calculado.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = AllSettings.fpsCounterMode.state == FpsCounterMode.STANDARD,
+                    onClick = { AllSettings.fpsCounterMode.save(FpsCounterMode.STANDARD) },
+                    label = { Text("Padrão") }
+                )
+                FilterChip(
+                    selected = AllSettings.fpsCounterMode.state == FpsCounterMode.RUST,
+                    onClick = { AllSettings.fpsCounterMode.save(FpsCounterMode.RUST) },
+                    label = { Text("Rust (EMA)") }
+                )
+            }
+
             SectionTitle(stringResource(R.string.plag_opt_title))
             //Plag Launcher: one automatic profile (the modes Live, PVP, Brutal and Survival are gone)
             Row(
