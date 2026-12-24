@@ -29,6 +29,8 @@ struct PoolState {
 }
 
 struct Shared {
+    /// Serializes batches so pending/panicked state always belongs to one caller.
+    batch: Mutex<()>,
     state: Mutex<PoolState>,
     job_ready: Condvar,
     all_done: Condvar,
@@ -66,6 +68,8 @@ pub(crate) fn run_jobs(jobs: &[Job], workers: usize) {
         return;
     }
     let shared = POOL.get_or_init(|| spawn(workers));
+    // A single batch owns the shared pending counter and panic result at a time.
+    let _batch = shared.batch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     {
         let mut state = lock_state(shared);
         state.enabled = WORKERS_ENABLED.load(Ordering::Acquire);
@@ -142,6 +146,7 @@ fn worker_loop(shared: Arc<Shared>) {
 
 fn spawn(workers: usize) -> Arc<Shared> {
     let shared = Arc::new(Shared {
+        batch: Mutex::new(()),
         state: Mutex::new(PoolState {
             queue: VecDeque::new(),
             pending: 0,
