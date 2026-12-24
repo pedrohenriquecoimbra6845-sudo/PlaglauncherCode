@@ -7,6 +7,7 @@ use jni::sys::{jboolean, jfloat, jint, jlong};
 use jni::JNIEnv;
 
 use crate::animation::AnimationId;
+use crate::fps_counter::FastFpsCounter;
 use crate::api::{LightingParams, PetModel};
 use crate::skin::ArmModel;
 
@@ -496,5 +497,48 @@ pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeHitTest(
     guard(|| {
         // SAFETY: 句柄由宿主渲染线程独占使用。
         unsafe { model_from(ptr) }.is_some_and(|model| model.hit_test(x, y)) as jboolean
+    })
+}
+
+
+/// Creates an independent Rust FPS counter state for the in-game overlay.
+#[no_mangle]
+pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeCreateFpsCounter(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jlong {
+    guard(|| Box::into_raw(Box::new(FastFpsCounter::new())) as jlong)
+}
+
+/// Samples Minecraft's cumulative rendered-frame count.
+#[no_mangle]
+pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeTickFpsCounter(
+    _env: JNIEnv,
+    _class: JClass,
+    ptr: jlong,
+    frame_count: jlong,
+) -> jint {
+    guard(|| {
+        if ptr == 0 || frame_count < 0 {
+            return -1;
+        }
+        // SAFETY: the Java owner keeps the handle alive and calls this on one sampling coroutine.
+        let counter = unsafe { &mut *(ptr as *mut FastFpsCounter) };
+        counter.sample(frame_count as u64)
+    })
+}
+
+/// Destroys the Rust FPS counter state.
+#[no_mangle]
+pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeDestroyFpsCounter(
+    _env: JNIEnv,
+    _class: JClass,
+    ptr: jlong,
+) {
+    guard(|| {
+        if ptr != 0 {
+            // SAFETY: each Java owner releases its handle exactly once.
+            drop(unsafe { Box::from_raw(ptr as *mut FastFpsCounter) });
+        }
     })
 }
