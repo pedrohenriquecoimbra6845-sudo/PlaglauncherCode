@@ -4253,4 +4253,37 @@
     <string name="perf_cull_caves_title">Cave culling</string>
     <string name="perf_cull_caves_summary">Underground in the Overworld (no sky light, below Y 56) the game draws entities at its shortest distance, so mobs behind the rock are not drawn. On the surface it comes back to what you chose. The culling of the cave chunks itself is already done by Minecraft. Needs the Plag Client mod on Fabric 1.21.11. Applies at the next game start.</string>
     <string name="game_menu_option_menu_ball_size">Floating Button Size</string>
+
+    <!-- Plag Launcher r0.2.5: wardrobe, skin sites and capes -->
+    <string name="plag_skin_force_title">Force skin on servers</string>
+    <string name="plag_skin_force_desc">Asks the Plag Client mod to show your skin and your cape even when the server sends another one. It needs the mod to support it, and only you see the cape for now.</string>
+    <string name="plag_skin_sites_title">Sites with skins</string>
+    <string name="plag_site_laby">LabyMod skins (Laby)</string>
+    <string name="plag_site_laby_title">Laby – LabyMod skins</string>
+    <string name="plag_site_namemc">NameMC skins</string>
+    <string name="plag_site_namemc_title">NameMC – skins</string>
+    <string name="plag_site_editor">Skin Editor 3D: Skin Maker</string>
+    <string name="plag_site_editor_title">Skin Editor 3D: Skin Maker</string>
+    <string name="plag_skin_howto">How to put a skin: open a site above and download the skin (a PNG link is saved here by the launcher), or tap Add skin and pick a PNG or ZIP. Then tap Use on the skin you want. It works on Offline and TokiAuth accounts.</string>
+    <string name="plag_site_skin_saved">Skin saved in the wardrobe</string>
+    <string name="plag_site_skin_failed">Could not save this skin (it must be a PNG up to 2 MB)</string>
+    <string name="plag_capes_title">Capes</string>
+    <string name="plag_capes_note">Capes of the launcher: import a PNG, make one from a photo, or paint it here. Only you see them for now. The official capes of the game are not bundled (they are Mojang art), bring your own PNG.</string>
+    <string name="plag_cape_import">Import cape (PNG)</string>
+    <string name="plag_cape_photo">Cape from a photo</string>
+    <string name="plag_cape_paint">Paint a cape</string>
+    <string name="plag_cape_remove">Remove cape</string>
+    <string name="plag_cape_use">Use</string>
+    <string name="plag_cape_empty">No capes yet. Import a PNG, pick a photo or paint one.</string>
+    <string name="plag_cape_applied">Cape put on the account</string>
+    <string name="plag_cape_removed">Cape removed from the account</string>
+    <string name="plag_cape_failed">Could not change the cape (only Offline and TokiAuth accounts take local capes)</string>
+    <string name="plag_cape_saved">Cape saved</string>
+    <string name="plag_cape_import_failed">This file is not a cape (a PNG of 64x32 or a multiple, up to 2 MB)</string>
+    <string name="plag_cape_photo_failed">Could not make a cape from this picture</string>
+    <string name="plag_cape_editor_title">Paint a cape</string>
+    <string name="plag_cape_name_hint">Name of the cape</string>
+    <string name="plag_cape_save">Save</string>
+    <string name="plag_cape_clear">Clear</string>
+    <string name="plag_wardrobe">Wardrobe</string>
 </resources>

@@ -115,6 +115,7 @@ import com.movtery.petlib.ArmModel
 import com.movtery.petlib.PetAnimation
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.components.TokitoSkinsDialog
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountType
 import com.movtery.zalithlauncher.game.account.AccountsManager
@@ -383,6 +384,22 @@ fun AccountItem(
                 )
             }
             Row {
+                //r0.2.5: the Wardrobe (skins, skin sites, capes) of this account, beside Refresh
+                var showWardrobe by remember { mutableStateOf(false) }
+                IconButton(onClick = { showWardrobe = true }) {
+                    Icon(
+                        modifier = Modifier.size(24.dp),
+                        painter = painterResource(R.drawable.ic_checkroom),
+                        contentDescription = stringResource(R.string.plag_wardrobe)
+                    )
+                }
+                if (showWardrobe) {
+                    TokitoSkinsDialog(
+                        onDismiss = { showWardrobe = false },
+                        forAccount = account
+                    )
+                }
+
                 //刷新
                 IconButton(
                     onClick = onRefreshClick,

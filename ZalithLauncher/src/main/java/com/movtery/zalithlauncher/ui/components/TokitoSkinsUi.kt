@@ -20,6 +20,16 @@
 package com.movtery.zalithlauncher.ui.components
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Switch
+import androidx.compose.ui.text.style.TextAlign
+import com.movtery.zalithlauncher.game.account.Account
+import com.movtery.zalithlauncher.setting.AllSettings
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -164,7 +174,7 @@ private fun DrawScope.drawSkinFront(image: ImageBitmap, slim: Boolean) {
  * from their own service, so they can not use these skins.
  */
 @Composable
-fun TokitoSkinsDialog(onDismiss: () -> Unit) {
+fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
@@ -177,6 +187,8 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit) {
     //0 = my skins (library), 1 = search
     var category by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf("") }
+    //r0.2.5: the site that is open in the floating window (title to address), null = closed
+    var site by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !busy) {
@@ -191,7 +203,8 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit) {
         }
     }
 
-    val current = account
+    //r0.2.5: from the Account screen the wardrobe opens for the account of that row, from the home for the selected one
+    val current = forAccount ?: account
     val local = current?.isLocalAccount() == true
 
     SimpleAlertDialog(
@@ -228,6 +241,70 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit) {
                     )
                 }
 
+                //r0.2.5: force the skin and the cape of the launcher on servers
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.plag_skin_force_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = stringResource(R.string.plag_skin_force_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = AllSettings.skinForceOnServers.state,
+                        onCheckedChange = { AllSettings.skinForceOnServers.save(it) }
+                    )
+                }
+
+                //r0.2.5: the sites open in a floating window of the launcher (not in the browser of the phone)
+                Text(
+                    text = stringResource(R.string.plag_skin_sites_title),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(onClick = {
+                        site = context.getString(R.string.plag_site_laby_title) to "https://laby.net/pt-br/skins/tag/LabyMod"
+                    }) {
+                        Text(text = stringResource(R.string.plag_site_laby))
+                    }
+                    FilledTonalButton(onClick = {
+                        site = context.getString(R.string.plag_site_namemc_title) to "https://pt-br.namemc.com/minecraft-skins"
+                    }) {
+                        Text(text = stringResource(R.string.plag_site_namemc))
+                    }
+                    FilledTonalButton(onClick = {
+                        //the editor is an app: it opens in the Play Store (or its page in the window when the store is missing)
+                        val opened = runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=Skin+Editor+3D+Skin+Maker&c=apps"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }.isSuccess
+                        if (!opened) {
+                            site = context.getString(R.string.plag_site_editor_title) to
+                                "https://play.google.com/store/search?q=Skin%20Editor%203D%20Skin%20Maker&c=apps"
+                        }
+                    }) {
+                        Text(text = stringResource(R.string.plag_site_editor))
+                    }
+                }
+
                 //categories of the Skins section
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CheckChip(
@@ -240,9 +317,19 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit) {
                         onClick = { category = 1 },
                         label = { Text(text = stringResource(R.string.tokito_skins_cat_search)) }
                     )
+                    CheckChip(
+                        selected = category == 2,
+                        onClick = { category = 2 },
+                        label = { Text(text = stringResource(R.string.plag_capes_title)) }
+                    )
                 }
 
                 if (category == 0) {
+                    Text(
+                        text = stringResource(R.string.plag_skin_howto),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -294,7 +381,13 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit) {
                     )
                 }
 
-                if (category == 1) {
+                if (category == 2) {
+                    CapesSection(
+                        account = current,
+                        local = local,
+                        onMessage = { message = it }
+                    )
+                } else if (category == 1) {
                     SkinSearchSection(
                         canUse = local && !busy,
                         onKeep = { skins = TokitoSkins.list() },
@@ -353,6 +446,18 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit) {
         },
         onDismiss = onDismiss
     )
+
+    site?.let { (siteTitle, siteUrl) ->
+        SkinSiteWindow(
+            title = siteTitle,
+            url = siteUrl,
+            onDismiss = {
+                site = null
+                //a skin that was downloaded in the window is already in the library
+                skins = TokitoSkins.list()
+            }
+        )
+    }
 }
 
 /**
@@ -494,22 +599,30 @@ private fun SkinTile(
     onUse: () -> Unit,
     onDelete: () -> Unit
 ) {
+    //r0.2.5: a neat card with the same size for every skin (the figure on top, the name, then Use and delete)
+    val shape = RoundedCornerShape(PlagCorners.of(14.dp))
     Column(
         modifier = Modifier
-            .width(112.dp)
-            .clip(MaterialTheme.shapes.large)
+            .width(104.dp)
+            .height(168.dp)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .padding(8.dp),
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         SkinFrontPreview(
-            modifier = Modifier.size(width = 48.dp, height = 96.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
             file = file
         )
         Text(
+            modifier = Modifier.fillMaxWidth(),
             text = TokitoSkins.nameOf(file),
             style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

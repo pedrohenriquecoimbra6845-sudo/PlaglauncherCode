@@ -1254,6 +1254,12 @@ object AllSettings : SettingsRegistry() {
     val perfCullBiomes = boolSetting("perfCullBiomes", false)
     val perfCullCaves = boolSetting("perfCullCaves", false)
 
+    /**
+     * Plag Launcher r0.2.5: "Force skin on servers". The launcher tells the Plag Client mod to use the skin and the cape of the
+     * account even when the server sends another (-Dnucleo.forceSkin and the two file paths). Switch of the Skins window.
+     */
+    val skinForceOnServers = boolSetting("skinForceOnServers", false)
+
     /** Plag Launcher r0.2.5: workers that load and build chunks while "light and fluid chunks" is on */
     const val LIGHT_CHUNK_WORKERS = 7
 

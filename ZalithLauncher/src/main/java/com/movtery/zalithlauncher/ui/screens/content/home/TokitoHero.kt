@@ -187,6 +187,12 @@ fun TokitoHero(
                     compact = compact,
                     onClick = toAccountManageScreen
                 )
+                //r0.2.5: the Wardrobe (skins, sites and capes) beside the nick
+                HeroRoundButton(
+                    iconRes = R.drawable.ic_checkroom,
+                    description = stringResource(R.string.plag_wardrobe),
+                    onClick = { showSkins = true }
+                )
             }
 
             //The renderer of the character fits it by the WIDTH of its view (the body is about 0.73 times
@@ -238,13 +244,7 @@ fun TokitoHero(
                     )
                 }
 
-                //the Skin button (change the skin) and the settings of the card (size and backdrop)
-                HeroRoundButton(
-                    modifier = Modifier.align(Alignment.BottomStart),
-                    iconRes = R.drawable.ic_checkroom,
-                    description = stringResource(R.string.tokito_main_item_skins),
-                    onClick = { showSkins = true }
-                )
+                //the settings of the card (size and backdrop); the Wardrobe button is beside the nick now
                 HeroRoundButton(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     iconRes = R.drawable.ic_edit_outlined,

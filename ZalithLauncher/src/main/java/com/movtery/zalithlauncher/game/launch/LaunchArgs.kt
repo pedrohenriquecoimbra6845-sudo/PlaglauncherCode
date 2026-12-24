@@ -264,6 +264,14 @@ class LaunchArgs(
         //r0.2.5: culling of the Plag Client mod (it reads these two and only does something on Fabric 1.21.11)
         if (AllSettings.perfCullBiomes.getValue()) argsList.add("-Dnucleo.cullBiomes=true")
         if (AllSettings.perfCullCaves.getValue()) argsList.add("-Dnucleo.cullCaves=true")
+        //r0.2.5: "Force skin on servers": the files of the skin and the cape of this account (the mod reads them when it can)
+        if (AllSettings.skinForceOnServers.getValue()) {
+            argsList.add("-Dnucleo.forceSkin=true")
+            val skinFile = account.getSkinFile()
+            if (skinFile.isFile) argsList.add("-Dnucleo.skinFile=${skinFile.absolutePath}")
+            val capeFile = account.getCapeFile()
+            if (capeFile.isFile) argsList.add("-Dnucleo.capeFile=${capeFile.absolutePath}")
+        }
 
         return argsList
     }

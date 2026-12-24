@@ -2725,4 +2725,37 @@
     <string name="perf_cull_caves_title">Culling de cavernas</string>
     <string name="perf_cull_caves_summary">Debaixo da terra no Overworld (sem luz do céu, abaixo do Y 56) o jogo desenha as entidades na menor distância, então os mobs atrás da pedra não são desenhados. Na superfície volta ao que você escolheu. O culling das chunks de caverna em si o Minecraft já faz sozinho. Precisa do mod Plag Client no Fabric 1.21.11. Vale a partir da próxima vez que abrir o jogo.</string>
     <string name="game_menu_option_menu_ball_size">Tamanho do botão flutuante</string>
+
+    <!-- Plag Launcher r0.2.5: guarda-roupa, sites de skins e capas -->
+    <string name="plag_skin_force_title">Forçar skin em servidores</string>
+    <string name="plag_skin_force_desc">Pede ao mod Plag Client para mostrar a sua skin e a sua capa mesmo quando o servidor manda outra. Depende do mod aceitar isso, e por enquanto só você vê a capa.</string>
+    <string name="plag_skin_sites_title">Sites com skins</string>
+    <string name="plag_site_laby">Skins do Laby (LabyMod)</string>
+    <string name="plag_site_laby_title">Laby – skins do LabyMod</string>
+    <string name="plag_site_namemc">Skins do NameMC</string>
+    <string name="plag_site_namemc_title">NameMC – skins</string>
+    <string name="plag_site_editor">Skin Editor 3D: Skin Maker</string>
+    <string name="plag_site_editor_title">Skin Editor 3D: Skin Maker</string>
+    <string name="plag_skin_howto">Como colocar a skin: abra um site acima e baixe a skin (o link de um PNG é guardado aqui pelo launcher), ou toque em Adicionar skin e escolha um PNG ou ZIP. Depois toque em Usar na skin que quiser. Funciona em contas Offline e TokiAuth.</string>
+    <string name="plag_site_skin_saved">Skin guardada no guarda-roupa</string>
+    <string name="plag_site_skin_failed">Não deu para guardar essa skin (precisa ser um PNG de até 2 MB)</string>
+    <string name="plag_capes_title">Capas</string>
+    <string name="plag_capes_note">Capas do launcher: importe um PNG, faça uma a partir de uma foto ou pinte aqui. Por enquanto só você vê. As capas oficiais do jogo não vêm no app (são arte da Mojang), traga o seu PNG.</string>
+    <string name="plag_cape_import">Importar capa (PNG)</string>
+    <string name="plag_cape_photo">Capa a partir de uma foto</string>
+    <string name="plag_cape_paint">Pintar uma capa</string>
+    <string name="plag_cape_remove">Tirar capa</string>
+    <string name="plag_cape_use">Usar</string>
+    <string name="plag_cape_empty">Nenhuma capa ainda. Importe um PNG, escolha uma foto ou pinte uma.</string>
+    <string name="plag_cape_applied">Capa colocada na conta</string>
+    <string name="plag_cape_removed">Capa tirada da conta</string>
+    <string name="plag_cape_failed">Não deu para mudar a capa (só contas Offline e TokiAuth aceitam capas locais)</string>
+    <string name="plag_cape_saved">Capa guardada</string>
+    <string name="plag_cape_import_failed">Esse arquivo não é uma capa (PNG de 64x32 ou múltiplo, até 2 MB)</string>
+    <string name="plag_cape_photo_failed">Não deu para fazer uma capa com essa imagem</string>
+    <string name="plag_cape_editor_title">Pintar uma capa</string>
+    <string name="plag_cape_name_hint">Nome da capa</string>
+    <string name="plag_cape_save">Guardar</string>
+    <string name="plag_cape_clear">Limpar</string>
+    <string name="plag_wardrobe">Guarda-roupa</string>
 </resources>
