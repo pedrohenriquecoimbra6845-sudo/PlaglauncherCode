@@ -542,3 +542,14 @@ pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeDestroyFpsCoun
         }
     })
 }
+
+
+/// Enables or disables auxiliary PetLib raster workers.
+#[no_mangle]
+pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeSetWorkerPoolEnabled(
+    _env: JNIEnv,
+    _class: JClass,
+    enabled: jboolean,
+) {
+    guard(|| crate::pool::set_enabled(enabled != 0))
+}
