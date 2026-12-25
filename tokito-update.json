@@ -1,17 +1,17 @@
 {
-  "_como_usar": "Modo manutencao: troque \"maintenance\" por true (liga) ou false (desliga). \"maintenanceUpToVersionCode\" diz ate qual versao vale (1 = so a r0.0.1; 0 ou sem a linha = todas as versoes). Da r0.0.2 em diante a manutencao mostra uma tela vermelha e o app fecha no botao Entendi; a r0.0.1 so mostra este aviso (uma vez para cada numero de id). Para avisar todos os jogadores sem manutencao: troque id por um numero MAIOR que o ultimo usado (1, 2, 3...), escreva title e message (texto simples ou um objeto com pt e en) e, se quiser, url (https) e, para versao nova, versionCode e versionName. Com id 0 e maintenance false nenhum aviso aparece. Veja o README.",
-  "id": 1,
-  "maintenance": true,
-  "maintenanceUpToVersionCode": 1,
+  "_como_usar": "Avisos do Plag Launcher. Para publicar um novo aviso, aumente id. maintenance deve permanecer false para avisos normais. Para avisar todos os jogadores, escreva title e message e, se quiser, url.",
+  "id": 2,
+  "maintenance": false,
+  "maintenanceUpToVersionCode": 0,
   "versionCode": 0,
   "versionName": "",
   "title": {
-    "pt": "Plag Launcher em manutenção",
-    "en": "Plag Launcher is under maintenance"
+    "pt": "🎄 Plag Launcher r0.2.5 Christmas chegou!",
+    "en": "🎄 Plag Launcher r0.2.5 Christmas is here!"
   },
   "message": {
-    "pt": "Encontramos bugs e falhas e estamos corrigindo agora. Evite usar esta versão até sair a nova, que será lançada assim que tudo estiver certo. Obrigado pela paciência!",
-    "en": "We found bugs and failures and we are fixing them now. Please avoid using this version until the new one is out. It will be released as soon as everything is right. Thank you for your patience!"
+    "pt": "❄️ A grande atualização natalina chegou! O Plag Launcher r0.2.5 Christmas traz o contador de FPS Rust com suavização EMA, controle dos Workers auxiliares Rust, notificações automáticas de novas versões e informações de Releases na seção Notícias e Informações, além de melhorias gerais na interface, navegação, configurações e estabilidade. 🎁\n\n📢 IMPORTANTE: os Workers Rust controlam tarefas auxiliares do Plag Launcher e não alteram diretamente as threads do motor do Minecraft nem garantem aumento de FPS.\n\n🎅 Atualize e aproveite a edição especial de Natal! Feliz Natal e boas aventuras!\n\nPlag Launcher — Made by Tokito.",
+    "en": "❄️ The big Christmas update is here! Plag Launcher r0.2.5 Christmas brings the Rust FPS counter with EMA smoothing, Rust auxiliary Worker controls, automatic new-version notifications, and Release information in News & Information, alongside general improvements to the interface, navigation, settings, and stability. 🎁\n\n📢 IMPORTANT: Rust Workers handle auxiliary Plag Launcher tasks. They do not directly change Minecraft engine threads or guarantee higher FPS.\n\n🎅 Update and enjoy the special Christmas edition! Merry Christmas and happy adventures!\n\nPlag Launcher — Made by Tokito."
   },
-  "url": ""
+  "url": "https://github.com/tokitolaucher/PlagLauncher/releases/tag/r0.2.5"
 }
