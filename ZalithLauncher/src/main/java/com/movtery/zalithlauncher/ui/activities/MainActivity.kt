@@ -73,7 +73,6 @@ import com.movtery.zalithlauncher.ui.components.PrestigieLaunchAnimation
 import com.movtery.zalithlauncher.ui.components.TokitoDiscordGate
 import com.movtery.zalithlauncher.ui.components.TokitoDriverGuardNotice
 import com.movtery.zalithlauncher.ui.components.PlagFlameOverlay
-import com.movtery.zalithlauncher.ui.components.ChristmasLightsOverlay
 import com.movtery.zalithlauncher.ui.components.PlagIntro
 import com.movtery.zalithlauncher.ui.components.PlagIntroOverlay
 import com.movtery.zalithlauncher.ui.components.TokitoEntryOverlay
@@ -107,7 +106,6 @@ import com.movtery.zalithlauncher.ui.vulkan_checker.VulkanChecker
 import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
 import com.movtery.zalithlauncher.utils.compareLangTag
 import com.movtery.zalithlauncher.utils.copyText
-import com.movtery.zalithlauncher.utils.festival.Festival
 import com.movtery.zalithlauncher.utils.festival.getTodayFestivals
 import com.movtery.zalithlauncher.utils.file.shareFile
 import com.movtery.zalithlauncher.utils.isChinese
@@ -377,7 +375,7 @@ class MainActivity : BaseAppCompatActivity() {
 
         val festivals = (getTodayFestivals(
             containsChinese = isChinese(this@MainActivity)
-        ) + Festival.CHRISTMAS).distinct()
+        ).distinct()
 
         setContent {
             ZalithLauncherTheme(
@@ -435,7 +433,6 @@ class MainActivity : BaseAppCompatActivity() {
                         modifier = Modifier.fillMaxSize(),
                         festivals = festivals
                     )
-                    ChristmasLightsOverlay(modifier = Modifier.fillMaxSize())
 
                     //启动游戏操作流程
                     LaunchGameOperation(

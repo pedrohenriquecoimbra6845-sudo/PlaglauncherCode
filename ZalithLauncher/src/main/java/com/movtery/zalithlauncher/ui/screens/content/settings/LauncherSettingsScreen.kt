@@ -653,27 +653,6 @@ fun LauncherSettingsScreen(
                         title = "LEDs nas bordas do PlagPunk",
                         summary = "Ativa ou desativa somente os contornos luminosos animados nas bordas. O restante das animações e cores do Launcher continua funcionando."
                     )
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.christmasAnimation,
-                        title = "Efeitos de Natal",
-                        summary = "Ativa ou desativa os enfeites natalinos. Neve e pisca-pisca também podem ser controlados separadamente."
-                    )
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = AllSettings.christmasSnow,
-                        title = "Neve",
-                        summary = "Controla somente os flocos de neve na frente da interface."
-                    )
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.christmasLights,
-                        title = "Pisca-pisca superior",
-                        summary = "Controla somente as luzes piscando no topo da interface."
-                    )
                 }
             }
             AnimatedItem { ctx ->

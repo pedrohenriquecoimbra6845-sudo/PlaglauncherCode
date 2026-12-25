@@ -1084,14 +1084,6 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: independently enable the PlagPunk animation. */
     val plagPunkAnimation = boolSetting("plagPunkAnimation", true)
 
-    /** Plag Launcher: independently enable Christmas snow and lights. */
-    val christmasAnimation = boolSetting("christmasAnimation", true)
-
-    /** Plag Launcher: the Christmas snow (works when the Christmas animation is on). */
-    val christmasSnow = boolSetting("christmasSnow", true)
-
-    /** Plag Launcher: the blinking Christmas lights (work when the Christmas animation is on). */
-    val christmasLights = boolSetting("christmasLights", true)
 
     /**
      * Plag Launcher: the "Clean" menu (no blur glass, no flowing colors, no festival effects, no frame keeper) of the launcher
