@@ -259,7 +259,6 @@ fun HomeShowcase(
                         painter = painterResource(R.drawable.plag_welcome_skin),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        filterQuality = FilterQuality.None,
                         modifier = Modifier.fillMaxHeight()
                     )
                 }
