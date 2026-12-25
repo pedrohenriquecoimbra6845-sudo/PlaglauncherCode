@@ -373,7 +373,7 @@ class MainActivity : BaseAppCompatActivity() {
         val finishedGame = AllSettings.finishedGame
         val showSponsorship = AllSettings.showSponsorship
 
-        val festivals = (getTodayFestivals(
+        val festivals = getTodayFestivals(
             containsChinese = isChinese(this@MainActivity)
         ).distinct()
 
