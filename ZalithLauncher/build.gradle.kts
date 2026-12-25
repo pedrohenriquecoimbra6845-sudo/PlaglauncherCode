@@ -24,9 +24,9 @@ val launcherUrl = project.findProperty("url_home") as? String ?: error("The \"ur
 val launcherBrand = project.findProperty("launcher_brand") as? String ?: "tokito"
 
 // Plag Launcher release version. Keep in sync with the published GitHub Release.
-val launcherVersionCode = 206
+val launcherVersionCode = 207
 //"r0.2.5-Christmas" is shown as "r0.2.5 Christmas" (Brand.versionLabel); the hyphen keeps the name of the APK and the JVM arguments free of spaces
-val launcherVersionName = "r0.2.5-Christmas"
+val launcherVersionName = "r0.2.6-2027"
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
 val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
