@@ -146,7 +146,7 @@ android {
         manifestPlaceholders["launcher_name"] = launcherAPPName
         //Plag Launcher r0.2.6 New Year: use the P-and-fireworks artwork for adaptive and density-specific launcher icons.
         manifestPlaceholders["launcher_icon"] = "@mipmap/ic_plag_newyear"
-        manifestPlaceholders["launcher_icon_round"] = "@mipmap/ic_plag_newyear"
+        manifestPlaceholders["launcher_icon_round"] = "@mipmap/ic_launcher_round"
         buildConfigField("String", "BRAND", "\"$launcherBrand\"")
     }
 
