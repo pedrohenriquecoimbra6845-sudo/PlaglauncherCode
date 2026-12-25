@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -239,14 +240,31 @@ fun HomeShowcase(
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 56.dp),
-                    text = stringResource(R.string.showcase_title),
-                    style = showcaseText(if (narrow) 18.sp else 26.sp),
+                    text = stringResource(R.string.plag_welcome_title),
+                    style = showcaseText(if (narrow) 17.sp else 24.sp),
                     textAlign = TextAlign.Center,
                     maxLines = 2
                 )
-                //the squares of the versions grow with the panel (70 dp in the smallest one)
-                ShowcaseVersions(onLaunchGame = onLaunchGame, rowHeight = (70.dp + (panelHeight - PanelHeight) * 0.5f).coerceIn(70.dp, 110.dp))
-                HonorLine()
+                //r0.2.6: the honor line only when the panel is tall enough (the skin needs the room first)
+                if (panelHeight >= 230.dp) HonorLine()
+                //r0.2.6: the black and white skin, in the middle (it takes all the room that is left)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.plag_welcome_skin),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.fillMaxHeight()
+                    )
+                }
+                //the squares of the versions (smaller than before, to leave room for the skin)
+                ShowcaseVersions(onLaunchGame = onLaunchGame, rowHeight = (54.dp + (panelHeight - PanelHeight) * 0.35f).coerceIn(54.dp, 88.dp))
             }
 
             //change or restore the background

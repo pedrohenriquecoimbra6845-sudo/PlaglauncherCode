@@ -2791,4 +2791,7 @@
     <string name="plag_capture_manual_summary">Para um Android mais velho que o 15, que não consegue saber sozinho que a tela está sendo gravada.</string>
     <string name="plag_capture_status_on">Gravação ou live detectada</string>
     <string name="plag_capture_status_off">Nada detectado</string>
+    <string name="plag_ms_login_title">Entrar com a Microsoft</string>
+    <string name="plag_ms_login_hint">O código %1$s já foi colocado. Entre com a sua conta e confirme; esta janela fecha sozinha.</string>
+    <string name="plag_welcome_title">Bem-vindo ao Plag Launcher</string>
 </resources>

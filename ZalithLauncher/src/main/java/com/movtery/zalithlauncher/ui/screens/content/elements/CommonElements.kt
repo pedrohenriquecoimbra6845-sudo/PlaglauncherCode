@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import com.movtery.zalithlauncher.ui.theme.plagProgressFill
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -482,7 +483,17 @@ private fun InstallingTaskItem(
     val taskMessage by task.message.collectAsStateWithLifecycle()
     val rateBytesPerSec by task.rateBytesPerSec.collectAsStateWithLifecycle()
 
+    //Plag Launcher r0.2.6: the row of the files has a bar in the background that fills while the files are downloaded
+    val fillProgress = when (taskStage) {
+        TaskStage.PREPARING -> 0f
+        TaskStage.RUNNING -> taskProgress
+        TaskStage.COMPLETED -> 1f
+    }
     Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .plagProgressFill(progress = fillProgress, running = taskStage == TaskStage.RUNNING)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

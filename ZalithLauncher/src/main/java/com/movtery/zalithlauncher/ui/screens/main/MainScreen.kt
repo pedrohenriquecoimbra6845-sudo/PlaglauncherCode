@@ -138,6 +138,7 @@ import com.movtery.zalithlauncher.ui.theme.backgroundColor
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
+import com.movtery.zalithlauncher.ui.theme.plagProgressFill
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.festival.LocalFestivals
@@ -929,7 +930,10 @@ private fun TaskItem(
         contentColor = contentColor,
     ) {
         Row(
-            modifier = Modifier.padding(all = 8.dp),
+            //Plag Launcher r0.2.6: the bar fills the background of the card while it downloads
+            modifier = Modifier
+                .plagProgressFill(progress = taskProgress, shape = shape)
+                .padding(all = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(

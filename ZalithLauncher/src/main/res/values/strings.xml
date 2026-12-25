@@ -4319,4 +4319,7 @@
     <string name="plag_capture_manual_summary">For an Android older than 15, which cannot tell by itself that the screen is being recorded.</string>
     <string name="plag_capture_status_on">Recording or live detected</string>
     <string name="plag_capture_status_off">Nothing detected</string>
+    <string name="plag_ms_login_title">Sign in with Microsoft</string>
+    <string name="plag_ms_login_hint">The code %1$s is already filled in. Sign in with your account and confirm; this window closes by itself.</string>
+    <string name="plag_welcome_title">Welcome to Plag Launcher</string>
 </resources>

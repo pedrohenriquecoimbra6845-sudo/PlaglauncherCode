@@ -72,6 +72,7 @@ import com.movtery.zalithlauncher.ui.buildAppendedText
 import com.movtery.zalithlauncher.ui.components.PrestigieLaunchAnimation
 import com.movtery.zalithlauncher.ui.components.TokitoDiscordGate
 import com.movtery.zalithlauncher.ui.components.TokitoDriverGuardNotice
+import com.movtery.zalithlauncher.ui.components.MicrosoftLoginOverlay
 import com.movtery.zalithlauncher.ui.components.PlagFlameOverlay
 import com.movtery.zalithlauncher.ui.components.PlagIntro
 import com.movtery.zalithlauncher.ui.components.PlagIntroOverlay
@@ -484,6 +485,9 @@ class MainActivity : BaseAppCompatActivity() {
                             }
                         )
                     }
+
+                    //Plag Launcher r0.2.6: the floating window of the Microsoft sign-in
+                    MicrosoftLoginOverlay()
 
                     //Plag Launcher: the opening video, over everything (the entry screen waits for it)
                     PlagIntroOverlay()

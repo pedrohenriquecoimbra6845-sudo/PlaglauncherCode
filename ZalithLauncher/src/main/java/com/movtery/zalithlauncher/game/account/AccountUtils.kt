@@ -40,6 +40,7 @@ import com.movtery.zalithlauncher.game.account.microsoft.MinecraftProfileExcepti
 import com.movtery.zalithlauncher.game.account.microsoft.NotPurchasedMinecraftException
 import com.movtery.zalithlauncher.game.account.microsoft.XboxLoginException
 import com.movtery.zalithlauncher.game.account.microsoft.fetchDeviceCodeResponse
+import com.movtery.zalithlauncher.ui.components.TokitoMicrosoftLogin
 import com.movtery.zalithlauncher.game.account.microsoft.getTokenResponse
 import com.movtery.zalithlauncher.game.account.microsoft.microsoftAuthAsync
 import com.movtery.zalithlauncher.game.account.microsoft.toLocal
@@ -145,32 +146,34 @@ fun microsoftLogin(
                 Toast.LENGTH_SHORT
             )
             if (useSystemBrowser) {
-                toSystemBrowser(deviceCode.verificationUrl)
+                toSystemBrowser(TokitoMicrosoftLogin.withCode(deviceCode.verificationUrl, deviceCode.userCode))
             } else {
-                toWeb(deviceCode.verificationUrl)
+                //Plag Launcher r0.2.6: a floating window over the launcher, with the code already filled in
+                TokitoMicrosoftLogin.open(deviceCode.verificationUrl, deviceCode.userCode)
             }
             task.updateProgress(-1f)
             task.updateMessage(androidText(R.string.account_microsoft_get_token, deviceCode.userCode))
-            val tokenResponse = getTokenResponse(deviceCode, coroutineContext) { time ->
-                if (useSystemBrowser) {
-                    //验证在系统浏览器中进行
-                    false
-                } else {
-                    (!checkIfInWebScreen()).also { exit ->
-                        if (exit && time > 0) {
-                            //如果已退出网页，则视为用户想要退出登录
-                            //弹出提示
-                            Logger.debug(TAG, "User left the web page during device code polling")
-                            showToast(
-                                androidText(R.string.account_microsoft_exit_by_user),
-                                Toast.LENGTH_LONG
-                            )
+            val tokenResponse = try {
+                getTokenResponse(deviceCode, coroutineContext) { time ->
+                    if (useSystemBrowser) {
+                        //验证在系统浏览器中进行
+                        false
+                    } else {
+                        (!TokitoMicrosoftLogin.isOpen()).also { exit ->
+                            if (exit && time > 0) {
+                                //the player closed the floating window: he does not want to sign in
+                                Logger.debug(TAG, "User closed the sign-in window during device code polling")
+                                showToast(
+                                    androidText(R.string.account_microsoft_exit_by_user),
+                                    Toast.LENGTH_LONG
+                                )
+                            }
                         }
                     }
                 }
-            }
-            if (!useSystemBrowser) {
-                backToMain()
+            } finally {
+                //the answer of Microsoft came (or it failed / was cancelled): the window closes by itself
+                if (!useSystemBrowser) TokitoMicrosoftLogin.close()
             }
             val account = microsoftAuth(
                 AuthType.Access,
