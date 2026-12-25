@@ -60,8 +60,12 @@ data class TokitoNotice(
 object TokitoNotices {
     /** Each app reads the file of its own branch (main, preview or plag), so it never gets the notices of another one */
     val NOTICE_URL: String =
-        "https://raw.githubusercontent.com/pedrohenriquecoimbra6845-sudo/Tokito-Laucher/" +
-            Brand.updateBranch + "/tokito-update.json"
+        if (Brand.isPlag) {
+            "https://raw.githubusercontent.com/pedrohenriquecoimbra6845-sudo/PlaglauncherCode/plag-r003/tokito-update.json"
+        } else {
+            "https://raw.githubusercontent.com/pedrohenriquecoimbra6845-sudo/Tokito-Laucher/" +
+                Brand.updateBranch + "/tokito-update.json"
+        }
 
     private const val CHECK_INTERVAL_MS = 4L * 60L * 60L * 1000L
 
