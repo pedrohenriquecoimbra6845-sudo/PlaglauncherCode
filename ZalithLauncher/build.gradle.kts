@@ -25,8 +25,8 @@ val launcherBrand = project.findProperty("launcher_brand") as? String ?: "tokito
 
 // Plag Launcher release version. Keep in sync with the published GitHub Release.
 val launcherVersionCode = 207
-//"r0.2.5-Christmas" is shown as "r0.2.5 Christmas" (Brand.versionLabel); the hyphen keeps the name of the APK and the JVM arguments free of spaces
-val launcherVersionName = "r0.2.6-2027"
+//"r0.2.6-New-Year" is shown as "r0.2.6 New Year" (Brand.versionLabel); the hyphens keep the name of the APK and the JVM arguments free of spaces
+val launcherVersionName = "r0.2.6-New-Year"
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
 val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
@@ -144,14 +144,9 @@ android {
         versionCode = launcherVersionCode
         versionName = launcherVersionName
         manifestPlaceholders["launcher_name"] = launcherAPPName
-        //Plag Launcher: the icon of the app. "natal" = the Christmas photo (temporary, December to January 6),
-        //"default" = the P. Android cannot swap the icon of the home screen by date without risking that it
-        //disappears, so the season is chosen here (launcher_icon_set in gradle.properties) when a release is built.
-        val iconSet = project.findProperty("launcher_icon_set") as? String ?: "default"
-        manifestPlaceholders["launcher_icon"] =
-            if (iconSet == "natal") "@mipmap/ic_launcher_natal" else "@mipmap/ic_launcher"
-        manifestPlaceholders["launcher_icon_round"] =
-            if (iconSet == "natal") "@mipmap/ic_launcher_natal_round" else "@mipmap/ic_launcher_round"
+        //Plag Launcher r0.2.6 New Year: the icon of the app is the P with the fireworks (minSdk 26: the adaptive icon is enough)
+        manifestPlaceholders["launcher_icon"] = "@mipmap/ic_plag_newyear"
+        manifestPlaceholders["launcher_icon_round"] = "@mipmap/ic_plag_newyear"
         buildConfigField("String", "BRAND", "\"$launcherBrand\"")
     }
 
