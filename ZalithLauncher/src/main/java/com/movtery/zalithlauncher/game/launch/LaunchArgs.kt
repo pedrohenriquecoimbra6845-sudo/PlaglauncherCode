@@ -187,7 +187,8 @@ class LaunchArgs(
         val argsList: MutableList<String> = ArrayList()
 
         if (account.isLocalAccount()) {
-            if (account.hasSkinFile) {
+            //Plag Launcher r0.2.5: also when the account has only a cape (skin and cape come to the game without the mod)
+            if (account.hasSkinFile || account.getCapeFile().isFile) {
                 //该离线账号拥有本地皮肤，启用离线yggdrasil服务器
                 offlineServer.start()
                 offlineServer.addCharacter(account)

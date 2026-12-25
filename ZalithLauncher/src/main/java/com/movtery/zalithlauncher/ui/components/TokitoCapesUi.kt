@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +25,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -60,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -70,7 +76,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.path.PathManager
+import com.movtery.zalithlauncher.tokito.OfficialCape
 import com.movtery.zalithlauncher.tokito.TokitoCapes
+import com.movtery.zalithlauncher.tokito.TokitoMojangCapes
 import com.movtery.zalithlauncher.tokito.TokitoSkins
 import com.movtery.zalithlauncher.ui.theme.plagDialogPanel
 import kotlinx.coroutines.Dispatchers
@@ -237,9 +245,141 @@ fun CapeFace(file: File, modifier: Modifier = Modifier) {
     }
 }
 
+/** True when the two files have the same bytes (the skin or the cape of the account is this one). Small files only. */
+@Composable
+internal fun rememberSameFile(a: File?, b: File?, key: Any?): Boolean {
+    val same by produceState(false, a, b, key) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                a != null && b != null && a.isFile && b.isFile && a.length() == b.length() && a.readBytes().contentEquals(b.readBytes())
+            }.getOrDefault(false)
+        }
+    }
+    return same
+}
+
+/** What happens to the picture of an official cape: it is downloaded the first time */
+private sealed interface CapeLoad {
+    data object Loading : CapeLoad
+    data object Failed : CapeLoad
+    data class Ready(val file: File) : CapeLoad
+}
+
+/** A card of a cape: a tap anywhere on it puts the cape on the account; the one that is on the account has a colored border */
+@Composable
+private fun CapeTileFrame(
+    name: String,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+    face: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier
+            .width(92.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+            .border(
+                if (isCurrent) 3.dp else 1.dp,
+                if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape
+            )
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        face()
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp),
+            text = name,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp),
+            text = if (isCurrent) stringResource(R.string.plag_in_use) else "",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), content = actions)
+    }
+}
+
+@Composable
+private fun OfficialCapeTile(
+    cape: OfficialCape,
+    account: Account?,
+    appliedCount: Int,
+    onUse: (File) -> Unit,
+    onEdit: (File) -> Unit
+) {
+    var attempt by remember { mutableIntStateOf(0) }
+    val load by produceState<CapeLoad>(
+        TokitoMojangCapes.cached(cape)?.let { CapeLoad.Ready(it) } ?: CapeLoad.Loading,
+        cape,
+        attempt
+    ) {
+        if (value !is CapeLoad.Ready) {
+            value = CapeLoad.Loading
+            val file = TokitoMojangCapes.fetch(cape)
+            value = if (file != null) CapeLoad.Ready(file) else CapeLoad.Failed
+        }
+    }
+    val ready = (load as? CapeLoad.Ready)?.file
+    val isCurrent = rememberSameFile(ready, account?.getCapeFile(), appliedCount)
+    CapeTileFrame(
+        name = cape.name,
+        isCurrent = isCurrent,
+        onClick = {
+            when (val state = load) {
+                is CapeLoad.Ready -> onUse(state.file)
+                CapeLoad.Failed -> attempt++
+                CapeLoad.Loading -> {}
+            }
+        },
+        face = {
+            Box(modifier = Modifier.size(width = 50.dp, height = 80.dp), contentAlignment = Alignment.Center) {
+                when (val state = load) {
+                    is CapeLoad.Ready -> CapeFace(file = state.file, modifier = Modifier.fillMaxSize())
+                    CapeLoad.Loading -> CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    CapeLoad.Failed -> Text(
+                        text = stringResource(R.string.plag_cape_unavailable),
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        },
+        actions = {
+            if (ready != null) {
+                IconButton(modifier = Modifier.size(32.dp), onClick = { onEdit(ready) }) {
+                    Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = painterResource(R.drawable.ic_edit_outlined),
+                        contentDescription = stringResource(R.string.plag_cape_paint)
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.size(32.dp))
+            }
+        }
+    )
+}
+
 /**
- * The Capes category of the Skins window: import a PNG, make a cape from a photo, paint one in the launcher, and put it on the
- * account (only Offline and TokiAuth accounts take local capes).
+ * The Capes category of the Skins window. Two parts: "Minhas capas" (import a PNG, make a cape from a photo, paint one in the
+ * launcher) and "Capas da Mojang" (the official capes of Minecraft). A tap on a cape puts it on the account at once (only Offline
+ * and TokiAuth accounts take local capes). The game shows it without any mod (see OfflineYggdrasilServer).
  */
 @Composable
 fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit) {
@@ -249,6 +389,10 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
     var busy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<File?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    //0 = my capes, 1 = capes of Mojang
+    var tab by remember { mutableIntStateOf(0) }
+    //goes up every time a cape is put on or taken off the account, to draw the marks "in use" again
+    var appliedCount by remember { mutableIntStateOf(0) }
 
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !busy) {
@@ -273,9 +417,37 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
         }
     }
 
+    fun use(file: File) {
+        val target = account
+        if (target == null || !local) {
+            onMessage(context.getString(R.string.plag_cape_failed))
+            return
+        }
+        if (busy) return
+        busy = true
+        scope.launch {
+            val done = TokitoCapes.apply(target, file)
+            if (done) appliedCount++
+            onMessage(context.getString(if (done) R.string.plag_cape_applied else R.string.plag_cape_failed))
+            busy = false
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CheckChip(
+                selected = tab == 0,
+                onClick = { tab = 0 },
+                label = { Text(text = stringResource(R.string.plag_capes_tab_mine)) }
+            )
+            CheckChip(
+                selected = tab == 1,
+                onClick = { tab = 1 },
+                label = { Text(text = stringResource(R.string.plag_capes_tab_mojang)) }
+            )
+        }
         Text(
-            text = stringResource(R.string.plag_capes_note),
+            text = stringResource(if (tab == 0) R.string.plag_capes_note else R.string.plag_capes_mojang_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -284,14 +456,16 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilledTonalButton(enabled = !busy, onClick = { importPicker.launch(arrayOf("image/png")) }) {
-                Text(text = stringResource(R.string.plag_cape_import))
-            }
-            FilledTonalButton(enabled = !busy, onClick = { photoPicker.launch(arrayOf("image/*")) }) {
-                Text(text = stringResource(R.string.plag_cape_photo))
-            }
-            FilledTonalButton(enabled = !busy, onClick = { editing = null; showEditor = true }) {
-                Text(text = stringResource(R.string.plag_cape_paint))
+            if (tab == 0) {
+                FilledTonalButton(enabled = !busy, onClick = { importPicker.launch(arrayOf("image/png")) }) {
+                    Text(text = stringResource(R.string.plag_cape_import))
+                }
+                FilledTonalButton(enabled = !busy, onClick = { photoPicker.launch(arrayOf("image/*")) }) {
+                    Text(text = stringResource(R.string.plag_cape_photo))
+                }
+                FilledTonalButton(enabled = !busy, onClick = { editing = null; showEditor = true }) {
+                    Text(text = stringResource(R.string.plag_cape_paint))
+                }
             }
             OutlinedButton(
                 enabled = local && !busy,
@@ -300,6 +474,7 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
                     busy = true
                     scope.launch {
                         val done = TokitoCapes.remove(target)
+                        if (done) appliedCount++
                         onMessage(context.getString(if (done) R.string.plag_cape_removed else R.string.plag_cape_failed))
                         busy = false
                     }
@@ -311,7 +486,24 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
         if (busy) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
-        if (capes.isEmpty()) {
+
+        if (tab == 1) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                TokitoMojangCapes.all.forEach { cape ->
+                    OfficialCapeTile(
+                        cape = cape,
+                        account = account,
+                        appliedCount = appliedCount,
+                        onUse = { use(it) },
+                        onEdit = { editing = it; showEditor = true }
+                    )
+                }
+            }
+        } else if (capes.isEmpty()) {
             Text(
                 text = stringResource(R.string.plag_cape_empty),
                 style = MaterialTheme.typography.bodyMedium,
@@ -324,41 +516,14 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 capes.forEach { file ->
-                    Column(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CapeFace(file = file, modifier = Modifier.size(width = 50.dp, height = 80.dp))
-                        Text(
-                            modifier = Modifier.size(width = 70.dp, height = 16.dp),
-                            text = TokitoCapes.nameOf(file),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            FilledTonalButton(
-                                enabled = local && !busy,
-                                onClick = {
-                                    val target = account ?: return@FilledTonalButton
-                                    busy = true
-                                    scope.launch {
-                                        val done = TokitoCapes.apply(target, file)
-                                        onMessage(context.getString(if (done) R.string.plag_cape_applied else R.string.plag_cape_failed))
-                                        busy = false
-                                    }
-                                }
-                            ) {
-                                Text(text = stringResource(R.string.plag_cape_use), style = MaterialTheme.typography.labelSmall)
-                            }
-                            IconButton(
-                                modifier = Modifier.size(36.dp),
-                                onClick = { editing = file; showEditor = true }
-                            ) {
+                    val isCurrent = rememberSameFile(file, account?.getCapeFile(), appliedCount)
+                    CapeTileFrame(
+                        name = TokitoCapes.nameOf(file),
+                        isCurrent = isCurrent,
+                        onClick = { use(file) },
+                        face = { CapeFace(file = file, modifier = Modifier.size(width = 50.dp, height = 80.dp)) },
+                        actions = {
+                            IconButton(modifier = Modifier.size(32.dp), onClick = { editing = file; showEditor = true }) {
                                 Icon(
                                     modifier = Modifier.size(18.dp),
                                     painter = painterResource(R.drawable.ic_edit_outlined),
@@ -366,7 +531,7 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
                                 )
                             }
                             IconButton(
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(32.dp),
                                 onClick = {
                                     TokitoCapes.delete(file)
                                     capes = TokitoCapes.list()
@@ -379,7 +544,7 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
                                 )
                             }
                         }
-                    }
+                    )
                 }
             }
         }
@@ -388,119 +553,25 @@ fun CapesSection(account: Account?, local: Boolean, onMessage: (String) -> Unit)
     if (showEditor) {
         CapeEditorDialog(
             initial = editing,
-            onSaved = {
+            account = account,
+            local = local,
+            onSaved = { saved, applied ->
                 capes = TokitoCapes.list()
-                onMessage(context.getString(R.string.plag_cape_saved))
+                if (applied) appliedCount++
+                onMessage(
+                    context.getString(
+                        when {
+                            !saved -> R.string.plag_cape_save_failed
+                            applied -> R.string.plag_cape_applied
+                            else -> R.string.plag_cape_saved
+                        }
+                    )
+                )
                 showEditor = false
+                //the painted cape is in "Minhas capas"
+                if (saved) tab = 0
             },
             onDismiss = { showEditor = false }
         )
     }
-}
-
-private val CapePalette = listOf(
-    0xFFFFFFFF, 0xFF000000, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
-    0xFF1E88E5, 0xFF8E24AA, 0xFFEC407A, 0xFF6D4C41, 0xFF9E9E9E, 0x00000000
-).map { it.toInt() }
-
-/** A small painter for the face of a cape: 10x16 pixels, a palette, tap or drag to paint (the last color is the eraser) */
-@Composable
-private fun CapeEditorDialog(initial: File?, onSaved: () -> Unit, onDismiss: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val pixels = remember {
-        mutableStateListOf<Int>().apply {
-            val start = initial?.let { TokitoCapes.readFace(it) }
-            if (start != null) addAll(start.toList()) else repeat(TokitoCapes.FACE_W * TokitoCapes.FACE_H) { add(0xFF2B2B2B.toInt()) }
-        }
-    }
-    var selected by remember { mutableIntStateOf(CapePalette[2]) }
-    var name by remember { mutableStateOf(initial?.let { TokitoCapes.nameOf(it) } ?: "") }
-    var saving by remember { mutableStateOf(false) }
-    val cell = 16.dp
-    val cellPx = with(LocalDensity.current) { cell.toPx() }
-
-    fun paint(position: Offset) {
-        val x = (position.x / cellPx).toInt()
-        val y = (position.y / cellPx).toInt()
-        if (x in 0 until TokitoCapes.FACE_W && y in 0 until TokitoCapes.FACE_H) {
-            pixels[y * TokitoCapes.FACE_W + x] = selected
-        }
-    }
-
-    SimpleAlertDialog(
-        title = stringResource(R.string.plag_cape_editor_title),
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Canvas(
-                    modifier = Modifier
-                        .size(width = cell * TokitoCapes.FACE_W, height = cell * TokitoCapes.FACE_H)
-                        .pointerInput(Unit) { detectTapGestures { paint(it) } }
-                        .pointerInput(Unit) {
-                            detectDragGestures(onDragStart = { paint(it) }, onDrag = { change, _ -> paint(change.position) })
-                        }
-                ) {
-                    for (i in pixels.indices) {
-                        val x = (i % TokitoCapes.FACE_W) * cellPx
-                        val y = (i / TokitoCapes.FACE_W) * cellPx
-                        val color = pixels[i]
-                        //a transparent pixel is shown as a checker
-                        val checker = if (((i % TokitoCapes.FACE_W) + (i / TokitoCapes.FACE_W)) % 2 == 0) Color(0xFF5A5A5A) else Color(0xFF3C3C3C)
-                        drawRect(checker, Offset(x, y), Size(cellPx, cellPx))
-                        if (android.graphics.Color.alpha(color) > 0) {
-                            drawRect(Color(color), Offset(x, y), Size(cellPx, cellPx))
-                        }
-                    }
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    CapePalette.forEach { color ->
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (android.graphics.Color.alpha(color) > 0) Color(color) else Color(0xFF5A5A5A))
-                                .border(
-                                    if (selected == color) 3.dp else 1.dp,
-                                    if (selected == color) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                    RoundedCornerShape(6.dp)
-                                )
-                                .pointerInput(color) { detectTapGestures { selected = color } }
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = name,
-                    onValueChange = { name = it.take(24) },
-                    singleLine = true,
-                    label = { Text(text = stringResource(R.string.plag_cape_name_hint)) }
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
-                        enabled = !saving,
-                        onClick = {
-                            saving = true
-                            scope.launch {
-                                TokitoCapes.save(pixels.toIntArray(), name.ifBlank { "cape" })
-                                saving = false
-                                onSaved()
-                            }
-                        }
-                    ) {
-                        Text(text = stringResource(R.string.plag_cape_save))
-                    }
-                    OutlinedButton(onClick = { for (i in pixels.indices) pixels[i] = 0 }) {
-                        Text(text = stringResource(R.string.plag_cape_clear))
-                    }
-                }
-            }
-        },
-        onDismiss = onDismiss
-    )
 }

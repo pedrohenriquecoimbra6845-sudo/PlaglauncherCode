@@ -28,7 +28,8 @@ private const val TAG = "TokitoCapes"
  * Plag Launcher r0.2.5: the Capes category. A library of capes (PNG, 64x32 or a multiple of it) that can be put on the Offline and
  * TokiAuth accounts; a cape can be imported, made from a photo or painted in the launcher itself (see CapeEditorDialog).
  *
- * The capes of Mojang are not bundled here (they are Mojang's art): the player brings the PNG of the cape that he wants.
+ * The official capes are not bundled here (they are Mojang's art): the list "Capas da Mojang" (see TokitoMojangCapes) downloads each
+ * picture from the texture server of Mojang. The game shows the cape of the account without any mod (OfflineYggdrasilServer).
  */
 object TokitoCapes {
     private const val MAX_CAPES = 40
@@ -125,11 +126,15 @@ object TokitoCapes {
     }
 
     /** Saves a cape painted from the 10x16 pixels of its face (ARGB) */
-    suspend fun save(face: IntArray, name: String): File? = withContext(Dispatchers.IO) {
-        if (face.size != FACE_W * FACE_H || list().size >= MAX_CAPES) return@withContext null
+    suspend fun save(face: IntArray, name: String, replace: File? = null): File? = withContext(Dispatchers.IO) {
+        if (face.size != FACE_W * FACE_H) return@withContext null
+        val clean = sanitize(name)
+        //editing one of the capes of the library with the same name: it is saved over the old one
+        val same = replace?.takeIf { it.isFile && it.nameWithoutExtension == clean && it.parentFile?.absolutePath == dir.absolutePath }
+        if (same == null && list().size >= MAX_CAPES) return@withContext null
         try {
             dir.mkdirs()
-            val file = uniqueFile(sanitize(name))
+            val file = same ?: uniqueFile(clean)
             file.outputStream().use { buildTexture(face).compress(Bitmap.CompressFormat.PNG, 100, it) }
             file
         } catch (e: CancellationException) {
