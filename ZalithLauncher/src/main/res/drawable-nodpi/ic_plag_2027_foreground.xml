@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:fillColor="#000000" android:pathData="M0,0h512v512h-512z"/>
+    <!-- Purple fireworks -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#D52BFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M150,145 L55,120 M150,145 L75,175 M150,145 L95,215 M150,145 L125,45 M150,145 L180,38 M150,145 L225,72 M150,145 L255,130 M150,145 L245,185 M150,145 L205,235 M150,145 L145,265 M150,145 L95,250 M150,145 L45,205"/>
+    <path android:fillColor="#F7D7FF" android:pathData="M150,136a9,9 0,1 0,0 18a9,9 0,1 0,0 -18"/>
+    <!-- Gold fireworks -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFB52E" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M380,145 L290,90 M380,145 L315,55 M380,145 L365,30 M380,145 L420,45 M380,145 L470,80 M380,145 L495,140 M380,145 L480,195 M380,145 L445,235 M380,145 L390,265 M380,145 L335,235 M380,145 L285,190"/>
+    <path android:fillColor="#FFF0C5" android:pathData="M371,136a9,9 0,1 0,18 0a9,9 0,1 0,-18 0"/>
+    <!-- Red fireworks -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FF3D43" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M100,350 L35,310 M100,350 L45,370 M100,350 L60,420 M100,350 L100,275 M100,350 L145,280 M100,350 L175,325 M100,350 L175,380 M100,350 L145,430 M100,350 L95,455 M100,350 L50,430"/>
+    <path android:fillColor="#FFE0E0" android:pathData="M92,342a8,8 0,1 0,16 0a8,8 0,1 0,-16 0"/>
+    <!-- White fireworks -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8E9FF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M410,365 L355,295 M410,365 L390,275 M410,365 L455,285 M410,365 L485,335 M410,365 L490,390 M410,365 L460,450 M410,365 L410,480 M410,365 L365,455 M410,365 L330,400 M410,365 L340,345"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M402,357a8,8 0,1 0,16 0a8,8 0,1 0,-16 0"/>
+    <!-- small colored sparks -->
+    <path android:fillColor="#D52BFF" android:pathData="M265,72h4v20h-4zM257,80h20v4h-20z"/>
+    <path android:fillColor="#FFB52E" android:pathData="M270,420h4v20h-4zM262,428h20v4h-20z"/>
+    <path android:fillColor="#FF3D43" android:pathData="M300,45h4v14h-4zM295,50h14v4h-14z"/>
+    <!-- Original Plag geometric P mark -->
+    <path android:fillColor="#FFFFFF" android:pathData="M198,145 L333,222 L333,340 L253,386 L253,270 L198,238 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M160,252 L235,295 L235,438 L160,395 Z"/>
+</vector>
