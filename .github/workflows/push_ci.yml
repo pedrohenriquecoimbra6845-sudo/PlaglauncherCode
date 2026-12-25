@@ -24,9 +24,9 @@ jobs:
   Build:
     uses: ./.github/workflows/build.yml
     with:
-      # Pushes keep producing the signed Release. Manual runs default to Debug
-      # so testing does not depend on, or replace, the original Release key.
-      variant: ${{ inputs.variant || 'Release' }}
+      # Pushes build Debug by default to avoid the unavailable legacy Release keystore.
+      # Release remains selectable manually when the original signing credentials are configured.
+      variant: ${{ inputs.variant || 'Debug' }}
     secrets:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
