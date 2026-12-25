@@ -55,6 +55,8 @@ object TokitoUncap {
 
     /** Called when the game starts, before the options are saved (see [TokitoPerf.applyGameOptions]). */
     fun applyToOptions(version: Version) {
+        runCatching { PlagBridge.start(version.getGameDir()) }
+            .onFailure { Logger.warning(TAG, "Could not start the bridge to the mod", it) }
         runCatching { MCOptions.set("inactivityFpsLimit", "\"minimized\"") }
             .onFailure { Logger.warning(TAG, "Could not set the inactivity limit of the game", it) }
         runCatching { applyInternal(version) }
