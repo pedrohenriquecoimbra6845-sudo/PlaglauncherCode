@@ -384,15 +384,6 @@ fun MainScreen(
                 festivals = festivals.filterNot { it == Festival.CHRISTMAS },
                 modifier = Modifier.fillMaxSize().zIndex(40f)
             )
-            val xmasSnow = AllSettings.christmasSnow.state
-            val xmasLights = AllSettings.christmasLights.state
-            if (Festival.CHRISTMAS in festivals && AllSettings.christmasAnimation.state && (xmasSnow || xmasLights)) {
-                ChristmasLightsOverlay(
-                    modifier = Modifier.fillMaxSize().zIndex(50f),
-                    snow = xmasSnow,
-                    lights = xmasLights
-                )
-            }
         }
 
         //Plag Launcher: the island of the music floats over the whole launcher while a song is loaded

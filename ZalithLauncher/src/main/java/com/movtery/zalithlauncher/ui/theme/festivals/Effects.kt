@@ -50,11 +50,10 @@ fun FestivalEffects(
     modifier: Modifier = Modifier,
 ) {
     val enableEffects = AllSettings.launcherFestivalEffects.state
-    val christmasEnabled = AllSettings.christmasAnimation.state
-    val snowEnabled = AllSettings.christmasSnow.state
-    val effectTypes = remember(festivals, christmasEnabled, snowEnabled) {
-        FestivalEffectType.of(festivals).filter { type ->
-            type != FestivalEffectType.SNOW || (christmasEnabled && snowEnabled)
+    // Plag Launcher: Christmas snow and blinking lights are removed from the launcher overlay.
+    val effectTypes = remember(festivals) {
+        FestivalEffectType.of(festivals).filterNot { type ->
+            type == FestivalEffectType.SNOW
         }
     }
     if (!enableEffects || effectTypes.isEmpty()) return
