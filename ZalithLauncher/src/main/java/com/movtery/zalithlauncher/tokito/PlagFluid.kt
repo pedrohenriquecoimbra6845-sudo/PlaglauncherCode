@@ -84,6 +84,11 @@ object PlagFluid {
 
     /** Highest refresh rate request for the launcher window, independent of the game's FPS/Hz settings. */
     fun applyMaxHz(activity: Activity) {
+        //Summer mode: the system chooses the refresh rate of the menu again (the highest rate is a source of heat)
+        if (TokitoSummer.on()) {
+            clearWindowRate(activity.window)
+            return
+        }
         runCatching {
             val shown = displayOf(activity) ?: return
             val best = DisplayRates.sameResolutionModes(shown)

@@ -256,7 +256,8 @@ class LaunchArgs(
             if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
                 argsList.add("-Dmax.bg.threads=${AllSettings.LIGHT_CHUNK_WORKERS}")
             }
-        } else if (AllSettings.perfMobileGluesFix.getValue() || AllSettings.antiStutterLevel.getValue() >= 3) {
+        } else {
+            //the AntiStutter is always at its maximum: fewer background workers, so the chunks that load do not flood the CPU
             if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
                 val workers = (java.lang.Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
                 argsList.add("-Dmax.bg.threads=$workers")

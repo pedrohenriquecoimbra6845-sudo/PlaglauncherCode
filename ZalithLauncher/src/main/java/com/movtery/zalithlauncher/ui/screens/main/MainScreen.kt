@@ -101,6 +101,7 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.PlagFrameKeeper
 import com.movtery.zalithlauncher.ui.components.PlagRestOverlay
+import com.movtery.zalithlauncher.ui.components.PlagSummerEffect
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.TokitoReleaseUpdateDialog
@@ -402,6 +403,9 @@ fun MainScreen(
 
         //Plag Launcher: the Rest mode (black screen, lowest brightness) over everything
         PlagRestOverlay()
+
+        //Plag Launcher: Summer mode (cooling): holds the brightness low while it is on (the Rest mode wins while it is on)
+        PlagSummerEffect()
     }
 }
 

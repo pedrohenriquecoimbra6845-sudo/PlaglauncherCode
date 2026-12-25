@@ -11,6 +11,8 @@
 #include <stdlib.h>
 #include <sched.h>
 #include <string.h>
+#include <errno.h>
+#include <jni.h>
 
 #define FREQ_MAX 256
 void bigcore_format_cpu_path(char* buffer, unsigned int cpu_core) {
@@ -52,4 +54,36 @@ void bigcore_set_affinity() {
     }else{
         printf("bigcore: forced current thread onto big core\n");
     }
+}
+
+/**
+ * Plag Launcher: pins ONE thread of this process (tid) to the cores of a bit mask (bit n = cpu n). Used to keep the threads that
+ * build and generate chunks on the weaker cores, so the strong core stays free for the thread that draws the frames.
+ * Returns 0 when it worked, or the errno.
+ */
+JNIEXPORT jint JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setThreadCpuMask(JNIEnv* env, jclass clazz, jint tid, jlong mask) {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    int count = 0;
+    for (int i = 0; i < 63; i++) {
+        if ((((unsigned long long) mask) >> i) & 1ULL) {
+            CPU_SET(i, &set);
+            count++;
+        }
+    }
+    if (count == 0) return EINVAL;
+    if (sched_setaffinity((pid_t) tid, sizeof(set), &set) != 0) return errno;
+    return 0;
+}
+
+/** The cores that a thread of this process may run on, as a bit mask (0 when it could not be read) */
+JNIEXPORT jlong JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_getThreadCpuMask(JNIEnv* env, jclass clazz, jint tid) {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    if (sched_getaffinity((pid_t) tid, sizeof(set), &set) != 0) return 0;
+    unsigned long long mask = 0;
+    for (int i = 0; i < 63; i++) {
+        if (CPU_ISSET(i, &set)) mask |= (1ULL << i);
+    }
+    return (jlong) mask;
 }

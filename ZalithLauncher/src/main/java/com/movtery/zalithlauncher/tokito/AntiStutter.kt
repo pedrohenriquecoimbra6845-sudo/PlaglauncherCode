@@ -118,8 +118,8 @@ object AntiStutter {
     fun level(): Int {
         //while the recording tests a level, only that level counts (the help of the FPS Estável would spoil the measure)
         if (forced >= 0) return forced.coerceIn(LEVEL_OFF, LEVEL_MAX)
-        //the FPS Estável raises the level for a few seconds when the FPS falls under the floor of its band
-        return maxOf(AllSettings.antiStutterLevel.getValue(), FpsStabilizer.assistLevel()).coerceIn(LEVEL_OFF, LEVEL_MAX)
+        //r0.2.5: no option any more. The camera and the chunks always get the strongest help (the saved level is ignored)
+        return LEVEL_MAX
     }
 
     /** The game (process of the game) is running: the camera option and the recording can work */

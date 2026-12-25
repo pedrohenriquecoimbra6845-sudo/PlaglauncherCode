@@ -27,6 +27,8 @@ import com.movtery.zalithlauncher.tokito.TokitoThreadBoost
 import com.movtery.zalithlauncher.tokito.TokitoStats
 import com.movtery.zalithlauncher.tokito.TokitoVoiceBridge
 import com.movtery.zalithlauncher.tokito.TokitoPerf
+import com.movtery.zalithlauncher.tokito.TokitoCapture
+import com.movtery.zalithlauncher.tokito.TokitoSummer
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -462,6 +464,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        //Plag Launcher: Android 15+ tells when the screen is being recorded
+        TokitoCapture.start(this)
         useSurfaceView = AllSettings.perfSurfaceView.getValue()
         //加载渲染器
         Renderers.init()
@@ -597,6 +601,19 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                 //游戏内菜单切换“请求最高刷新率”后自动重应用策略
                 LaunchedEffect(AllSettings.requestMaxRefreshRate.state) {
                     applyMaxRefreshRatePolicy()
+                }
+                //Plag Launcher: Summer mode holds the brightness low; Summer mode and a recording or live ask for the steady clock
+                val summerOn = TokitoSummer.on()
+                val steadyClock = summerOn || TokitoCapture.lightActive()
+                LaunchedEffect(summerOn) {
+                    val w = window
+                    if (w != null) {
+                        if (summerOn) TokitoSummer.applyBrightness(w, this@VMActivity) else TokitoSummer.clearBrightness(w)
+                    }
+                }
+                LaunchedEffect(steadyClock) {
+                    val keep = AllSettings.sustainedPerformance.getValue() || OptimizationProfile.wantsSustainedPerformance()
+                    runCatching { window?.setSustainedPerformanceMode(steadyClock || keep) }
                 }
                 Screen {
                     withHandler {
@@ -765,6 +782,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     }
 
     override fun onDestroy() {
+        TokitoCapture.stop()
         TokitoStats.flush()
         fpsGovernor?.stop()
         fpsGovernor = null
@@ -1074,6 +1092,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
      * next events as soon as they come, not grouped with the screen frames.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        //Plag Launcher: the finger is on the screen (the camera moves): the ADPF hint of the game is sent faster and "a little late"
+        TokitoPerf.lastTouchUptime = android.os.SystemClock.uptimeMillis()
         if (ev.actionMasked == MotionEvent.ACTION_DOWN && TokitoPerf.zeroLatencyTouch()) {
             runCatching { window.decorView.requestUnbufferedDispatch(ev) }
         }

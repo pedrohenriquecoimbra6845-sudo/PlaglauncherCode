@@ -177,10 +177,14 @@ object TokitoPerf {
      * The "Clean" menu: 0 = automatic (only on a weak or old phone), 1 = always, 2 = never.
      * It is a state read, so what depends on it changes by itself when the player picks another option.
      */
-    fun cleanMenu(): Boolean = when (AllSettings.plagCleanMenuMode.state) {
-        1 -> true
-        2 -> false
-        else -> weakDevice
+    fun cleanMenu(): Boolean {
+        //Summer mode and a recording or live (lighten option) always give the clean menu, whatever the choice above is
+        if (TokitoSummer.on() || TokitoCapture.lightActive()) return true
+        return when (AllSettings.plagCleanMenuMode.state) {
+            1 -> true
+            2 -> false
+            else -> weakDevice
+        }
     }
 
     /** Blur glass, scrollbars and the like are skipped in the Clean menu. The heat of the phone does not change this. */

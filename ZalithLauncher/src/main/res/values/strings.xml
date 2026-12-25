@@ -3584,8 +3584,8 @@
     <string name="plag_thermal_shutdown">Shutdown</string>
     <string name="plag_thermal_unknown">Not reported by this phone</string>
     <string name="plag_capture_title">Recording and live</string>
-    <string name="plag_capture_summary_new">When the screen is being recorded or a live goes out, the game limits itself to 60 FPS, the screen goes to 60 Hz and the clock is kept steady, so the video does not stutter. Your FPS mode is never changed. This phone tells by itself.</string>
-    <string name="plag_capture_summary_old">On this Android the launcher cannot tell by itself that you are recording. Turn the preset on by hand in the game menu (Performance tab). Your FPS mode is never changed.</string>
+    <string name="plag_capture_summary_new">While the screen is recorded or a live is on, the launcher stops the blur, the moving backgrounds and the animated bars, and the game asks Android for the steady clock, so the video does not stutter. Your FPS is never limited. This phone tells by itself.</string>
+    <string name="plag_capture_summary_old">On this Android the launcher cannot tell by itself that you are recording. Turn it on by hand below. Your FPS is never limited.</string>
     <string name="boot_steps_title">Steps</string>
     <string name="boot_percent">%1$d%%</string>
     <string name="boot_last_time">Last time: %1$d s</string>
@@ -4310,4 +4310,13 @@
     <string name="plag_capes_mojang_note">The official capes of Minecraft. The pictures are downloaded from the server of Mojang when you open this list (they are not inside the launcher). Tap a cape to put it on the account. Only you see it on this phone: other players only see the capes that Mojang gave to their own account.</string>
     <string name="plag_skin_current_cape">Cape on the account</string>
     <string name="plag_tap_to_use">Tap to use</string>
+    <string name="antistutter_always_on">Always at its maximum, no option: the camera gets the exact position of the finger, the threads that build chunks run behind the render thread and stay on the weaker cores of the phone, and the game gets fewer background workers (next start). It never limits the FPS.</string>
+    <string name="plag_summer_button">Summer mode</string>
+    <string name="plag_summer_title">Summer mode (cooling)</string>
+    <string name="plag_summer_summary">Cools the phone as much as software can: holds the screen brightness low, stops the effects of the menu, lets Android choose the refresh rate of the menu and asks for the steady clock in the game. It never limits the FPS of the game.</string>
+    <string name="plag_summer_switch">Summer mode</string>
+    <string name="plag_capture_manual">I am recording or live now</string>
+    <string name="plag_capture_manual_summary">For an Android older than 15, which cannot tell by itself that the screen is being recorded.</string>
+    <string name="plag_capture_status_on">Recording or live detected</string>
+    <string name="plag_capture_status_off">Nothing detected</string>
 </resources>

@@ -72,6 +72,8 @@ import com.movtery.zalithlauncher.tokito.TokitoRestart
 import com.movtery.zalithlauncher.tokito.TokitoStream
 import com.movtery.zalithlauncher.ui.theme.FpsLight
 import com.movtery.zalithlauncher.ui.components.AntiStutterCard
+import com.movtery.zalithlauncher.ui.components.CaptureCard
+import com.movtery.zalithlauncher.ui.components.SummerCard
 import com.movtery.zalithlauncher.ui.components.CleanMenuCard
 import com.movtery.zalithlauncher.ui.components.FpsStableCard
 import com.movtery.zalithlauncher.ui.components.MenuListLayout
@@ -180,6 +182,10 @@ internal fun TokitoPerformancePage(
 
             //Plag Launcher: the "Clean" menu (launcher home and game menu)
             CleanMenuCard(modifier = Modifier.fillMaxWidth())
+
+            //Plag Launcher: Summer mode (cooling) and the optimization of recording and live
+            SummerCard(modifier = Modifier.fillMaxWidth())
+            CaptureCard(modifier = Modifier.fillMaxWidth())
         }
 
         //-------------------------------------------------------------------------------------- what can be changed

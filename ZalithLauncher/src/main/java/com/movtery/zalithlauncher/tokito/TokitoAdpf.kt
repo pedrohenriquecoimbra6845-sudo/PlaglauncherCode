@@ -57,7 +57,8 @@ class TokitoAdpf(private val context: Context) {
         try {
             while (isActive) {
                 //the FPS Estável needs a report every quarter of a second to notice a drop at once
-                delay(if (FpsStabilizer.engaged()) FAST_INTERVAL_MS else SAMPLE_INTERVAL_MS)
+                //also a report every quarter of a second while a finger is on the screen: moving the camera is when the FPS falls
+                delay(if (FpsStabilizer.engaged() || TokitoPerf.touchedRecently(CAMERA_TOUCH_MS)) FAST_INTERVAL_MS else SAMPLE_INTERVAL_MS)
                 val stable = FpsStabilizer.engaged()
                 val wantMax = AntiStutter.level() >= AntiStutter.LEVEL_MAX
                 if (!(AllSettings.perfAdpf.getValue() || wantMax || stable) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -119,7 +120,11 @@ class TokitoAdpf(private val context: Context) {
             hint.updateTargetWorkDuration(target)
             targetNanos = target
         }
-        hint.reportActualWorkDuration((1_000_000_000.0 / fps.coerceAtLeast(1.0)).toLong())
+        var actual = (1_000_000_000.0 / fps.coerceAtLeast(1.0)).toLong()
+        //Camera boost: while the finger moves the camera, the report says that the frame is a little late (at least 30% over the goal),
+        //so Android raises the CPU speed before the FPS falls. It is a hint: it never limits or paces the frames.
+        if (TokitoPerf.touchedRecently(CAMERA_TOUCH_MS)) actual = maxOf(actual, target + target * 3L / 10L)
+        hint.reportActualWorkDuration(actual)
     }
 
     /** The threads of the game that draw: the render thread (and the server thread of the single player world) */
@@ -169,6 +174,8 @@ class TokitoAdpf(private val context: Context) {
         // cadence instead of repeatedly reporting the same stale value four times.
         private const val SAMPLE_INTERVAL_MS = 1000L
         private const val FAST_INTERVAL_MS = 250L
+        /** A touch this recent (ms) counts as "the camera is moving" */
+        private const val CAMERA_TOUCH_MS = 500L
         private const val FPS_SMOOTHING = 0.25
         /** Android 12 or newer is needed */
         fun supported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

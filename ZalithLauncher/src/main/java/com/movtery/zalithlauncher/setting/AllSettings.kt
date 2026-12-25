@@ -1130,6 +1130,20 @@ object AllSettings : SettingsRegistry() {
     val plagAdaptiveUi = boolSetting("plagAdaptiveUi", true)
 
     /**
+     * Plag Launcher: Summer mode (cooling). The launcher menu stops its effects and runs without the frame keeper, the screen
+     * brightness is held at a low level (the screen is the biggest source of heat), and the game asks Android for the steady
+     * clock. It never limits the FPS of the game. See [com.movtery.zalithlauncher.tokito.TokitoSummer].
+     */
+    val plagSummerMode = boolSetting("plagSummerMode", false)
+
+    /**
+     * Plag Launcher: lighten the launcher (blur, moving backgrounds, animated bars) and ask for the steady clock in the game
+     * while the screen is being recorded or a live is on. Never limits the FPS.
+     * See [com.movtery.zalithlauncher.tokito.TokitoCapture].
+     */
+    val plagCaptureLight = boolSetting("plagCaptureLight", true)
+
+    /**
      * Plag Launcher: sharpness of the picture of the game when it is drawn smaller than the screen (the scale of the
      * resolution is under 100%), in percent (0 = off). See [com.movtery.zalithlauncher.tokito.TokitoSharpen].
      */
@@ -1360,7 +1374,7 @@ object AllSettings : SettingsRegistry() {
      * (for example 120 to 130) and, when the FPS falls under the floor of the band, reinforces the priority of the game threads and
      * the ADPF hint at once (see FpsStabilizer). Off by default.
      */
-    val perfFpsStable = boolSetting("perfFpsStable", false)
+    val perfFpsStable = boolSetting("perfFpsStable", true)
 
     /**
      * Plag Launcher (Chat): the servers of the friends chat that this phone is in, as a JSON list

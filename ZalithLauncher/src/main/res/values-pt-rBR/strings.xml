@@ -2057,8 +2057,8 @@
     <string name="plag_thermal_shutdown">Desligando</string>
     <string name="plag_thermal_unknown">Este celular não informa</string>
     <string name="plag_capture_title">Gravação e Live</string>
-    <string name="plag_capture_summary_new">Quando a tela está sendo gravada ou uma live está no ar, o jogo se limita a 60 FPS, a tela vai para 60 Hz e o clock fica estável, para o vídeo não engasgar. O seu modo de FPS nunca é mudado. Este celular avisa sozinho.</string>
-    <string name="plag_capture_summary_old">Neste Android o launcher não consegue saber sozinho que você está gravando. Ligue o preset na mão no menu do jogo (aba Performance). O seu modo de FPS nunca é mudado.</string>
+    <string name="plag_capture_summary_new">Enquanto a tela está sendo gravada ou uma live está no ar, o launcher para o desfoque, os fundos que se mexem e as barras animadas, e o jogo pede o clock estável ao Android, para o vídeo não engasgar. O seu FPS nunca é limitado. Este celular avisa sozinho.</string>
+    <string name="plag_capture_summary_old">Neste Android o launcher não consegue saber sozinho que você está gravando. Ligue na mão abaixo. O seu FPS nunca é limitado.</string>
     <string name="boot_steps_title">Etapas</string>
     <string name="boot_percent">%1$d%%</string>
     <string name="boot_last_time">Da última vez: %1$d s</string>
@@ -2782,4 +2782,13 @@
     <string name="plag_capes_mojang_note">As capas oficiais do Minecraft. As imagens são baixadas do servidor da Mojang quando você abre esta lista (não ficam dentro do launcher). Toque numa capa para colocar na conta. Só você vê no seu celular: os outros jogadores só veem as capas que a Mojang deu para a conta deles.</string>
     <string name="plag_skin_current_cape">Capa na conta</string>
     <string name="plag_tap_to_use">Toque para usar</string>
+    <string name="antistutter_always_on">Sempre no máximo, sem opção: a câmera recebe a posição exata do dedo, as threads que montam chunks rodam atrás da thread que desenha e ficam nos núcleos mais fracos do celular, e o jogo usa menos workers em segundo plano (no próximo início). Nunca limita o FPS.</string>
+    <string name="plag_summer_button">Modo Verão</string>
+    <string name="plag_summer_title">Modo Verão (esfriar)</string>
+    <string name="plag_summer_summary">Esfria o celular o máximo que o software consegue: mantém o brilho da tela baixo, para os efeitos do menu, deixa o Android escolher a taxa de atualização do menu e pede o clock estável no jogo. Nunca limita o FPS do jogo.</string>
+    <string name="plag_summer_switch">Modo Verão</string>
+    <string name="plag_capture_manual">Estou gravando ou em live agora</string>
+    <string name="plag_capture_manual_summary">Para um Android mais velho que o 15, que não consegue saber sozinho que a tela está sendo gravada.</string>
+    <string name="plag_capture_status_on">Gravação ou live detectada</string>
+    <string name="plag_capture_status_off">Nada detectado</string>
 </resources>

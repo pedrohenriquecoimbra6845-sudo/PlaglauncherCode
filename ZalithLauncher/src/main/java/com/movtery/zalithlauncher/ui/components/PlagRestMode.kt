@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.tokito.PlagFluid
 import com.movtery.zalithlauncher.tokito.TokitoPerf
+import com.movtery.zalithlauncher.tokito.TokitoSummer
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -93,6 +95,17 @@ fun PlagStatusCluster(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
+        )
+        //Summer mode (cooling): the sun, lit while the mode is on
+        Icon(
+            painter = painterResource(R.drawable.ic_plag_sun),
+            contentDescription = stringResource(R.string.plag_summer_button),
+            tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            modifier = Modifier
+                .size(30.dp)
+                .clip(shape)
+                .clickable { TokitoSummer.toggle() }
+                .padding(4.dp)
         )
         Icon(
             painter = painterResource(R.drawable.ic_plag_moon),

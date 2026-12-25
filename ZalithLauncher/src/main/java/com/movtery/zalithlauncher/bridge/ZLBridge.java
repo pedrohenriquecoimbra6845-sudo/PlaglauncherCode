@@ -85,6 +85,12 @@ public final class ZLBridge {
     /** Plag Launcher: starts (from zero) or stops the stutter statistics of the frames of the game (see AntiStutter) */
     @Keep public static native void setStallStats(boolean on);
 
+    /** Plag Launcher: pins one thread of the game process to the cores of a bit mask (bit n = cpu n); 0 = done, else errno */
+    @Keep public static native int setThreadCpuMask(int tid, long mask);
+
+    /** Plag Launcher: the cores that a thread may run on, as a bit mask (0 = could not be read) */
+    @Keep public static native long getThreadCpuMask(int tid);
+
     /** Plag Launcher: frames, hitches, ms lost to hitches, worst frame (ms), total ms counted, frames of 50 ms or more */
     @Keep public static native long[] stallStats();
 

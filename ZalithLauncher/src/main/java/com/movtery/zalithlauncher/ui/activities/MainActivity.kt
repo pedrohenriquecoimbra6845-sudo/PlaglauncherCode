@@ -45,6 +45,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.tokito.PlagFluid
 import com.movtery.zalithlauncher.tokito.TokitoPerf
+import com.movtery.zalithlauncher.tokito.TokitoCapture
 import com.movtery.zalithlauncher.tokito.TokiAuthLicense
 import com.movtery.zalithlauncher.tokito.music.TokitoMusic
 import com.movtery.zalithlauncher.context.COPY_LABEL_LINK
@@ -232,6 +233,8 @@ class MainActivity : BaseAppCompatActivity() {
         //Plag Launcher: the screens of the launcher run at the highest refresh rate of the phone (they were locked to 60 Hz),
         //and the launcher lightens its own effects by itself when a frame takes too long (see PlagFluid); the game has its own rate
         PlagFluid.attach(this)
+        //Plag Launcher: Android 15+ tells when the screen is being recorded (the menu is lightened while it is)
+        TokitoCapture.start(this)
         //Prepare the bundled intro video immediately, in parallel with startup work, so the first frame is ready when the overlay is composed.
         if (Brand.isPlag) PlagIntro.preload(applicationContext)
         //处理外部导入
@@ -648,6 +651,7 @@ class MainActivity : BaseAppCompatActivity() {
         fmEventRegistrar?.stop()
         fmEventRegistrar = null
         PlagFluid.detach()
+        TokitoCapture.stop()
         super.onDestroy()
     }
 
