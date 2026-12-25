@@ -469,7 +469,7 @@ fun CapeEditorDialog(
 
                             //the square of colors
                             Text(
-                                text = stringResource(R.string.plag_colors_title),
+                                text = stringResource(R.string.plag_capecolor_title),
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -512,19 +512,19 @@ fun CapeEditorDialog(
                                         },
                                         singleLine = true,
                                         textStyle = MaterialTheme.typography.bodySmall,
-                                        label = { Text(text = stringResource(R.string.plag_colors_code), style = MaterialTheme.typography.labelSmall) }
+                                        label = { Text(text = stringResource(R.string.plag_capecolor_code), style = MaterialTheme.typography.labelSmall) }
                                     )
                                 }
                             }
                             if (recent.isNotEmpty()) {
-                                Text(text = stringResource(R.string.plag_colors_recent), style = MaterialTheme.typography.labelMedium)
+                                Text(text = stringResource(R.string.plag_capecolor_recent), style = MaterialTheme.typography.labelMedium)
                                 ColorRow(colors = recent.toList(), selected = selected) {
                                     setColor(it)
                                     hexText = ""
                                     if (tool == CapeTool.ERASER) tool = CapeTool.PENCIL
                                 }
                             }
-                            Text(text = stringResource(R.string.plag_colors_base), style = MaterialTheme.typography.labelMedium)
+                            Text(text = stringResource(R.string.plag_capecolor_base), style = MaterialTheme.typography.labelMedium)
                             ColorRow(colors = BasePalette, selected = selected) {
                                 setColor(it)
                                 hexText = ""

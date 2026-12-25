@@ -20,6 +20,17 @@
 package com.movtery.zalithlauncher.ui.components
 
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.movtery.zalithlauncher.ui.theme.plagDialogPanel
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.border
@@ -207,38 +218,74 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
     val current = forAccount ?: account
     val local = current?.isLocalAccount() == true
 
-    SimpleAlertDialog(
-        title = stringResource(R.string.tokito_skins_title),
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.tokito_skins_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                //the account that will get the skin, with its current skin
+    //r0.2.5: a wide window with two sides: the skin and the shortcuts on one side, the options on the other
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .plagDialogPanel()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.tokito_skins_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(painter = painterResource(R.drawable.ic_close), contentDescription = null)
+                    }
+                }
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    val wide = maxWidth >= 560.dp
+                    val side: @Composable () -> Unit = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                //the account that will get the skin, with its current skin and cape
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (current != null && local) {
                         SkinFrontPreview(
-                            modifier = Modifier.size(width = 36.dp, height = 72.dp),
+                            modifier = Modifier.size(width = 84.dp, height = 168.dp),
                             file = current.getSkinFile(),
                             refreshKey = appliedCount
                         )
                     }
                     Text(
-                        modifier = Modifier.weight(1f),
                         text = when {
                             current == null -> stringResource(R.string.tokito_skins_no_account)
                             local -> stringResource(R.string.tokito_skins_account, current.username)
                             else -> stringResource(R.string.tokito_skins_account_online)
                         },
-                        style = MaterialTheme.typography.titleSmall
+                        style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center
                     )
+                    val capeFile = current?.getCapeFile()
+                    if (current != null && local && capeFile != null && capeFile.isFile) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CapeFace(file = capeFile, modifier = Modifier.size(width = 25.dp, height = 40.dp))
+                            Text(
+                                text = stringResource(R.string.plag_skin_current_cape),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
 
                 //r0.2.5: force the skin and the cape of the launcher on servers
@@ -304,6 +351,15 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
                         Text(text = stringResource(R.string.plag_site_editor))
                     }
                 }
+                        }
+                    }
+                    val options: @Composable () -> Unit = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.tokito_skins_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
                 //categories of the Skins section
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -418,11 +474,18 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         skins.filter { filter.isBlank() || TokitoSkins.nameOf(it).contains(filter.trim(), ignoreCase = true) }.forEach { file ->
+                            val isCurrent = rememberSameFile(file, current?.getSkinFile(), appliedCount)
                             SkinTile(
                                 file = file,
-                                canUse = local && !busy,
+                                isCurrent = isCurrent,
+                                //r0.2.5: a tap on the skin puts it on the account at once
                                 onUse = {
                                     val target = current ?: return@SkinTile
+                                    if (!local) {
+                                        message = context.getString(R.string.tokito_skins_account_online)
+                                        return@SkinTile
+                                    }
+                                    if (busy) return@SkinTile
                                     busy = true
                                     message = null
                                     scope.launch {
@@ -442,10 +505,41 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
                         }
                     }
                 }
+                        }
+                    }
+                    if (wide) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(220.dp)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                            ) { side() }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                            ) { options() }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            side()
+                            options()
+                        }
+                    }
+                }
             }
-        },
-        onDismiss = onDismiss
-    )
+        }
+    }
 
     site?.let { (siteTitle, siteUrl) ->
         SkinSiteWindow(
@@ -595,7 +689,7 @@ private fun SkinSearchSection(
 @Composable
 private fun SkinTile(
     file: File,
-    canUse: Boolean,
+    isCurrent: Boolean,
     onUse: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -607,7 +701,12 @@ private fun SkinTile(
             .height(168.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .border(
+                if (isCurrent) 3.dp else 1.dp,
+                if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape
+            )
+            .clickable(onClick = onUse)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -630,13 +729,14 @@ private fun SkinTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            TextButton(
-                shape = PlagCorners.buttonShape,
-                onClick = onUse,
-                enabled = canUse
-            ) {
-                Text(text = stringResource(R.string.tokito_skins_use))
-            }
+            Text(
+                modifier = Modifier.width(52.dp),
+                text = if (isCurrent) stringResource(R.string.plag_in_use) else stringResource(R.string.plag_tap_to_use),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2
+            )
             IconButton(
                 modifier = Modifier.size(36.dp),
                 onClick = onDelete

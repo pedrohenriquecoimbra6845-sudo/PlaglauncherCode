@@ -4268,7 +4268,7 @@
     <string name="plag_site_skin_saved">Skin saved in the wardrobe</string>
     <string name="plag_site_skin_failed">Could not save this skin (it must be a PNG up to 2 MB)</string>
     <string name="plag_capes_title">Capes</string>
-    <string name="plag_capes_note">Capes of the launcher: import a PNG, make one from a photo, or paint it here. Only you see them for now. The official capes of the game are not bundled (they are Mojang art), bring your own PNG.</string>
+    <string name="plag_capes_note">Your capes: import a PNG, make one from a photo or paint it here. Tap a cape to put it on the account. Skin and cape show in the game without any mod.</string>
     <string name="plag_cape_import">Import cape (PNG)</string>
     <string name="plag_cape_photo">Cape from a photo</string>
     <string name="plag_cape_paint">Paint a cape</string>
@@ -4286,4 +4286,28 @@
     <string name="plag_cape_save">Save</string>
     <string name="plag_cape_clear">Clear</string>
     <string name="plag_wardrobe">Wardrobe</string>
+    <string name="plag_tool_pencil">Pencil</string>
+    <string name="plag_tool_eraser">Eraser</string>
+    <string name="plag_tool_fill">Fill</string>
+    <string name="plag_tool_picker">Pick color</string>
+    <string name="plag_tool_line">Line</string>
+    <string name="plag_tool_rect">Rectangle</string>
+    <string name="plag_tool_rect_fill">Filled rectangle</string>
+    <string name="plag_tool_mirror">Mirror</string>
+    <string name="plag_tool_grid">Grid</string>
+    <string name="plag_tool_undo">Undo</string>
+    <string name="plag_tool_redo">Redo</string>
+    <string name="plag_capecolor_title">Colors</string>
+    <string name="plag_capecolor_code">Color code (#RRGGBB)</string>
+    <string name="plag_capecolor_recent">Recent colors</string>
+    <string name="plag_capecolor_base">Palette</string>
+    <string name="plag_cape_save_use">Save and use</string>
+    <string name="plag_cape_save_failed">Could not save the cape (is the library full?)</string>
+    <string name="plag_in_use">In use</string>
+    <string name="plag_cape_unavailable">Offline\n(tap)</string>
+    <string name="plag_capes_tab_mine">My capes</string>
+    <string name="plag_capes_tab_mojang">Mojang capes</string>
+    <string name="plag_capes_mojang_note">The official capes of Minecraft. The pictures are downloaded from the server of Mojang when you open this list (they are not inside the launcher). Tap a cape to put it on the account. Only you see it on this phone: other players only see the capes that Mojang gave to their own account.</string>
+    <string name="plag_skin_current_cape">Cape on the account</string>
+    <string name="plag_tap_to_use">Tap to use</string>
 </resources>
