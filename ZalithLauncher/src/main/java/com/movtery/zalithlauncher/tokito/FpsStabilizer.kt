@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.movtery.zalithlauncher.bridge.ZLBridge
-import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,25 +23,14 @@ import org.lwjgl.glfw.CallbackBridge
 private const val TAG = "FpsStabilizer"
 
 /**
- * Plag Launcher r0.2.4: "FPS Estável". THERE IS NO FPS LIMIT HERE: nothing waits, sleeps or caps a frame, the game runs as fast as
- * the phone can and the band only moves up when the phone can do more.
+ * Plag Launcher: the protection against FPS drops. Since r0.2.6 it is ALWAYS ON while the game runs (it is not an option).
+ * THERE IS NO FPS LIMIT HERE: nothing waits, sleeps or caps a frame.
  *
- * What it does, in order:
- *
- * 1. Every 250 ms it reads the real number of frames that the game showed (a native counter, one add per frame) and turns it
- *    into FPS; a second of those windows is the "current FPS".
- * 2. For [LEARN_MS] of play (about 8 seconds, so it locks fast) it learns where the phone plays: the FPS that the game does
- *    not go below (the lower quarter of what it measured) is rounded to a band of 10 FPS. 124, 126 and 129 FPS become the band
- *    120 to 130, and the FLOOR of the band is 120.
- * 3. From then on, when the FPS (the last half second) falls below the floor, strong help starts at once (level 2), goes to the
- *    maximum (level 3) after 750 ms and is only released after ten calm seconds. The help is what the phone can
- *    do without touching the game or the FPS: the priority of the threads of the game and of the main thread (see
- *    [TokitoThreadBoost]), the loaders of chunks and particles run behind the render thread, and the ADPF hint session of Android
- *    ([TokitoAdpf]) gets the floor as its goal and a report every 250 ms, so Android raises the CPU speed when the game is below it.
- * 4. The band follows the phone: when the lower quarter of the last 5 seconds is in a higher band, the floor goes up (it can jump
- *    more than one band); when the phone cannot hold the floor for 20 seconds even with the help, the floor goes down one band
- *    (and comes back up by itself when the phone holds more again). A promise of "never below" that the hardware cannot keep would
- *    be a lie, so the band is honest about what the phone does.
+ * 1. Every 250 ms it reads the real number of frames that the game showed and turns it into FPS.
+ * 2. For [LEARN_MS] of play it learns where the phone plays and locks a band of 10 FPS; its lower number is the floor.
+ * 3. When the FPS of the last half second falls below the floor, the maximum help starts at once and is only released after
+ *    fifteen calm seconds: thread priorities (see [TokitoThreadBoost]) and the ADPF hint session of Android ([TokitoAdpf]).
+ * 4. The band follows the phone: it goes up when the phone does more, and down when the floor cannot be held for 20 s.
  *
  * It is a hint to the scheduler of Android, not a promise: a phone that is hot or already at its limit cannot be pushed.
  */
@@ -55,8 +43,8 @@ object FpsStabilizer {
     private const val MIN_VALID_FPS = 20.0
     private const val MIN_FLOOR = 30
 
-    /** FPS of jitter that is not a drop (119.7 is 120) */
-    private const val TOLERANCE = 2.0
+    /** FPS of jitter that is not a drop (119.2 is 120) */
+    private const val TOLERANCE = 1.0
 
     /** 40 seconds of samples */
     private const val HISTORY = 160
@@ -67,12 +55,9 @@ object FpsStabilizer {
 
     private const val RAISE_COOLDOWN_MS = 3_000L
     private const val LOWER_AFTER_DIP_MS = 20_000L
-    /** 0: the first drop already gets the strong help */
-    private const val LEVEL2_AFTER_MS = 0L
-    private const val LEVEL3_AFTER_MS = 750L
-    private const val RELEASE_AFTER_CALM_MS = 10_000L
+    private const val RELEASE_AFTER_CALM_MS = 15_000L
 
-    /** The switch is on and the game is running */
+    /** The game is running and the protection is working */
     var active by mutableStateOf(false)
         private set
 
@@ -92,7 +77,7 @@ object FpsStabilizer {
     var fps by mutableIntStateOf(0)
         private set
 
-    /** The help that is active now: 0 none, 1 to 3 */
+    /** The help that is active now: 0 none, 3 maximum */
     var assist by mutableIntStateOf(0)
         private set
 
@@ -101,10 +86,10 @@ object FpsStabilizer {
     @Volatile
     private var halfSecondFps = 0.0
 
-    /** The loop of the game is running, the switch is on and the floor is known */
+    /** The loop of the game is running and the floor is known */
     fun engaged(): Boolean = active && !learning && floor > 0
 
-    /** The help level for [TokitoThreadBoost] and [TokitoAdpf] (0 while it is learning or the switch is off) */
+    /** The help level for [TokitoThreadBoost] and [TokitoAdpf] (0 while it is learning) */
     fun assistLevel(): Int = if (engaged()) assist else 0
 
     /** FPS of the last half second: faster to notice a drop than the counter of one second */
@@ -135,7 +120,7 @@ object FpsStabilizer {
         halfSecondFps = 0.0
     }
 
-    /** Runs while the game runs; it does nothing while the switch "FPS Estável" is off. */
+    /** Runs while the game runs; it rests only while the game is not on the screen. */
     fun launchIn(scope: CoroutineScope): Job = scope.launch(Dispatchers.Default) {
         //the one-second history that decides the band (only frames of a game that is really drawing)
         val history = DoubleArray(HISTORY)
@@ -166,7 +151,7 @@ object FpsStabilizer {
         try {
             while (isActive) {
                 delay(SAMPLE_MS)
-                if (!AllSettings.perfFpsStable.getValue() || !foreground) {
+                if (!foreground) {
                     if (active || count > 0 || windowCount > 0) {
                         reset()
                         count = 0
@@ -244,17 +229,12 @@ object FpsStabilizer {
                 if (oneSecond >= MIN_VALID_FPS && windowCount >= windows.size) push(oneSecond)
                 sinceChangeMs += SAMPLE_MS
 
-                //----- a drop under the floor: the help starts now
+                //----- a drop under the floor: the maximum help starts now
                 val dipping = halfSecondFps < floor - TOLERANCE
                 if (dipping) {
                     dipMs += SAMPLE_MS
                     calmMs = 0L
-                    val wanted = when {
-                        dipMs >= LEVEL3_AFTER_MS -> 3
-                        dipMs >= LEVEL2_AFTER_MS -> 2
-                        else -> 1
-                    }
-                    if (wanted > assist) assist = wanted
+                    assist = 3
                 } else {
                     dipMs = 0L
                     calmMs += SAMPLE_MS

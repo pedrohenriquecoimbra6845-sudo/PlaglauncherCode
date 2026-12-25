@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plag Launcher: New Year icon (the white P with four fireworks) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1612"
+    android:viewportHeight="1612">
+    <group android:translateX="179" android:translateY="179">
+        <group android:translateX="403" android:translateY="372" android:scaleX="2.1" android:scaleY="2.1">
+            <path android:strokeColor="#C020FF" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M28,0L58,0M70,0L100,0M24,14L50,29M61,35L87,50M14,24L29,50M35,61L50,87M0,28L0,58M0,70L0,100M-14,24L-29,50M-35,61L-50,87M-24,14L-50,29M-61,35L-87,50M-28,0L-58,0M-70,0L-100,0M-24,-14L-50,-29M-61,-35L-87,-50M-14,-24L-29,-50M-35,-61L-50,-87M0,-28L0,-58M0,-70L0,-100M14,-24L29,-50M35,-61L50,-87M24,-14L50,-29M61,-35L87,-50" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-9,0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        </group>
+        <group android:translateX="923" android:translateY="374" android:scaleX="2.1" android:scaleY="2.1">
+            <path android:strokeColor="#FFA817" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M28,0L58,0M70,0L100,0M24,14L50,29M61,35L87,50M14,24L29,50M35,61L50,87M0,28L0,58M0,70L0,100M-14,24L-29,50M-35,61L-50,87M-24,14L-50,29M-61,35L-87,50M-28,0L-58,0M-70,0L-100,0M-24,-14L-50,-29M-61,-35L-87,-50M-14,-24L-29,-50M-35,-61L-50,-87M0,-28L0,-58M0,-70L0,-100M14,-24L29,-50M35,-61L50,-87M24,-14L50,-29M61,-35L87,-50" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-9,0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        </group>
+        <group android:translateX="314" android:translateY="748" android:scaleX="1.7" android:scaleY="1.7">
+            <path android:strokeColor="#FF2222" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M28,0L58,0M70,0L100,0M24,14L50,29M61,35L87,50M14,24L29,50M35,61L50,87M0,28L0,58M0,70L0,100M-14,24L-29,50M-35,61L-50,87M-24,14L-50,29M-61,35L-87,50M-28,0L-58,0M-70,0L-100,0M-24,-14L-50,-29M-61,-35L-87,-50M-14,-24L-29,-50M-35,-61L-50,-87M0,-28L0,-58M0,-70L0,-100M14,-24L29,-50M35,-61L50,-87M24,-14L50,-29M61,-35L87,-50" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-9,0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        </group>
+        <group android:translateX="985" android:translateY="825" android:scaleX="1.75" android:scaleY="1.75">
+            <path android:strokeColor="#E8E8FF" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M28,0L58,0M70,0L100,0M24,14L50,29M61,35L87,50M14,24L29,50M35,61L50,87M0,28L0,58M0,70L0,100M-14,24L-29,50M-35,61L-50,87M-24,14L-50,29M-61,35L-87,50M-28,0L-58,0M-70,0L-100,0M-24,-14L-50,-29M-61,-35L-87,-50M-14,-24L-29,-50M-35,-61L-50,-87M0,-28L0,-58M0,-70L0,-100M14,-24L29,-50M35,-61L50,-87M24,-14L50,-29M61,-35L87,-50" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-9,0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        </group>
+        <group android:translateX="658" android:translateY="258">
+            <path android:fillColor="#D040FF" android:pathData="M0,-60L5,-5L60,0L5,5L0,60L-5,5L-60,0L-5,-5Z" />
+        </group>
+        <group android:translateX="175" android:translateY="965">
+            <path android:fillColor="#D040FF" android:pathData="M0,-50L5,-5L50,0L5,5L0,50L-5,5L-50,0L-5,-5Z" />
+        </group>
+        <group android:translateX="777" android:translateY="910">
+            <path android:fillColor="#FFA817" android:pathData="M0,-55L5,-5L55,0L5,5L0,55L-5,5L-55,0L-5,-5Z" />
+        </group>
+        <group android:translateX="1105" android:translateY="596">
+            <path android:fillColor="#FFA817" android:pathData="M0,-45L4,-4L45,0L4,4L0,45L-4,4L-45,0L-4,-4Z" />
+        </group>
+        <group android:translateX="741" android:translateY="1034">
+            <path android:fillColor="#FF2E2E" android:pathData="M0,-38L4,-4L38,0L4,4L0,38L-4,4L-38,0L-4,-4Z" />
+        </group>
+        <path android:pathData="M483,453L623,374L828,493L828,729L660,824L660,561Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="620" android:startY="380" android:endX="760" android:endY="800" android:startColor="#FFFFFF" android:endColor="#C4C0DC" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M474,671L636,580L636,1040L474,949Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="560" android:startY="590" android:endX="500" android:endY="980" android:startColor="#FFFFFF" android:endColor="#C8B8E8" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

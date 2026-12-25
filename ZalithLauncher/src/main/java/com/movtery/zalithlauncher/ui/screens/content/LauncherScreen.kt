@@ -64,6 +64,8 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoPackInfo
 import com.movtery.zalithlauncher.ui.base.BaseScreen
+import com.movtery.zalithlauncher.ui.components.PlagFireworks
+import com.movtery.zalithlauncher.ui.components.PlagNewYearBanner
 import com.movtery.zalithlauncher.ui.components.TokitoEntry
 import com.movtery.zalithlauncher.ui.components.TokitoNoticeHost
 import com.movtery.zalithlauncher.ui.components.animated
@@ -192,12 +194,15 @@ fun LauncherScreen(
             LocalHomeLibraryOpener provides openLibrary
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                //New Year: fireworks behind the whole home screen
+                PlagFireworks(modifier = Modifier.fillMaxSize(), active = isVisible, alpha = 0.55f)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    PlagNewYearBanner(active = isVisible)
                     //Plag OverFix: the new board (everything scrolls up and down together). The notice of the license below it stays still.
                     HomeBoard(
                         modifier = Modifier
