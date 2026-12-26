@@ -13,7 +13,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -54,7 +54,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -77,6 +76,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardManager
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardStatus
@@ -112,8 +112,8 @@ private const val SOCIAL_YOUTUBE = "https://www.youtube.com/@PedzMC"
 
 /**
  * The "screen" of the home: a panel with geometric borders that works like a personalized wallpaper (the picture of the first
- * entry until the player picks another one), with the squares of the versions of the player over it, the title on top and
- * the changing "honor" line below. Beside it: the buttons "Layout" (opens the Layouts tab) and "Redes Sociais".
+ * entry until the player picks another one), with the facts of the current version (name, Minecraft, loader and mods) in the
+ * middle and the squares of the versions of the player below. Beside it: the buttons "Layout" and "Redes Sociais".
  *
  * The letters are always Lilita One, whatever font the player chose for the launcher.
  */
@@ -238,31 +238,14 @@ fun HomeShowcase(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 56.dp),
-                    text = stringResource(R.string.plag_welcome_title),
-                    style = showcaseText(if (narrow) 17.sp else 24.sp),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2
-                )
-                //r0.2.6: the honor line only when the panel is tall enough (the skin needs the room first)
                 if (panelHeight >= 230.dp) HonorLine()
-                //r0.2.6: the black and white skin, in the middle (it takes all the room that is left)
-                Box(
+                //the current version: its name, Minecraft, the loader and the mods (the skin lives on the welcome screen now)
+                ShowcaseGameInfo(
+                    narrow = narrow,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.plag_welcome_skin),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                //the squares of the versions (smaller than before, to leave room for the skin)
+                )
                 ShowcaseVersions(onLaunchGame = onLaunchGame, rowHeight = (54.dp + (panelHeight - PanelHeight) * 0.35f).coerceIn(54.dp, 88.dp))
             }
 
@@ -295,6 +278,40 @@ fun HomeShowcase(
 
     if (showSocial) {
         SocialDialog(onDismiss = { showSocial = false })
+    }
+}
+
+/** The name of the current version, its Minecraft and loader (Fabric, Forge or none) and how many mods it has */
+@Composable
+private fun ShowcaseGameInfo(narrow: Boolean, modifier: Modifier = Modifier) {
+    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+    val facts by produceState<TokitoSystemInfo.GameFacts?>(initialValue = null, version) {
+        value = version?.let { current ->
+            withContext(Dispatchers.IO) { runCatching { TokitoSystemInfo.game(current) }.getOrNull() }
+        }
+    }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = version?.getVersionName() ?: stringResource(R.string.showcase_no_versions),
+            style = showcaseText(if (narrow) 17.sp else 24.sp),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        val minecraft = facts?.minecraft.orEmpty()
+        if (minecraft.isNotBlank()) {
+            Text(
+                text = if (minecraft.contains("·")) "Minecraft $minecraft" else "Minecraft $minecraft · Vanilla",
+                style = showcaseText(14.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(text = "${facts?.mods ?: 0} mods", style = showcaseText(14.sp), maxLines = 1)
+        }
     }
 }
 
