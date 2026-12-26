@@ -35,7 +35,8 @@ data class TokitoReleaseInfo(
     val body: String,
     val htmlUrl: String,
     val assets: List<TokitoReleaseAsset> = emptyList(),
-    val dismissed: Boolean = false
+    val dismissed: Boolean = false,
+    val updateAvailable: Boolean = false
 )
 
 data class TokitoReleaseUpdateState(
@@ -88,7 +89,7 @@ object TokitoReleaseUpdates {
             _state.value = TokitoReleaseUpdateState(
                 checking = false,
                 release = update,
-                showPrompt = update?.dismissed != true,
+                showPrompt = update?.updateAvailable == true && update.dismissed.not(),
                 failed = false
             )
         } catch (error: CancellationException) {
@@ -140,7 +141,6 @@ object TokitoReleaseUpdates {
 
                 val tag = item.optString("tag_name").trim()
                 val version = parseVersion(tag) ?: continue
-                if (version <= installedVersion) continue
                 if (bestVersion == null || version > bestVersion) {
                     val url = item.optString("html_url").takeIf {
                         it.startsWith("https://github.com/tokitolaucher/PlagLauncher/releases/")
@@ -166,7 +166,8 @@ object TokitoReleaseUpdates {
                         name = item.optString("name").ifBlank { "Plag Launcher $tag" },
                         body = item.optString("body").trim().take(900),
                         htmlUrl = url,
-                        assets = assets
+                        assets = assets,
+                        updateAvailable = version > installedVersion
                     )
                 }
             }
