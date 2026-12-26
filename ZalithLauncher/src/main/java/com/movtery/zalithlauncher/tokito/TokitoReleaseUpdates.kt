@@ -89,7 +89,7 @@ object TokitoReleaseUpdates {
             _state.value = TokitoReleaseUpdateState(
                 checking = false,
                 release = update,
-                showPrompt = update?.updateAvailable == true && update.dismissed.not(),
+                showPrompt = update?.let { it.updateAvailable && !it.dismissed } == true,
                 failed = false
             )
         } catch (error: CancellationException) {
