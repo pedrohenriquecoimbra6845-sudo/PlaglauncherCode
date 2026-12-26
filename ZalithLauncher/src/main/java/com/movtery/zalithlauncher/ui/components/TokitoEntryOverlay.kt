@@ -19,62 +19,67 @@
 
 package com.movtery.zalithlauncher.ui.components
 
-import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
-import com.movtery.zalithlauncher.ui.screens.content.elements.ProfileAvatar
+import com.movtery.zalithlauncher.game.version.installed.VersionsManager
+import com.movtery.zalithlauncher.tokito.Brand
+import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
+import com.movtery.zalithlauncher.ui.screens.game.elements.LoadingSkinWalker
+import com.movtery.zalithlauncher.ui.screens.game.elements.rememberLoadingSkin
+import com.movtery.zalithlauncher.ui.theme.PlagCorners
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.sin
 
 /**
  * State shared between the entry screen and the rest of the launcher.
@@ -95,12 +100,10 @@ object TokitoEntry {
 }
 
 /**
- * Tokito Launcher: the new way of entering the app.
- *
- * Every time the launcher is opened, the app icon spins in and the app name slides out on its right side.
- * - With an account: "Welcome back, <name>" and the launcher opens by itself (or on tap).
- * - Without an account: buttons to sign in with Microsoft, to use other ways to sign in,
- *   or to enter without an account.
+ * Plag Launcher: the welcome. Over the picture: the reveal effect with its sound, "Bem-vindo" and the name of the
+ * player on top, the skin of the player in the middle and a few facts at the sides.
+ * - With an account the launcher opens by itself after about five seconds (or on tap).
+ * - Without an account: buttons to sign in with Microsoft, to use other ways, or to enter without an account.
  *
  * @param onLoginMicrosoft opens the account screen on the Microsoft login
  * @param onLoginOther opens the account screen on the other login methods
@@ -125,44 +128,27 @@ fun TokitoEntryOverlay(
 
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
 
-    val logo = remember { Animatable(0f) }
-    val name = remember { Animatable(0f) }
-    val content = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
+    var started by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        //Plag Launcher: the opening video goes first (it never holds the entry screen for more than a few seconds)
+        //the opening video goes first (it never holds the entry screen for more than a few seconds)
         withTimeoutOrNull(26000) { TokitoEntry.introFinished.first { it } }
-        //the video is the loading screen: when it played and there is an account, the launcher opens right after it,
-        //with no second splash (logo, name and welcome) in between. Without an account the entry screen stays, because
-        //it carries the sign-in buttons.
-        if (PlagIntro.played && AccountsManager.currentAccountFlow.value != null) {
-            visible = false
-            TokitoEntry.finished.value = true
-            return@LaunchedEffect
-        }
-        launch { logo.animateTo(1f, tween(durationMillis = 350, easing = FastOutSlowInEasing)) }
-        delay(120)
-        launch { name.animateTo(1f, tween(durationMillis = 250, easing = FastOutSlowInEasing)) }
-        delay(250)
+        started = true
+        delay(1300)
         ready = true
-    }
-
-    LaunchedEffect(ready) {
-        if (!ready) return@LaunchedEffect
-        content.animateTo(1f, tween(durationMillis = 180))
-        //signed in already: say hello and open the launcher by itself
+        //signed in already: the welcome plays and the launcher opens by itself
         if (AccountsManager.currentAccountFlow.value != null) {
-            delay(350)
+            delay(3800)
             leaving = true
         }
     }
 
     LaunchedEffect(leaving) {
         if (!leaving) return@LaunchedEffect
-        fade.animateTo(0f, tween(durationMillis = 180))
+        fade.animateTo(0f, tween(durationMillis = 260))
         visible = false
         TokitoEntry.finished.value = true
     }
@@ -171,173 +157,182 @@ fun TokitoEntryOverlay(
         leaving = true
     }
 
-    val primary = MaterialTheme.colorScheme.primary
-    val currentAccount = account
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = fade.value }
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Black)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
                 //tap to skip, only when the launcher would open by itself anyway
-                if (ready && currentAccount != null) leaving = true
-            },
-        contentAlignment = Alignment.Center
+                if (ready && account != null) leaving = true
+            }
     ) {
-        //glow behind the logo
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(primary.copy(alpha = 0.32f), Color.Transparent),
-                    center = Offset(size.width / 2f, size.height * 0.42f),
-                    radius = size.minDimension * 0.9f
-                )
+        PlagPhotoBackground(Modifier.fillMaxSize())
+        if (started) {
+            PlagRevealSound()
+            WelcomeStage(
+                account = account,
+                ready = ready,
+                onMicrosoft = {
+                    onLoginMicrosoft()
+                    leaving = true
+                },
+                onOther = {
+                    onLoginOther()
+                    leaving = true
+                },
+                onSkip = { leaving = true }
             )
         }
+    }
+}
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            //app icon + app name on its right side
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+@Composable
+private fun WelcomeStage(
+    account: Account?,
+    ready: Boolean,
+    onMicrosoft: () -> Unit,
+    onOther: () -> Unit,
+    onSkip: () -> Unit
+) {
+    val clock = rememberDrawClock()
+    val player = remember(account) { account?.let { runCatching { TokitoSystemInfo.player(it) }.getOrNull() } }
+    val skin = rememberLoadingSkin(player?.skinPath, player?.slimHint)
+    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+    val facts by produceState<TokitoSystemInfo.GameFacts?>(initialValue = null, version) {
+        value = version?.let { current ->
+            withContext(Dispatchers.IO) { runCatching { TokitoSystemInfo.game(current) }.getOrNull() }
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val sideWidth = maxWidth * 0.24f
+        Canvas(modifier = Modifier.fillMaxSize()) { drawPlagReveal(clock.longValue) }
+
+        LoadingSkinWalker(
+            skin = skin,
+            clock = clock,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.3f)
+                .fillMaxHeight(0.5f),
+            turn = { sin(clock.longValue / 900f) * 0.45f },
+            stride = 0.12f
+        )
+
+        PlagRevealTitle(
+            title = "Bem-vindo",
+            subtitle = account?.username ?: "ao ${BuildKeys.LAUNCHER_NAME}",
+            clock = clock,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 14.dp)
+        )
+
+        SideFacts(
+            lines = listOf(
+                "Launcher" to Brand.versionLabel,
+                "Minecraft" to (facts?.minecraft?.takeIf { it.isNotBlank() } ?: "—")
+            ),
+            fromLeft = true,
+            clock = clock,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 16.dp)
+                .width(sideWidth)
+        )
+        SideFacts(
+            lines = listOf(
+                "Conta" to (player?.let { stringResource(it.kindRes) } ?: "—"),
+                "Mods" to (facts?.mods?.toString() ?: "—")
+            ),
+            fromLeft = false,
+            clock = clock,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 16.dp)
+                .width(sideWidth)
+        )
+
+        if (ready) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp)
             ) {
-                Image(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .graphicsLayer {
-                            val s = 0.4f + 0.6f * logo.value
-                            scaleX = s
-                            scaleY = s
-                            rotationZ = (1f - logo.value) * -90f
-                            alpha = logo.value
-                        },
-                    painter = painterResource(R.drawable.tokito_logo),
-                    contentDescription = null
-                )
-
-                Column(
-                    modifier = Modifier.graphicsLayer {
-                        alpha = name.value
-                        translationX = (1f - name.value) * -40.dp.toPx()
-                    }
-                ) {
-                    Text(
-                        text = BuildKeys.LAUNCHER_NAME.uppercase(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 2.sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1
-                    )
+                if (account == null) {
                     Row(
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(0xFF7A1820), Color(0xFF174D38), Color(0xFF0B3029))
-                                )
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = Color.White.copy(alpha = 0.9f),
-                                shape = RoundedCornerShape(3.dp)
-                            )
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "❄",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFEAF7FF)
-                        )
-                        Text(
-                            text = Brand.versionLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "✦",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFE7C56D)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Column(
-                modifier = Modifier.graphicsLayer { alpha = content.value },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (ready) {
-                    if (currentAccount != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            ProfileAvatar(
-                                account = currentAccount,
-                                avatarSize = 32.dp
-                            )
-                            Text(
-                                text = stringResource(R.string.tokito_entry_welcome_back, currentAccount.username),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 1
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.tokito_entry_tap),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.tokito_entry_welcome, BuildKeys.LAUNCHER_NAME),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1
-                        )
-                        Button(
-                            shape = PlagCorners.buttonShape,
-                            modifier = Modifier.widthIn(min = 260.dp),
-                            onClick = {
-                                onLoginMicrosoft()
-                                leaving = true
-                            }
-                        ) {
+                        Button(shape = PlagCorners.buttonShape, onClick = onMicrosoft) {
                             Text(text = stringResource(R.string.tokito_entry_microsoft))
                         }
                         OutlinedButton(
                             shape = PlagCorners.buttonShape,
-                            modifier = Modifier.widthIn(min = 260.dp),
-                            onClick = {
-                                onLoginOther()
-                                leaving = true
-                            }
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            onClick = onOther
                         ) {
                             Text(text = stringResource(R.string.tokito_entry_other))
                         }
                         TextButton(
                             shape = PlagCorners.buttonShape,
-                            onClick = { leaving = true }
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                            onClick = onSkip
                         ) {
                             Text(text = stringResource(R.string.tokito_entry_skip))
                         }
                     }
+                } else {
+                    Text(
+                        text = stringResource(R.string.tokito_entry_tap),
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.75f)
+                    )
                 }
+            }
+        }
+    }
+}
+
+/** The facts at one side: each one slides in after the title */
+@Composable
+private fun SideFacts(
+    lines: List<Pair<String, String>>,
+    fromLeft: Boolean,
+    clock: MutableLongState,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        lines.forEachIndexed { index, (label, value) ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val part = ((clock.longValue - 1300L - index * 150L) / 420f).coerceIn(0f, 1f)
+                        alpha = part
+                        translationX = (1f - part) * 70.dp.toPx() * (if (fromLeft) -1f else 1f)
+                    }
+                    .clip(shape)
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), shape)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(text = label, fontSize = 11.sp, color = Color.White.copy(alpha = 0.7f))
+                Text(
+                    text = value,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
