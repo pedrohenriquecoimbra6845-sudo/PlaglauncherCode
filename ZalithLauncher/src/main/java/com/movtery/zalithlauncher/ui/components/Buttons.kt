@@ -128,10 +128,14 @@ fun ScalingActionButton(
 
     Button(
         onClick = onClick,
-        modifier = modifier.graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-        }.plagButtonSurface(resolvedShape),
+        modifier = modifier
+            //Plag Launcher: it can be pulled up or down and springs back when the finger leaves
+            .plagElasticDrag()
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
+            .plagButtonSurface(resolvedShape),
         enabled = enabled,
         shape = resolvedShape,
         colors = resolvedColors,
