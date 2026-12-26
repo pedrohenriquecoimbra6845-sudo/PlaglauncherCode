@@ -18,36 +18,25 @@
 
 package com.movtery.zalithlauncher.ui.screens.splash
 
-import com.movtery.zalithlauncher.ui.theme.PlagCorners
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
+import android.graphics.Bitmap
+import android.graphics.Paint
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -56,22 +45,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,23 +75,23 @@ import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.legal.AvailableAgreement
 import com.movtery.zalithlauncher.ui.base.BaseScreen
+import com.movtery.zalithlauncher.ui.components.PlagPhotoBackground
 import com.movtery.zalithlauncher.ui.components.ScalingActionButton
-import com.movtery.zalithlauncher.ui.components.ScreenType
-import com.movtery.zalithlauncher.ui.components.ScreenTypeLayout
-import com.movtery.zalithlauncher.ui.components.fadeEdge
-import com.movtery.zalithlauncher.ui.components.swapAnimateAlphaProgressAsState
-import com.movtery.zalithlauncher.ui.components.swapAnimateProgressAsState
-import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
+import com.movtery.zalithlauncher.ui.components.rememberDrawClock
+import com.movtery.zalithlauncher.ui.screens.game.elements.LoadedSkin
+import com.movtery.zalithlauncher.ui.screens.game.elements.LoadingSkinWalker
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutTextItem
-import com.movtery.zalithlauncher.utils.animation.SwapTimeline
 import com.movtery.zalithlauncher.viewmodel.SplashBackStackViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.math.sin
 
+/**
+ * Plag Launcher: the welcome of the first install. Over the picture, with tubes at the corners: the Plag character in
+ * the middle waving hello, the greeting at one side and the agreements with the start button at the other.
+ */
 @Composable
 fun WelcomeScreen(
     onFinished: () -> Unit,
@@ -118,511 +114,127 @@ fun WelcomeScreen(
             }
         }
 
-        ScreenTypeLayout(
-            modifier = modifier.background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.Center
-        ) { screenType ->
-            when (screenType) {
-                ScreenType.Watch -> {
-                    // 手表等方形或略宽的极小屏布局
-                    WatchWelcomeScreen(
-                        isVisible = isVisible,
-                        started = started,
-                        onStart = onStart,
+        val enter by animateFloatAsState(if (isVisible) 1f else 0f, tween(700), label = "welcome")
+        val clock = rememberDrawClock()
+        val skin = remember { LoadedSkin(plagSkinBitmap().asImageBitmap(), 1, false, false) }
+
+        val character: @Composable (Modifier) -> Unit = { place ->
+            LoadingSkinWalker(
+                skin = skin,
+                clock = clock,
+                modifier = place,
+                turn = { sin(clock.longValue / 1400f) * 0.3f },
+                stride = 0f,
+                wave = true
+            )
+        }
+        val panel: @Composable (Modifier, Boolean) -> Unit = { place, scrolls ->
+            Surface(
+                modifier = place,
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    WelcomeIntroduction(
                         availableAgreement = availableAgreement,
-                        agreementRequired = agreementRequired,
                         agreementChecked = agreementChecked,
                         onAgreementCheckedChange = { agreementChecked = it },
                         onAgreementRequiredChange = { agreementRequired = it },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                ScreenType.Tablet -> {
-                    // 平板布局
-                    TabletWelcomeScreen(
-                        isVisible = isVisible,
-                        started = started,
-                        onStart = onStart,
-                        availableAgreement = availableAgreement,
-                        agreementRequired = agreementRequired,
-                        agreementChecked = agreementChecked,
-                        onAgreementCheckedChange = { agreementChecked = it },
-                        onAgreementRequiredChange = { agreementRequired = it },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                ScreenType.Phone -> {
-                    // 手机横板布局
-                    val availableWidth = minOf(maxWidth, 1280.dp) - 60.dp
-                    val terminalWidth = availableWidth * (1.35f / 2.35f) - 20.dp
-
-                    Row(
-                        modifier = Modifier
-                            .widthIn(max = 1280.dp)
-                            .fillMaxSize()
-                            .padding(all = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        // 终端卡片布局
-                        WelcomeTerminal(
-                            isVisible = isVisible,
-                            modifier = Modifier
-                                .width(terminalWidth)
-                                .fillMaxHeight()
-                                .welcomeEntrance(isVisible = isVisible)
-                        )
-
-                        WelcomeInformation(
-                            modifier = Modifier
+                        modifier = if (scrolls) {
+                            Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
-                                .welcomeEntrance(isVisible = isVisible, delayMillis = 300)
-                                .padding(vertical = 4.dp),
-                            started = started,
-                            onStart = onStart,
-                            availableAgreement = availableAgreement,
-                            agreementRequired = agreementRequired,
-                            agreementChecked = agreementChecked,
-                            onAgreementCheckedChange = { agreementChecked = it },
-                            onAgreementRequiredChange = { agreementRequired = it },
-                        )
+                                .verticalScroll(rememberScrollState())
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
+                    )
+                    ScalingActionButton(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .defaultMinSize(minHeight = 48.dp),
+                        enabled = (!agreementRequired || agreementChecked) && !started,
+                        onClick = onStart
+                    ) {
+                        Text(text = stringResource(R.string.welcome_screen_start))
                     }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun Modifier.welcomeEntrance(
-    isVisible: Boolean,
-    delayMillis: Int = 0,
-    durationMillis: Int = 3000,
-    enter: Boolean = true,
-    offsetX: Dp = 180.dp,
-    offsetY: Dp = 0.dp
-): Modifier {
-    val slideProgress = swapAnimateProgressAsState(
-        isVisible = isVisible && enter,
-        animationSpec = if (isVisible) {
-            tween(
-                durationMillis = durationMillis,
-                delayMillis = delayMillis,
-                easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-            )
-        } else {
-            tween(
-                durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ITEM),
-                easing = LinearEasing
-            )
-        }
-    )
-    val opacity = swapAnimateAlphaProgressAsState(
-        isVisible = isVisible && enter,
-        animationSpec = if (isVisible) {
-            tween(
-                durationMillis = 800,
-                delayMillis = delayMillis,
-                easing = LinearEasing
-            )
-        } else {
-            tween(
-                durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ALPHA),
-                easing = LinearEasing
-            )
-        }
-    )
+        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+            PlagPhotoBackground(Modifier.fillMaxSize())
+            Canvas(modifier = Modifier.fillMaxSize()) { drawCornerTubes(clock.longValue) }
 
-    return this.graphicsLayer {
-        translationX = offsetX.toPx() * (1f - slideProgress.value)
-        translationY = offsetY.toPx() * (1f - slideProgress.value)
-        alpha = opacity.value
-    }
-}
-
-@Composable
-private fun WelcomeTerminal(
-    isVisible: Boolean,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false
-) {
-    var welcomeText by remember { mutableStateOf("") }
-    var welcomeFinished by remember { mutableStateOf(false) }
-    val cursorTransition = rememberInfiniteTransition(label = "WelcomeCursor")
-    // 终端指针循环动画
-    val cursorAlpha by cursorTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1000
-                1f at 0
-                1f at 499
-                0f at 500
-                0f at 999
-            },
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "WelcomeCursorAlpha"
-    )
-
-    // 控制WELCOME标题的打字动画
-    LaunchedEffect(Unit) {
-        welcomeText = ""
-        welcomeFinished = false
-        delay(700.milliseconds)
-        "WEL".forEach { character ->
-            welcomeText += character
-            delay(85.milliseconds)
-        }
-
-        // 中途小小休息
-        delay(420.milliseconds)
-
-        "COME!".forEach { character ->
-            welcomeText += character
-            delay(85.milliseconds)
-        }
-        welcomeFinished = true
-    }
-
-    val contentPadding = if (compact) 14.dp else 28.dp
-
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(if (compact) PlagCorners.of(22.dp) else PlagCorners.of(36.dp)),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val titleWidth = (maxWidth - contentPadding * 2).coerceAtLeast(0.dp)
-            val titleFontSize = with(LocalDensity.current) {
-                (titleWidth.toPx() / 6f).toSp().value
-            }.coerceIn(12f, if (compact) 30f else 56f).sp
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(
-                        x = if (compact) 16.dp else 32.dp,
-                        y = if (compact) (-20).dp else (-36).dp
-                    )
-                    .size(if (compact) 80.dp else 156.dp)
-                    .rotate(18f)
-                    .background(
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(if (compact) PlagCorners.of(24.dp) else PlagCorners.of(44.dp))
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(
-                        x = if (compact) (-16).dp else (-30).dp,
-                        y = if (compact) 16.dp else 30.dp
-                    )
-                    .size(if (compact) 64.dp else 116.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f),
-                        shape = CircleShape
-                    )
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(all = contentPadding)
-            ) {
-                // 左上角标签
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        modifier = Modifier.padding(
-                            horizontal = if (compact) 8.dp else 12.dp,
-                            vertical = if (compact) 4.dp else 7.dp
-                        ),
-                        text = "♥ MADE WITH HEART ♥",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = if (compact) 0.6.sp else 1.4.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
+            if (maxWidth >= 600.dp) {
                 Row(
-                    verticalAlignment = Alignment.Bottom
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 36.dp, vertical = 14.dp)
+                        .graphicsLayer { alpha = enter },
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = welcomeText,
-                        style = MaterialTheme.typography.displayLarge,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Black,
-                        fontSize = titleFontSize,
-                        letterSpacing = if (compact) (-1).sp else (-2).sp,
-                        maxLines = 1
+                    Greeting(Modifier.weight(0.8f))
+                    character(
+                        Modifier
+                            .weight(0.75f)
+                            .fillMaxHeight()
                     )
-                    // 模拟终端指针
-                    Text(
-                        modifier = Modifier.alpha(cursorAlpha),
-                        text = "_",
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Black,
-                        fontSize = titleFontSize,
-                        maxLines = 1
+                    panel(
+                        Modifier
+                            .weight(1.25f)
+                            .fillMaxHeight(),
+                        true
                     )
                 }
-
-                Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
-
-                Text(
-                    modifier = Modifier.welcomeEntrance(
-                        isVisible = isVisible,
-                        durationMillis = 2000,
-                        enter = welcomeFinished,
-                        offsetX = 0.dp,
-                        offsetY = if (compact) 0.dp else 48.dp
-                    ),
-                    text = stringResource(R.string.welcome_screen_subtitle),
-                    style = if (compact) {
-                        MaterialTheme.typography.bodySmall
-                    } else {
-                        MaterialTheme.typography.titleMedium
-                    },
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp)
+                        .graphicsLayer { alpha = enter },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Greeting(Modifier.fillMaxWidth())
+                    character(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
+                    )
+                    panel(Modifier.fillMaxWidth(), false)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun WatchWelcomeScreen(
-    isVisible: Boolean,
-    started: Boolean,
-    onStart: () -> Unit,
-    availableAgreement: StateFlow<AvailableAgreement?>,
-    agreementRequired: Boolean,
-    agreementChecked: Boolean,
-    onAgreementCheckedChange: (Boolean) -> Unit,
-    onAgreementRequiredChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    BoxWithConstraints(modifier = modifier) {
-        val terminalHeight = (maxHeight * 0.36f).coerceIn(144.dp, 160.dp)
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            val listState = rememberScrollState()
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .fadeEdge(listState)
-                    .verticalScrollWithBar(listState)
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 80.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ProductBanner(
-                    compact = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .welcomeEntrance(
-                            isVisible = isVisible,
-                            delayMillis = 300,
-                            offsetX = 32.dp
-                        )
-                )
-
-                WelcomeTerminal(
-                    isVisible = isVisible,
-                    compact = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(terminalHeight)
-                        .welcomeEntrance(isVisible = isVisible, offsetX = 32.dp)
-                )
-
-                WelcomeIntroduction(
-                    availableAgreement = availableAgreement,
-                    agreementChecked = agreementChecked,
-                    onAgreementCheckedChange = onAgreementCheckedChange,
-                    onAgreementRequiredChange = onAgreementRequiredChange,
-                    compact = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .welcomeEntrance(
-                            isVisible = isVisible,
-                            delayMillis = 300,
-                            offsetX = 32.dp
-                        )
-                )
-            }
-
-            StartButton(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(12.dp)
-                    .welcomeEntrance(
-                        isVisible = isVisible,
-                        delayMillis = 300,
-                        offsetX = 32.dp
-                    ),
-                started = started,
-                onStart = onStart,
-                canStart = !agreementRequired || agreementChecked,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TabletWelcomeScreen(
-    isVisible: Boolean,
-    started: Boolean,
-    onStart: () -> Unit,
-    availableAgreement: StateFlow<AvailableAgreement?>,
-    agreementRequired: Boolean,
-    agreementChecked: Boolean,
-    onAgreementCheckedChange: (Boolean) -> Unit,
-    onAgreementRequiredChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    BoxWithConstraints(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        val terminalHeight = (maxHeight * 0.42f).coerceIn(260.dp, 380.dp)
-
-        Box(
-            modifier = Modifier
-                .widthIn(max = 1120.dp)
-                .fillMaxSize()
-        ) {
-            val listState = rememberScrollState()
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .fadeEdge(listState)
-                    .verticalScrollWithBar(listState)
-                    .padding(start = 28.dp, end = 28.dp, top = 28.dp, bottom = 104.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-            ) {
-                ProductBanner(
-                    modifier = Modifier.welcomeEntrance(isVisible = isVisible, delayMillis = 300)
-                )
-
-                // 终端卡片布局
-                WelcomeTerminal(
-                    isVisible = isVisible,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(terminalHeight)
-                        .welcomeEntrance(isVisible = isVisible)
-                )
-
-                WelcomeIntroduction(
-                    availableAgreement = availableAgreement,
-                    agreementChecked = agreementChecked,
-                    onAgreementCheckedChange = onAgreementCheckedChange,
-                    onAgreementRequiredChange = onAgreementRequiredChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp)
-                        .welcomeEntrance(isVisible = isVisible, delayMillis = 300)
-                )
-            }
-
-            StartButton(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(28.dp)
-                    .welcomeEntrance(isVisible = isVisible, delayMillis = 300),
-                started = started,
-                onStart = onStart,
-                canStart = !agreementRequired || agreementChecked,
-            )
-        }
-    }
-}
-
-@Composable
-private fun WelcomeInformation(
-    started: Boolean,
-    onStart: () -> Unit,
-    availableAgreement: StateFlow<AvailableAgreement?>,
-    agreementRequired: Boolean,
-    agreementChecked: Boolean,
-    onAgreementCheckedChange: (Boolean) -> Unit,
-    onAgreementRequiredChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier) {
-        val listState = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .fadeEdge(listState)
-                .verticalScrollWithBar(listState)
-                .padding(bottom = 84.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            ProductBanner(
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            WelcomeIntroduction(
-                availableAgreement = availableAgreement,
-                agreementChecked = agreementChecked,
-                onAgreementCheckedChange = onAgreementCheckedChange,
-                onAgreementRequiredChange = onAgreementRequiredChange,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        StartButton(
-            started = started,
-            onStart = onStart,
-            canStart = !agreementRequired || agreementChecked,
-            modifier = Modifier.align(Alignment.BottomEnd)
+private fun Greeting(modifier: Modifier = Modifier) {
+    val shadow = Shadow(Color.Black, Offset(0f, 3f), 10f)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "BEM-VINDO!",
+            style = TextStyle(
+                color = Color.White,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Black,
+                fontStyle = FontStyle.Italic,
+                shadow = shadow
+            ),
+            maxLines = 1
         )
-    }
-}
-
-/** 产品横幅 */
-@Composable
-private fun ProductBanner(
-    modifier: Modifier = Modifier,
-    compact: Boolean = false
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            space = if (compact) 10.dp else 16.dp,
-            alignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
-        )
-    ) {
-        Image(
-            modifier = Modifier.size(if (compact) 36.dp else 52.dp),
-            painter = painterResource(R.drawable.img_launcher),
-            contentDescription = null
-        )
-
         Text(
             text = BuildKeys.LAUNCHER_NAME,
-            style = if (compact) {
-                MaterialTheme.typography.titleSmall
-            } else {
-                MaterialTheme.typography.headlineSmall
-            },
-            fontWeight = FontWeight.Bold
+            style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, shadow = shadow)
+        )
+        Text(
+            text = stringResource(R.string.welcome_screen_subtitle),
+            style = TextStyle(color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, shadow = shadow)
         )
     }
 }
@@ -633,15 +245,11 @@ private fun WelcomeIntroduction(
     agreementChecked: Boolean,
     onAgreementCheckedChange: (Boolean) -> Unit,
     onAgreementRequiredChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val agreement by availableAgreement.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
-    var currentAgreement by remember(agreement) {
-        mutableStateOf<AvailableAgreement.DocumentFile?>(null)
-    }
     var documents by remember(agreement) {
         mutableStateOf<List<AvailableAgreement.DocumentFile.Data>>(emptyList())
     }
@@ -656,7 +264,6 @@ private fun WelcomeIntroduction(
         } ?: agreement?.files?.firstOrNull {
             it.effectiveRegion.equals("global", ignoreCase = true)
         }
-        currentAgreement = selectedAgreement
 
         val availableDocuments = withContext(Dispatchers.IO) {
             selectedAgreement?.dataList.orEmpty().filter {
@@ -670,91 +277,163 @@ private fun WelcomeIntroduction(
         if (availableDocuments.isEmpty()) onAgreementCheckedChange(false)
     }
 
-    CompositionLocalProvider(
-        LocalTextStyle provides (if (compact) {
-            MaterialTheme.typography.bodySmall
-        } else {
-            MaterialTheme.typography.bodyMedium
-        })
-    ) {
+    CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodySmall) {
         Column(
             modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.welcome_screen_intro_primary, BuildKeys.LAUNCHER_NAME),
-                    lineHeight = if (compact) 20.sp else 26.sp
-                )
-                Text(
-                    text = stringResource(R.string.welcome_screen_intro_core),
-                    lineHeight = if (compact) 20.sp else 26.sp
-                )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(text = stringResource(R.string.welcome_screen_intro_primary, BuildKeys.LAUNCHER_NAME))
+                Text(text = stringResource(R.string.welcome_screen_intro_core))
             }
 
             if (documents.isNotEmpty()) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Column(
+                Text(
+                    text = stringResource(R.string.welcome_screen_agreement_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                documents.forEach { document ->
+                    InfoLayoutTextItem(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.welcome_screen_agreement_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        documents.forEach { document ->
-                            InfoLayoutTextItem(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = { selectedDocument = document },
-                                title = document.title,
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = agreementChecked,
-                            onCheckedChange = onAgreementCheckedChange
-                        )
-
-                        Text(
-                            text = stringResource(R.string.welcome_screen_agreement_confirmation),
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
+                        onClick = { selectedDocument = document },
+                        title = document.title,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = agreementChecked,
+                        onCheckedChange = onAgreementCheckedChange
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_screen_agreement_confirmation),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
             }
         }
     }
 
     selectedDocument?.let { document ->
-        AgreementDocumentDialog(
-            document = document,
-            onDismissRequest = { selectedDocument = null }
-        )
+        Box {
+            AgreementDocumentDialog(
+                document = document,
+                onDismissRequest = { selectedDocument = null }
+            )
+        }
     }
 }
 
-@Composable
-private fun StartButton(
-    started: Boolean,
-    onStart: () -> Unit,
-    canStart: Boolean,
-    modifier: Modifier = Modifier
-) {
-    ScalingActionButton(
-        modifier = modifier.defaultMinSize(minHeight = 52.dp),
-        enabled = canStart && !started,
-        onClick = onStart
-    ) {
-        Text(text = stringResource(R.string.welcome_screen_start))
+/** The character of Plag: black hair, a black hoodie with the white P, white hands. Painted on a 64x64 skin. */
+private fun plagSkinBitmap(): Bitmap {
+    val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = Paint()
+    fun rect(x: Int, y: Int, w: Int, h: Int, color: Long) {
+        paint.color = color.toInt()
+        canvas.drawRect(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), paint)
+    }
+    val white = 0xFFF2F2F2L
+    val black = 0xFF121212L
+    val gray = 0xFF4A4A4AL
+    //head
+    rect(0, 8, 32, 8, white)
+    rect(8, 0, 8, 8, black)
+    rect(16, 0, 8, 8, white)
+    rect(0, 8, 32, 2, black)
+    rect(0, 10, 6, 2, black)
+    rect(18, 10, 6, 2, black)
+    rect(24, 8, 8, 8, black)
+    rect(10, 12, 1, 2, black)
+    rect(13, 12, 1, 2, black)
+    rect(11, 14, 2, 1, gray)
+    //hoodie with the P
+    rect(16, 20, 24, 12, black)
+    rect(20, 16, 16, 4, black)
+    rect(22, 23, 1, 6, white)
+    rect(23, 23, 2, 1, white)
+    rect(25, 24, 1, 2, white)
+    rect(23, 26, 2, 1, white)
+    //arms and hands
+    rect(40, 20, 16, 12, black)
+    rect(44, 16, 8, 4, black)
+    rect(40, 29, 16, 3, white)
+    rect(32, 52, 16, 12, black)
+    rect(36, 48, 8, 4, black)
+    rect(32, 61, 16, 3, white)
+    //legs and shoes
+    rect(0, 20, 16, 12, gray)
+    rect(4, 16, 8, 4, gray)
+    rect(0, 30, 16, 2, white)
+    rect(16, 52, 16, 12, gray)
+    rect(20, 48, 8, 4, gray)
+    rect(16, 62, 16, 2, white)
+    return bitmap
+}
+
+/** Four tubes at the corners, with their turns, and black and white lava running inside */
+private fun DrawScope.drawCornerTubes(ms: Long) {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    val thick = 20.dp.toPx()
+    val tubes = listOf(
+        //top left: comes from the side and goes up
+        Path().apply {
+            moveTo(-thick, h * 0.26f)
+            lineTo(w * 0.04f, h * 0.26f)
+            cubicTo(w * 0.08f, h * 0.26f, w * 0.08f, h * 0.26f, w * 0.08f, h * 0.17f)
+            lineTo(w * 0.08f, -thick)
+        },
+        //top right: comes down, turns and goes back up
+        Path().apply {
+            moveTo(w * 0.86f, -thick)
+            lineTo(w * 0.86f, h * 0.10f)
+            cubicTo(w * 0.86f, h * 0.24f, w * 0.96f, h * 0.24f, w * 0.96f, h * 0.10f)
+            lineTo(w * 0.96f, -thick)
+        },
+        //bottom left: from the bottom up, over and down again
+        Path().apply {
+            moveTo(w * 0.04f, h + thick)
+            lineTo(w * 0.04f, h * 0.82f)
+            cubicTo(w * 0.04f, h * 0.68f, w * 0.14f, h * 0.68f, w * 0.14f, h * 0.82f)
+            lineTo(w * 0.14f, h + thick)
+        },
+        //bottom right: from the bottom up and to the side
+        Path().apply {
+            moveTo(w * 0.92f, h + thick)
+            lineTo(w * 0.92f, h * 0.84f)
+            cubicTo(w * 0.92f, h * 0.76f, w * 0.92f, h * 0.76f, w * 0.96f, h * 0.76f)
+            lineTo(w + thick, h * 0.76f)
+        }
+    )
+    val flow = (ms % 1_000_000L) / 14f
+    for (tube in tubes) {
+        drawPath(tube, Color.White.copy(alpha = 0.9f), style = Stroke(thick + 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(tube, Color(0xFF0E0E0E), style = Stroke(thick, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(
+            tube,
+            Color(0xFFBDBDBD),
+            style = Stroke(
+                thick * 0.5f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(thick * 1.2f, thick * 1.1f), -flow)
+            )
+        )
+        drawPath(
+            tube,
+            Color.White,
+            style = Stroke(
+                thick * 0.16f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(thick * 0.4f, thick * 1.9f), -flow * 1.4f)
+            )
+        )
     }
 }
