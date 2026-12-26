@@ -302,7 +302,8 @@ object TokitoPerf {
     fun effectiveHz(): Int = 0
 
     /** Touch dispatch without grouping the events with the frames of the screen */
-    fun zeroLatencyTouch(): Boolean = AllSettings.perfZeroLatencyTouch.getValue()
+    //the option is gone from the settings: the touch without delay stays on for ever
+    fun zeroLatencyTouch(): Boolean = true
 
     /** The environment of the game process */
     fun applyEnv(envMap: MutableMap<String, String>) {

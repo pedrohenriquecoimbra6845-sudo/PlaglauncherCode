@@ -40,7 +40,8 @@ object TokitoFastBoot {
     private const val STAMP_FILE = "tokito_verified.txt"
     private const val MAX_AGE_DAYS = 7L
 
-    fun enabled(): Boolean = AllSettings.tokitoFastBoot.getValue()
+    //the option is gone from the settings: the fast opening stays on for ever
+    fun enabled(): Boolean = true
 
     /** The check of the files of [version] can be skipped this time */
     fun canSkipVerify(version: Version): Boolean {

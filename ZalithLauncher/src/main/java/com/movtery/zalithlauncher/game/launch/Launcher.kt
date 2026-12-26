@@ -504,7 +504,6 @@ abstract class Launcher(
             map["DALVIK_APPLICATION"] = ZLBridge.jObjectToString(GlobalContext.applicationContext)
             map["ALSOFT_DRIVERS"] = "opensl"
 
-            if (AllSettings.dumpShaders.getValue()) map["LIBGL_VGPU_DUMP"] = "1"
             if (AllSettings.zinkPreferSystemDriver.getValue()) map["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = "1"
             //Plag Launcher: vertical sync of the Performance category (without this variable the swap interval stays at 0)
             TokitoPerf.applyEnv(map)

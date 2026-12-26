@@ -356,7 +356,7 @@ fun RendererSettingsScreen(
                     //Tokito Launcher: takes the place of the Zink vertical sync option
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
+                        position = if (checkVulkanSupport(LocalContext.current.packageManager)) CardPosition.Middle else CardPosition.Bottom,
                         unit = AllSettings.tokitoLightChunks,
                         title = stringResource(R.string.tokito_light_chunks_title),
                         summary = stringResource(R.string.tokito_light_chunks_summary)
@@ -367,7 +367,7 @@ fun RendererSettingsScreen(
 
                         SwitchSettingsCard(
                             modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
+                            position = CardPosition.Bottom,
                             unit = AllSettings.zinkPreferSystemDriver,
                             title = stringResource(R.string.settings_renderer_vulkan_driver_system_title),
                             summary = stringResource(R.string.settings_renderer_vulkan_driver_system_summary),
@@ -391,14 +391,6 @@ fun RendererSettingsScreen(
                             )
                         }
                     }
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = AllSettings.dumpShaders,
-                        title = stringResource(R.string.settings_renderer_shader_dump_title),
-                        summary = stringResource(R.string.settings_renderer_shader_dump_summary)
-                    )
                 }
             }
         }

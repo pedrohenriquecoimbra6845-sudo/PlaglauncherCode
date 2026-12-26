@@ -219,29 +219,6 @@ fun PerformanceGraphicsCards() {
             summary = stringResource(R.string.perf_vsync_summary)
         )
 
-        ListSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
-            items = listOf(0, 1, 2, 3),
-            currentId = AllSettings.perfClouds.state.toString(),
-            defaultId = "0",
-            title = stringResource(R.string.perf_clouds_title),
-            summary = stringResource(R.string.perf_clouds_summary),
-            getItemText = {
-                stringResource(
-                    when (it) {
-                        1 -> R.string.perf_clouds_off
-                        2 -> R.string.perf_clouds_fast
-                        3 -> R.string.perf_clouds_fancy
-                        else -> R.string.perf_clouds_auto
-                    }
-                )
-            },
-            getItemId = { it.toString() },
-            onValueChange = { AllSettings.perfClouds.save(it) }
-        )
-
-
         IntSliderSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Middle,
@@ -383,13 +360,6 @@ fun PerformanceExperimentalCards() {
         SwitchSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             position = CardPosition.Top,
-            unit = AllSettings.perfZeroLatencyTouch,
-            title = stringResource(R.string.perf_touch_title),
-            summary = stringResource(R.string.perf_touch_summary)
-        )
-        SwitchSettingsCard(
-            modifier = Modifier.fillMaxWidth(),
-            position = CardPosition.Middle,
             unit = AllSettings.perfStallLog,
             title = stringResource(R.string.perf_stall_title),
             summary = stringResource(R.string.perf_stall_summary)
