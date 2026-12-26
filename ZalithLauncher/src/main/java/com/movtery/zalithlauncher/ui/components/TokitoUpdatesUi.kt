@@ -151,9 +151,14 @@ fun TokitoNoticesDialog(
 
                 releaseState.release?.let { release ->
                     Text(
-                        text = "ATUALIZAÇÃO DO PLAG LAUNCHER",
+                        text = "ÚLTIMA RELEASE PUBLICADA · PLAG LAUNCHER",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = if (release.updateAvailable) "Nova versão disponível" else "Release da versão publicada",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "${release.name} · ${release.tagName}",
@@ -164,7 +169,7 @@ fun TokitoNoticesDialog(
                             text = release.body,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 5,
+                            maxLines = 12,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
