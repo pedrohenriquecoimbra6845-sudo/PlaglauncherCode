@@ -18,50 +18,61 @@
 
 package com.movtery.zalithlauncher.ui.screens.splash
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.components.InstallableItem
 import com.movtery.zalithlauncher.ui.base.BaseScreen
-import com.movtery.zalithlauncher.ui.components.AnimatedDirection
-import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.MarqueeText
+import com.movtery.zalithlauncher.ui.components.PlagPhotoBackground
 import com.movtery.zalithlauncher.ui.components.ScalingActionButton
-import com.movtery.zalithlauncher.ui.components.animated
-import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
-import com.movtery.zalithlauncher.ui.theme.itemColor
-import com.movtery.zalithlauncher.ui.theme.onItemColor
-import com.movtery.zalithlauncher.utils.animation.getAnimateTween
+import com.movtery.zalithlauncher.ui.components.rememberDrawClock
 import com.movtery.zalithlauncher.viewmodel.SplashBackStackViewModel
+import kotlin.math.PI
+import kotlin.math.sin
 
+/**
+ * Plag Launcher: the download of Java and of the other parts of the launcher. Over the same picture of the welcome,
+ * one black and white lava tube for each part, in a row that is dragged sideways.
+ */
 @Composable
 fun UnpackScreen(
     items: List<InstallableItem>,
@@ -71,202 +82,204 @@ fun UnpackScreen(
     BaseScreen(
         screenKey = SplashOperation.Unpacking,
         currentKey = screenViewModel.splashScreen.currentKey
-    ) { isVisible ->
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(all = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            UnpackTaskList(
+    ) { _ ->
+        val states = items.map { item -> item.state.collectAsStateWithLifecycle().value }
+        val installing = states.any { it == InstallableItem.State.RUNNING }
+        val hasFailed = states.any { it == InstallableItem.State.FAILED }
+        val done = states.count { it == InstallableItem.State.FINISHED }
+        val clock = rememberDrawClock()
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            PlagPhotoBackground(Modifier.fillMaxSize())
+            Column(
                 modifier = Modifier
-                    .weight(7f)
-                    .fillMaxHeight(),
-                isVisible = isVisible,
-                items = items,
-
-            )
-
-            ActionMenu(
-                modifier = Modifier
-                    .weight(3f)
-                    .fillMaxHeight(),
-                isVisible = isVisible,
-                items = items,
-                onAgreeClick = onAgreeClick
-            )
-        }
-    }
-}
-
-@Composable
-private fun ActionMenu(
-    isVisible: Boolean,
-    items: List<InstallableItem>,
-    modifier: Modifier = Modifier,
-    onAgreeClick: () -> Unit = {}
-) {
-    val states = items.map { item ->
-        item.state.collectAsStateWithLifecycle().value
-    }
-    val installing = states.any { it == InstallableItem.State.RUNNING }
-    val hasFailed = states.any { it == InstallableItem.State.FAILED }
-    val ctx = rememberAnimatedContext(isVisible = isVisible)
-
-    Column(
-        modifier = modifier.animated(ctx, from = AnimatedDirection.Right),
-    ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(state = rememberScrollState())
-                .weight(1f)
-        ) {
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = if (installing) {
-                    stringResource(R.string.splash_screen_installing)
-                } else {
-                    stringResource(R.string.splash_screen_unpack_desc)
-                },
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        ScalingActionButton(
-            enabled = !installing && states.any {
-                it == InstallableItem.State.NOT_STARTED ||
-                it == InstallableItem.State.PENDING ||
-                it == InstallableItem.State.FAILED
-            },
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onAgreeClick
-        ) {
-            MarqueeText(
-                text = stringResource(
-                    if (hasFailed) R.string.generic_retry else R.string.splash_screen_agree
+                    .fillMaxSize()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Preparando o Launcher  •  $done de ${items.size}",
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black
                 )
-            )
-        }
-    }
-}
-
-@Composable
-private fun UnpackTaskList(
-    isVisible: Boolean,
-    items: List<InstallableItem>,
-    modifier: Modifier = Modifier,
-) {
-    val ctx = rememberAnimatedContext(isVisible = isVisible)
-
-    BackgroundCard(
-        modifier = modifier.animated(ctx),
-        influencedByBackground = false,
-        shape = MaterialTheme.shapes.extraLarge
-    ) {
-        val scrollState = rememberLazyListState()
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .nonInteractiveScrollbar(
-                    state = scrollState.scrollIndicatorState!!,
-                    orientation = Orientation.Vertical,
-                ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            state = scrollState,
-        ) {
-            items(items) { item ->
-                TaskItem(
-                    item = item,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
+                LazyRow(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)
+                ) {
+                    items(items) { item ->
+                        LavaTube(
+                            item = item,
+                            clock = clock,
+                            modifier = Modifier
+                                .width(96.dp)
+                                .fillMaxHeight()
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(
+                            if (installing) R.string.splash_screen_installing else R.string.splash_screen_unpack_desc
+                        ),
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 11.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    ScalingActionButton(
+                        enabled = !installing && states.any {
+                            it == InstallableItem.State.NOT_STARTED ||
+                                it == InstallableItem.State.PENDING ||
+                                it == InstallableItem.State.FAILED
+                        },
+                        modifier = Modifier.width(200.dp),
+                        onClick = onAgreeClick
+                    ) {
+                        MarqueeText(
+                            text = stringResource(
+                                if (hasFailed) R.string.generic_retry else R.string.splash_screen_agree
+                            )
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TaskItem(
+private fun LavaTube(
     item: InstallableItem,
+    clock: MutableLongState,
     modifier: Modifier = Modifier
 ) {
     val state by item.state.collectAsStateWithLifecycle()
     val message by item.task.taskMessage.collectAsStateWithLifecycle()
 
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = itemColor(),
-        contentColor = onItemColor(),
-    ) {
-        Row {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp)
-                    .animateContentSize(animationSpec = getAnimateTween())
-            ) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.labelMedium
-                )
-                item.summary?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-                if (state == InstallableItem.State.RUNNING || state == InstallableItem.State.FAILED) {
-                    message?.let { taskMessage ->
-                        Text(
-                            text = taskMessage,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
+    //the parts do not tell a percentage: while one is being unpacked the lava goes up slowly, and fills up when it ends
+    val level = remember { Animatable(0f) }
+    LaunchedEffect(state) {
+        when (state) {
+            InstallableItem.State.FINISHED -> level.animateTo(1f, tween(700))
+            InstallableItem.State.RUNNING -> level.animateTo(0.92f, tween(45_000, easing = LinearOutSlowInEasing))
+            InstallableItem.State.PENDING -> level.animateTo(0.08f, tween(300))
+            InstallableItem.State.FAILED -> Unit
+            else -> level.snapTo(0f)
+        }
+    }
+    val failed = state == InstallableItem.State.FAILED
+    val phase = (item.name.hashCode() % 7).toFloat()
 
-            val iconModifier = Modifier
-                .align(Alignment.CenterVertically)
-                .padding(PaddingValues(horizontal = 12.dp, vertical = 8.dp))
-                .size(18.dp)
-            when (state) {
-                InstallableItem.State.NOT_STARTED -> {
-                    Icon(
-                        modifier = iconModifier,
-                        painter = painterResource(R.drawable.ic_folder_zip_outlined),
-                        contentDescription = null
-                    )
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .width(58.dp)
+        ) {
+            drawLavaTube(level.value, clock.longValue, phase, failed)
+        }
+        Text(
+            text = item.name,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = when (state) {
+                InstallableItem.State.FINISHED -> "Pronto ✓"
+                InstallableItem.State.RUNNING -> message ?: "Enchendo…"
+                InstallableItem.State.FAILED -> "Falhou"
+                InstallableItem.State.PENDING -> "Na fila"
+                else -> "Aguardando"
+            },
+            color = if (failed) Color(0xFFFF8A80) else Color.White.copy(alpha = 0.7f),
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** A glass tube with black and white lava: the surface waves, bubbles go up and dark crusts float */
+private fun DrawScope.drawLavaTube(level: Float, ms: Long, phase: Float, failed: Boolean) {
+    val width = size.width
+    val height = size.height
+    if (width <= 0f || height <= 0f) return
+    val corner = CornerRadius(width / 2f)
+    drawRoundRect(Color.Black.copy(alpha = 0.72f), cornerRadius = corner)
+
+    val glass = Path().apply { addRoundRect(RoundRect(0f, 0f, width, height, corner)) }
+    clipPath(glass) {
+        if (level > 0f) {
+            val top = height * (1f - level)
+            val lava = Path().apply {
+                moveTo(0f, top)
+                var x = 0f
+                while (x <= width + 4f) {
+                    val wave = sin(x / width * 2f * PI.toFloat() + ms / 260f + phase) * 3.dp.toPx()
+                    lineTo(x, top + wave)
+                    x += 4f
                 }
-                InstallableItem.State.PENDING -> {
-                    Icon(
-                        modifier = iconModifier,
-                        painter = painterResource(R.drawable.ic_update),
-                        contentDescription = null
-                    )
-                }
-                InstallableItem.State.RUNNING -> {
-                    CircularProgressIndicator(
-                        modifier = iconModifier,
-                        strokeWidth = 2.dp
-                    )
-                }
-                InstallableItem.State.FINISHED -> {
-                    Icon(
-                        modifier = iconModifier,
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null
-                    )
-                }
-                InstallableItem.State.FAILED -> {
-                    Icon(
-                        modifier = iconModifier,
-                        painter = painterResource(R.drawable.ic_warning_filled),
-                        contentDescription = null
-                    )
-                }
-                else -> {}
+                lineTo(width, height)
+                lineTo(0f, height)
+                close()
+            }
+            drawPath(
+                lava,
+                Brush.verticalGradient(
+                    listOf(Color.White, Color(0xFFC9C9C9), Color(0xFF787878), Color(0xFF2A2A2A)),
+                    startY = top,
+                    endY = height + 1f
+                )
+            )
+            val depth = height - top
+            //dark crusts that float slowly
+            for (i in 0 until 4) {
+                val y = top + depth * (0.2f + 0.2f * i) + sin(ms / 900f + i + phase) * 4.dp.toPx()
+                val x = width * (0.18f + (i * 41 % 64) / 100f)
+                drawOval(
+                    Color.Black.copy(alpha = 0.28f),
+                    Offset(x - width * 0.16f, y),
+                    Size(width * 0.32f, width * 0.11f)
+                )
+            }
+            //bubbles
+            for (i in 0 until 7) {
+                val rise = (ms / (1400f + i * 190f) + i * 0.17f + phase * 0.1f) % 1f
+                val y = height - rise * depth
+                val x = width * (0.2f + (i * 29 % 60) / 100f)
+                drawCircle(Color.White.copy(alpha = 0.85f - 0.6f * rise), (2 + i % 3).dp.toPx(), Offset(x, y))
             }
         }
     }
+
+    drawRoundRect(
+        color = if (failed) Color(0xFFFF5252) else Color.White.copy(alpha = 0.85f),
+        cornerRadius = corner,
+        style = Stroke(2.dp.toPx())
+    )
+    //the light on the glass
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.18f),
+        topLeft = Offset(width * 0.16f, height * 0.06f),
+        size = Size(width * 0.11f, height * 0.88f),
+        cornerRadius = CornerRadius(width * 0.06f)
+    )
 }
