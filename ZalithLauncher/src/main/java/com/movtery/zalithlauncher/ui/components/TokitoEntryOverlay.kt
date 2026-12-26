@@ -23,6 +23,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,8 +76,6 @@ import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
-import com.movtery.zalithlauncher.ui.screens.game.elements.LoadingSkinWalker
-import com.movtery.zalithlauncher.ui.screens.game.elements.rememberLoadingSkin
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -141,7 +145,7 @@ fun TokitoEntryOverlay(
         ready = true
         //signed in already: the welcome plays and the launcher opens by itself
         if (AccountsManager.currentAccountFlow.value != null) {
-            delay(3800)
+            delay(4600)
             leaving = true
         }
     }
@@ -200,7 +204,6 @@ private fun WelcomeStage(
 ) {
     val clock = rememberDrawClock()
     val player = remember(account) { account?.let { runCatching { TokitoSystemInfo.player(it) }.getOrNull() } }
-    val skin = rememberLoadingSkin(player?.skinPath, player?.slimHint)
     val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val facts by produceState<TokitoSystemInfo.GameFacts?>(initialValue = null, version) {
         value = version?.let { current ->
@@ -212,24 +215,50 @@ private fun WelcomeStage(
         val sideWidth = maxWidth * 0.24f
         Canvas(modifier = Modifier.fillMaxSize()) { drawPlagReveal(clock.longValue) }
 
-        LoadingSkinWalker(
-            skin = skin,
-            clock = clock,
+        //the stage: the black and white skin and the Plag logo that fills with black and white lava (like the tubes of the
+        //downloads), both standing on the ring of light of the reveal
+        val small = maxHeight < 340.dp
+        val skinHeight = maxHeight * 0.40f
+        val logoHeight = maxHeight * 0.45f
+        Row(
             modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth(0.3f)
-                .fillMaxHeight(0.5f),
-            turn = { sin(clock.longValue / 900f) * 0.45f },
-            stride = 0.12f
-        )
+                .align(Alignment.TopCenter)
+                .offset(y = maxHeight * 0.30f)
+                .height(logoHeight),
+            horizontalArrangement = Arrangement.spacedBy(26.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Image(
+                painter = painterResource(R.drawable.plag_welcome_skin),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .height(skinHeight)
+                    .aspectRatio(0.5f)
+                    .graphicsLayer {
+                        val part = ((clock.longValue - PLAG_TITLE_LAND_MS - 300L) / 700f).coerceIn(0f, 1f)
+                        val ease = 1f - (1f - part) * (1f - part)
+                        alpha = ease
+                        translationY = (1f - ease) * 36.dp.toPx() + sin(clock.longValue / 1000f * 1.6f) * 2.5.dp.toPx() * part
+                    }
+            )
+            PlagLavaLogo(
+                level = plagLavaLevel(clock),
+                clock = clock,
+                modifier = Modifier.height(logoHeight)
+            )
+        }
 
         PlagRevealTitle(
             title = "Bem-vindo",
-            subtitle = account?.username ?: "ao ${BuildKeys.LAUNCHER_NAME}",
+            subtitle = "ao ${BuildKeys.LAUNCHER_NAME}",
+            name = account?.username,
             clock = clock,
+            titleSize = if (small) 36.sp else 46.sp,
+            subtitleSize = if (small) 14.sp else 17.sp,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 14.dp)
+                .padding(top = 6.dp)
         )
 
         SideFacts(
@@ -298,6 +327,13 @@ private fun WelcomeStage(
     }
 }
 
+/** The level of the lava of the logo: it starts to fill a little after the title lands and takes about 3.6 seconds to get to 94% */
+private fun plagLavaLevel(clock: MutableLongState): Float {
+    val part = ((clock.longValue - 500L) / 3600f).coerceIn(0f, 1f)
+    val ease = 1f - (1f - part) * (1f - part)
+    return ease * 0.94f
+}
+
 /** The facts at one side: each one slides in after the title */
 @Composable
 private fun SideFacts(
@@ -313,7 +349,7 @@ private fun SideFacts(
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer {
-                        val part = ((clock.longValue - 1300L - index * 150L) / 420f).coerceIn(0f, 1f)
+                        val part = ((clock.longValue - PLAG_TITLE_LAND_MS - 900L - index * 150L) / 420f).coerceIn(0f, 1f)
                         alpha = part
                         translationX = (1f - part) * 70.dp.toPx() * (if (fromLeft) -1f else 1f)
                     }

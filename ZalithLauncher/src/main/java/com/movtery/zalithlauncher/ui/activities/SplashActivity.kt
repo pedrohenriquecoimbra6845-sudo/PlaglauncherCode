@@ -302,6 +302,7 @@ class SplashActivity : BaseAppCompatActivity() {
                     launch(Dispatchers.IO) {
                         item.updateState(InstallableItem.State.RUNNING)
                         item.task.updateMessage(null)
+                        item.task.updateProgress(-1f)
                         try {
                             item.task.run()
                             finishedTaskCount.incrementAndGet()

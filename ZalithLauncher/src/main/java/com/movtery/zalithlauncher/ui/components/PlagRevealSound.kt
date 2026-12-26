@@ -10,6 +10,7 @@ import android.media.AudioTrack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.tokito.PlagWelcomeSound
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -17,20 +18,18 @@ import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 
-private const val SOUND_RATE = 44_100
-
-/** The moment (seconds) when the title lands, the same as in [drawPlagReveal] */
-private const val LANDING = 1.1
+private const val SOUND_RATE = PlagWelcomeSound.RATE
 
 /**
- * The sound of the welcome, made by the code (no file): a shimmer that goes up and then four little bells when the
- * title lands. It follows the sound switch of the opening video, and stops when the screen goes away.
+ * The sound of the welcome, made by the code (no file), like the background sound of the video that the player sent:
+ * a whoosh, a deep hum, a crystal shimmer and a small bell when the title lands (see [PlagWelcomeSound]).
+ * It follows the sound switch of the opening video, and stops when the screen goes away.
  */
 @Composable
 fun PlagRevealSound() {
     LaunchedEffect(Unit) {
         if (!AllSettings.plagIntroSound.getValue()) return@LaunchedEffect
-        val samples = withContext(Dispatchers.Default) { buildRevealSound() }
+        val samples = withContext(Dispatchers.Default) { PlagWelcomeSound.synthesize() }
         val track = runCatching {
             AudioTrack.Builder()
                 .setAudioAttributes(
@@ -60,36 +59,4 @@ fun PlagRevealSound() {
             runCatching { track?.release() }
         }
     }
-}
-
-private fun buildRevealSound(): ShortArray {
-    val total = (SOUND_RATE * 2.8).toInt()
-    val mix = DoubleArray(total)
-
-    //the shimmer that goes up until the title lands
-    var phase = 0.0
-    val rise = (SOUND_RATE * LANDING).toInt()
-    for (i in 0 until rise) {
-        val part = i.toDouble() / rise
-        phase += 2.0 * PI * (380.0 + 1300.0 * part * part) / SOUND_RATE
-        val tremolo = 0.7 + 0.3 * sin(2.0 * PI * 18.0 * i / SOUND_RATE)
-        //it fades at the very end, so it does not click
-        val end = ((1.0 - part) * 20.0).coerceAtMost(1.0)
-        mix[i] += 0.13 * part * end * tremolo * (sin(phase) + 0.35 * sin(phase * 2.01))
-    }
-
-    //four bells, one after the other (C, E, G and C)
-    val notes = doubleArrayOf(1046.5, 1318.5, 1568.0, 2093.0)
-    notes.forEachIndexed { index, note ->
-        val start = (SOUND_RATE * (LANDING + index * 0.09)).toInt()
-        for (i in start until total) {
-            val t = (i - start).toDouble() / SOUND_RATE
-            val attack = (t * 250.0).coerceAtMost(1.0)
-            val tail = ((total - i).toDouble() / (SOUND_RATE * 0.1)).coerceAtMost(1.0)
-            val envelope = attack * tail * exp(-t / 0.42)
-            mix[i] += 0.15 * envelope * (sin(2.0 * PI * note * t) + 0.3 * sin(2.0 * PI * note * 2.0 * t))
-        }
-    }
-
-    return ShortArray(total) { (mix[it].coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort() }
 }

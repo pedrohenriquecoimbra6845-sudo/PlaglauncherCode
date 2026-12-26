@@ -27,6 +27,8 @@ import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.utils.device.Architecture
 import com.movtery.zalithlauncher.utils.file.readString
 import com.movtery.zalithlauncher.utils.logging.Logger
+import java.io.FilterInputStream
+import java.io.InputStream
 
 private const val TAG = "UnpackJreTask"
 
@@ -92,9 +94,25 @@ class UnpackJreTask(
 
     override suspend fun run() {
         runCatching {
+            //Plag Launcher: the bar of the install screen follows the bytes that were read from the two packs
+            val universal = assetManager.open(jre.jrePath + "/universal.tar.xz")
+            val platform = assetManager.open(jre.jrePath + "/" + getRuntimeByArch())
+            val totalBytes = (universal.available().toLong() + platform.available().toLong()).coerceAtLeast(1L)
+            var readUniversal = 0L
+            var readPlatform = 0L
+            var lastShown = -1f
+            fun report() {
+                //the last 3% are for the files that are made after the unpacking
+                val shown = ((readUniversal + readPlatform).toFloat() / totalBytes * 0.97f).coerceAtMost(0.97f)
+                if (shown - lastShown >= 0.004f) {
+                    lastShown = shown
+                    updateProgress(shown)
+                }
+            }
+            updateProgress(0f)
             RuntimesManager.installRuntimeBinPack(
-                universalFileInputStream = assetManager.open(jre.jrePath + "/universal.tar.xz"),
-                platformBinsInputStream = assetManager.open(jre.jrePath + "/" + getRuntimeByArch()),
+                universalFileInputStream = CountingInputStream(universal) { readUniversal = it; report() },
+                platformBinsInputStream = CountingInputStream(platform) { readPlatform = it; report() },
                 name = jre.jreName,
                 binPackVersion = launcherRuntimeVersion,
                 updateProgress = { textRes, textArgs ->
@@ -102,8 +120,26 @@ class UnpackJreTask(
                 }
             )
             RuntimesManager.postPrepare(jre.jreName)
+            updateProgress(1f)
         }.onFailure {
             Logger.error("UnpackJre", "Internal JRE unpack failed", it)
         }.getOrThrow()
     }
+}
+
+/** Tells how many bytes were read from the stream so far */
+private class CountingInputStream(input: InputStream, private val onRead: (Long) -> Unit) : FilterInputStream(input) {
+    private var total = 0L
+
+    private fun bump(count: Long) {
+        total += count
+        onRead(total)
+    }
+
+    override fun read(): Int = super.read().also { if (it >= 0) bump(1L) }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int =
+        super.read(b, off, len).also { if (it > 0) bump(it.toLong()) }
+
+    override fun skip(n: Long): Long = super.skip(n).also { if (it > 0) bump(it) }
 }

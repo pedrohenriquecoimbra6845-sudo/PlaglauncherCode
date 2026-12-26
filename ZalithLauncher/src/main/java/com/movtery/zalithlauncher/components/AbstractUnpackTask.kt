@@ -31,6 +31,14 @@ abstract class AbstractUnpackTask {
         _taskMessage.update { message }
     }
 
+    private val _progress = MutableStateFlow(-1f)
+    /** Plag Launcher: how far the task is, from 0 to 1 (-1 when the task cannot tell). The tubes of lava of the install screen use it. */
+    val progress = _progress.asStateFlow()
+
+    fun updateProgress(value: Float) {
+        _progress.value = if (value < 0f) -1f else value.coerceAtMost(1f)
+    }
+
     abstract suspend fun checkState(): InstallableItem.State
     abstract suspend fun run()
 }

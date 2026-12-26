@@ -114,7 +114,8 @@ abstract class UnpackSingleTask(
     ) {
         try {
             if (!staging.mkdir()) throw IOException("Failed to create staging directory: $staging")
-            files.forEach { componentFile ->
+            updateProgress(0f)
+            files.forEachIndexed { index, componentFile ->
                 val output = File(staging, componentFile.outputPath)
                 context.copyAssetFile(
                     fileName = "$assetsDirName/${componentFile.assetPath}",
@@ -122,12 +123,15 @@ abstract class UnpackSingleTask(
                     overwrite = false
                 )
                 moreProgress(output)
+                //the last 5% are for the check and for putting the folder in its place
+                updateProgress((index + 1f) / files.size * 0.95f)
             }
 
             if (!verifyComponentDirectory(staging, files)) {
                 throw IOException("Staged component failed SHA-1 verification: $fileDirName")
             }
             commitComponent(target, staging, backup)
+            updateProgress(1f)
             Logger.info(TAG, "$fileDirName: unpacked and verified ${files.size} files")
         } finally {
             if (staging.exists()) {

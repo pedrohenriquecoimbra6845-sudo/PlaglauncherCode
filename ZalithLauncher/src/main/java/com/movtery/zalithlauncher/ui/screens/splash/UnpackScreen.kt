@@ -165,12 +165,21 @@ private fun LavaTube(
     val state by item.state.collectAsStateWithLifecycle()
     val message by item.task.taskMessage.collectAsStateWithLifecycle()
 
-    //the parts do not tell a percentage: while one is being unpacked the lava goes up slowly, and fills up when it ends
+    //the parts that know how far they are (they tell the percentage) fill the tube by the real progress; the others go up slowly
+    //while they are being unpacked, and the tube fills up when they end
+    val progress by item.task.progress.collectAsStateWithLifecycle()
     val level = remember { Animatable(0f) }
+    LaunchedEffect(progress, state) {
+        if (state == InstallableItem.State.RUNNING && progress >= 0f) {
+            level.animateTo(progress.coerceIn(0.03f, 0.97f), tween(350))
+        }
+    }
     LaunchedEffect(state) {
         when (state) {
             InstallableItem.State.FINISHED -> level.animateTo(1f, tween(700))
-            InstallableItem.State.RUNNING -> level.animateTo(0.92f, tween(45_000, easing = LinearOutSlowInEasing))
+            InstallableItem.State.RUNNING -> if (item.task.progress.value < 0f) {
+                level.animateTo(0.92f, tween(45_000, easing = LinearOutSlowInEasing))
+            }
             InstallableItem.State.PENDING -> level.animateTo(0.08f, tween(300))
             InstallableItem.State.FAILED -> Unit
             else -> level.snapTo(0f)
