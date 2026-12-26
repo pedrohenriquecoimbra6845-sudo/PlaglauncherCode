@@ -259,7 +259,7 @@ fun HomeShowcase(
                         painter = painterResource(R.drawable.plag_welcome_skin),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxHeight()
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
                 //the squares of the versions (smaller than before, to leave room for the skin)
