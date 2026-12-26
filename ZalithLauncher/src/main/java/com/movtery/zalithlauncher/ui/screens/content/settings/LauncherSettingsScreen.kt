@@ -472,13 +472,18 @@ fun LauncherSettingsScreen(
                                                     Button(onClick = { imagePicker.launch(arrayOf("image/gif", "image/png")) }, enabled = allowed) {
                                                         Text("Escolher GIF/PNG")
                                                     }
-                                                    androidx.compose.material3.TextButton(
+                                                    IconButton(
                                                         onClick = {
                                                             com.movtery.zalithlauncher.tokito.TokitoHomeMedia.clear("button_corner")
                                                             AllSettings.launcherButtonCornerGif.save("")
                                                         },
                                                         enabled = allowed
-                                                    ) { Text("Remover") }
+                                                    ) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_delete_outlined),
+                                                            contentDescription = "Limpar imagem dos cantos"
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
