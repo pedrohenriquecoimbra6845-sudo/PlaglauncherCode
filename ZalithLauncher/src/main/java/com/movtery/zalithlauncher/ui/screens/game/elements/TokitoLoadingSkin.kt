@@ -223,7 +223,7 @@ private fun buildParts(slim: Boolean, legacy: Boolean): List<SkinPart> {
 /**
  * The model of the player. [clock] is the time in milliseconds and [turn] the angle of the body in radians: both are
  * only read while drawing, so the screen does not compose again at every frame. [stride] is how much it walks
- * (1 = a full walk, close to 0 = almost standing).
+ * (1 = a full walk, close to 0 = almost standing). With [wave] one arm is raised and says hello.
  */
 @Composable
 internal fun LoadingSkinWalker(
@@ -231,11 +231,12 @@ internal fun LoadingSkinWalker(
     clock: MutableLongState,
     modifier: Modifier = Modifier,
     turn: () -> Float = { 0f },
-    stride: Float = 1f
+    stride: Float = 1f,
+    wave: Boolean = false
 ) {
     val parts = remember(skin) { buildParts(skin.slim, skin.legacy) }
     Canvas(modifier = modifier) {
-        drawSkinModel(skin, parts, clock.longValue, turn(), stride)
+        drawSkinModel(skin, parts, clock.longValue, turn(), stride, wave)
     }
 }
 
@@ -244,10 +245,12 @@ private fun DrawScope.drawSkinModel(
     parts: List<SkinPart>,
     timeMs: Long,
     bodyTurn: Float,
-    stride: Float
+    stride: Float,
+    wave: Boolean
 ) {
     //the model is 32 units tall (35 with the bounce) and about 17 wide when it looks at the viewer
-    val unit = minOf(size.height / 35f, size.width / 18f)
+    //(a raised arm needs more room at the side)
+    val unit = minOf(size.height / 35f, size.width / if (wave) 28f else 18f)
     if (unit <= 0f) return
     val centerX = size.width / 2f
     val ground = size.height - unit * 1.5f
@@ -256,6 +259,8 @@ private fun DrawScope.drawSkinModel(
     val swing = sin(walk) * 0.55f * stride
     val lift = abs(cos(walk)) * 0.55f * unit * stride
     val headTurn = 0f
+    //the raised arm, in degrees from hanging down: it goes from side to side
+    val raised = if (wave) 150f + 24f * sin(seconds * 7f) else Float.NaN
 
     //far parts first: the depth of a part is its position along the line of sight
     val sinBody = sin(bodyTurn)
@@ -263,7 +268,7 @@ private fun DrawScope.drawSkinModel(
         compareBy<SkinPart>({ -it.x * sinBody + (if (it.head) 0.001f else 0f) }, { it.order })
     )
     for (part in sorted) {
-        drawPart(skin, part, bodyTurn, headTurn, unit, centerX, ground, lift, swing)
+        drawPart(skin, part, bodyTurn, headTurn, unit, centerX, ground, lift, swing, raised)
     }
 }
 
@@ -276,7 +281,8 @@ private fun DrawScope.drawPart(
     centerX: Float,
     ground: Float,
     lift: Float,
-    swing: Float
+    swing: Float,
+    raised: Float
 ) {
     val partTurn = if (part.head) bodyTurn + headTurn else bodyTurn
     val sinBody = sin(bodyTurn)
@@ -285,7 +291,12 @@ private fun DrawScope.drawPart(
     val cosPart = cos(partTurn)
     val sinPart = sin(partTurn)
 
-    if (part.limb) {
+    if (part.order == 3 && !raised.isNaN()) {
+        val pivot = Offset(cx, top + part.pivotDrop * unit)
+        withTransform({ rotate(degrees = raised, pivot = pivot) }) {
+            drawLayers(skin, part, cosPart, sinPart, unit, cx, top)
+        }
+    } else if (part.limb) {
         //the end of the limb goes forward or back: seen from the side that is a turn, seen from the front it only
         //gets shorter (in between, a bit of both)
         val phi = swing * part.swing
