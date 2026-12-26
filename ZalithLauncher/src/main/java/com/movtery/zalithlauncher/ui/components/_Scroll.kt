@@ -260,9 +260,9 @@ fun Modifier.verticalScrollWithBar(
 ): Modifier = (if (TokitoPerf.thermalUiConstrained()) this else this.nonInteractiveScrollbar(
     state = state.scrollIndicatorState!!,
     orientation = Orientation.Vertical
-)).verticalScroll(
+)).plagRubberBand().verticalScroll(
     state = state,
-    //Avoid the extra stretch/overscroll rendering layer while dragging through launcher settings and panels.
+    //the system stretch layer stays off; the rubber band (plagRubberBand) only moves a graphics layer
     overscrollEffect = null,
     enabled = enabled,
     flingBehavior = flingBehavior,
@@ -279,7 +279,7 @@ fun Modifier.verticalScrollWithBar(
 ): Modifier = (if (TokitoPerf.thermalUiConstrained()) this else this.nonInteractiveScrollbar(
     state = state.scrollIndicatorState!!,
     orientation = Orientation.Vertical
-)).verticalScroll(
+)).plagRubberBand().verticalScroll(
     state = state,
     overscrollEffect = overscrollEffect,
     enabled = enabled,
@@ -291,10 +291,10 @@ fun Modifier.verticalScrollWithBar(
 fun Modifier.lazyScrollWithBar(
     state: LazyListState,
     orientation: Orientation = Orientation.Vertical
-): Modifier = if (TokitoPerf.lowGpuMode()) this else this.nonInteractiveScrollbar(
+): Modifier = (if (TokitoPerf.lowGpuMode()) this else this.nonInteractiveScrollbar(
     state = state.scrollIndicatorState!!,
     orientation = orientation
-)
+)).let { if (orientation == Orientation.Vertical) it.plagRubberBand() else it }
 
 /**
  * 鼠标滚轮兜底：列表因自身无法滚动而对滚轮事件置之不理时，
