@@ -466,6 +466,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         super.onCreate(savedInstanceState)
         //Plag Launcher: Android 15+ tells when the screen is being recorded
         TokitoCapture.start(this)
+        //Plag Launcher: counts the time played (seconds and days) for the Top and the card of the player
+        com.movtery.zalithlauncher.tokito.PlagPlayTime.start()
         useSurfaceView = AllSettings.perfSurfaceView.getValue()
         //加载渲染器
         Renderers.init()

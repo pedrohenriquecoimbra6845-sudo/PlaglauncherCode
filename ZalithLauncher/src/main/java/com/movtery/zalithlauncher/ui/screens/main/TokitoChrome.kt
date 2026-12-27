@@ -103,7 +103,9 @@ internal enum class TokitoDestination {
     VERSIONS,
     FOLDER,
     SETTINGS,
-    IMPORT_JAR
+    IMPORT_JAR,
+    /** Top players (beta): opens a window, it is not a screen */
+    TOP
 }
 
 /** Which rail item matches the screen that is open right now (null when none does) */
@@ -198,6 +200,7 @@ private fun TokitoRailEntry(
         TokitoDestination.FOLDER -> R.drawable.ic_folder_filled
         TokitoDestination.SETTINGS -> R.drawable.ic_settings_filled
         TokitoDestination.IMPORT_JAR -> R.drawable.ic_java
+        TokitoDestination.TOP -> R.drawable.ic_star_filled
     }
     val labelRes = when (destination) {
         TokitoDestination.HOME -> R.string.tokito_rail_home
@@ -206,6 +209,7 @@ private fun TokitoRailEntry(
         TokitoDestination.FOLDER -> R.string.tokito_rail_folder
         TokitoDestination.SETTINGS -> R.string.tokito_rail_settings
         TokitoDestination.IMPORT_JAR -> R.string.tokito_rail_import_jar
+        TokitoDestination.TOP -> R.string.tokito_rail_top
     }
     val active = destination == selected
     val activeContainer by animateColorAsState(

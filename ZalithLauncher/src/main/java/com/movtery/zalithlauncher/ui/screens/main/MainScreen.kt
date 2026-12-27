@@ -251,6 +251,12 @@ fun MainScreen(
     //Tokito Launcher: Liquid Glass, Transparent, Neon and Minecraft use floating panels with gaps between them
     val floatingPanels = AllSettings.launcherStyle.state.isFloating
 
+    //Plag Launcher: "Top (beta)" of the navigation bar: top players and the card of the player
+    var showTop by remember { mutableStateOf(false) }
+    if (showTop) {
+        com.movtery.zalithlauncher.ui.components.PlagTopDialog(onDismiss = { showTop = false })
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = backgroundColor,
@@ -288,6 +294,7 @@ fun MainScreen(
                             )
                         }
                         TokitoDestination.IMPORT_JAR -> jarPicker.launch(arrayOf("*/*"))
+                        TokitoDestination.TOP -> showTop = true
                     }
                 }
             )

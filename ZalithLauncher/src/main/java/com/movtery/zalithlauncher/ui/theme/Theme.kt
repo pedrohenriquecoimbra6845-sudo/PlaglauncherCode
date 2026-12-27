@@ -28,6 +28,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -645,8 +646,21 @@ fun ZalithLauncherTheme(
     val plagClock = rememberPlagClock().steppedBy()
     val plagPhase = rememberPlagPhase(premium, clock = plagClock)
 
+    //Plag Launcher: the average color of the wallpaper, to put the letters and icons in black or white where they read best
+    val wallpaperTone by produceState<Color?>(
+        initialValue = null,
+        backgroundViewModel?.isValid,
+        backgroundViewModel?.isVideo,
+        backgroundViewModel?.refreshTrigger
+    ) {
+        val background = backgroundViewModel
+        value = if (background != null && background.isValid) {
+            withContext(Dispatchers.IO) { PlagReadable.averageColor(background.backgroundFile, background.isVideo) }
+        } else null
+    }
+
     val targetColorScheme = remember(
-        darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle, launcherStyle, glassMode, premium
+        darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle, launcherStyle, glassMode, premium, wallpaperTone
     ) {
         val ownPalette = launcherStyle.ownPalette(glassMode, darkTheme)
         val themeScheme = when {
@@ -697,7 +711,7 @@ fun ZalithLauncherTheme(
                 else -> embermireLight
             }
         }
-        premium?.let { PlagColors.applyTo(it, themeScheme, darkTheme) } ?: themeScheme
+        PlagReadable.apply(premium?.let { PlagColors.applyTo(it, themeScheme, darkTheme) } ?: themeScheme, wallpaperTone)
     }
 
     var currentDarkTheme by remember { mutableStateOf(darkTheme) }

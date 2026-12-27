@@ -2572,6 +2572,7 @@
     <string name="plag_opt_strong_desc">Fica sempre ligada sozinha: nada trava o seu FPS (sem limite, e a tela fica no Hz máximo), pede desempenho sustentado, a thread que desenha o jogo ganha prioridade, o cache de shaders é maior e o jogo gasta menos quando fica em segundo plano. O único freio é o de segurança: quando o celular chega numa temperatura crítica. Nunca muda uma opção de dentro do jogo. O porém: o celular trabalha mais e pode esquentar. Desligue se o seu esquentar demais.</string>
     <string name="tokito_rail_folder">Pasta</string>
     <string name="tokito_rail_import_jar">Importar Jar</string>
+    <string name="tokito_rail_top">Top (beta)</string>
     <string name="plag_import_jar_not_jar">Escolha um arquivo .jar</string>
     <string name="plag_anim_style_title">Estilo da animação</string>
     <string name="plag_anim_style_summary">Como os itens aparecem quando você abre uma tela</string>

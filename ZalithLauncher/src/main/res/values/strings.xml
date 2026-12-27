@@ -4099,6 +4099,7 @@
     <string name="plag_opt_strong_desc">Always on by itself: nothing locks your FPS (no limit, and the screen stays at its highest refresh rate), sustained performance is asked for, the thread that draws the game gets priority, the shader cache is bigger and the game uses less while it is in the background. The only brake is a safety one: when the phone reaches a critical temperature. It never changes an option inside the game. The catch: the phone works harder and may get hotter. Turn it off if yours overheats.</string>
     <string name="tokito_rail_folder">Folder</string>
     <string name="tokito_rail_import_jar">Import Jar</string>
+    <string name="tokito_rail_top">Top (beta)</string>
     <string name="plag_import_jar_not_jar">Pick a .jar file</string>
     <string name="plag_anim_style_title">Animation style</string>
     <string name="plag_anim_style_summary">How the items show up when you open a screen</string>

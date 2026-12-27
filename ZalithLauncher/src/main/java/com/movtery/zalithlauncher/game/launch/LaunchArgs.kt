@@ -259,8 +259,8 @@ class LaunchArgs(
         } else {
             //the AntiStutter is always at its maximum: fewer background workers, so the chunks that load do not flood the CPU
             if (argsList.none { it.startsWith("-Dmax.bg.threads=") }) {
-                val workers = (java.lang.Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 5)
-                argsList.add("-Dmax.bg.threads=$workers")
+                //Plag Launcher: the workers stay at 8 (their priority is kept low by TokitoThreadBoost, the render thread goes first)
+                argsList.add("-Dmax.bg.threads=${AllSettings.LIGHT_CHUNK_WORKERS}")
             }
         }
         //r0.2.5: culling of the Plag Client mod (it reads these two and only does something on Fabric 1.21.11)

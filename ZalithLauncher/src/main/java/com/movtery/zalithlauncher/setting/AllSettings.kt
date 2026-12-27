@@ -1267,7 +1267,7 @@ object AllSettings : SettingsRegistry() {
     val skinForceOnServers = boolSetting("skinForceOnServers", false)
 
     /** Plag Launcher r0.2.5: workers that load and build chunks while "light and fluid chunks" is on */
-    const val LIGHT_CHUNK_WORKERS = 7
+    const val LIGHT_CHUNK_WORKERS = 8
 
     /**
      * Plag Launcher r0.2.0: "MobileGlues Fix". With the MobileGlues renderer the chunks are drawn through the safest path (so
