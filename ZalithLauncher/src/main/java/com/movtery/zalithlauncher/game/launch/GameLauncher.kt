@@ -60,6 +60,7 @@ import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.GSON
 import com.movtery.zalithlauncher.utils.device.Architecture
+import com.movtery.zalithlauncher.utils.device.DeviceGpuInfo
 import com.movtery.zalithlauncher.utils.file.child
 import com.movtery.zalithlauncher.utils.file.ensureDirectorySilently
 import com.movtery.zalithlauncher.utils.logging.Logger
@@ -298,6 +299,19 @@ class GameLauncher(
         TokitoBoot.noteJava(if (runtime.javaVersion > 0) "Java ${runtime.javaVersion}" else runtime.name)
 
         val gameDirPath = version.getGameDir()
+
+        // Plag: detect the active EGL renderer before applying Mali-only compatibility workarounds.
+        val gpuInfo = withContext(Dispatchers.IO) { DeviceGpuInfo.detect(activity) }
+        appendInfo("GPU: ${gpuInfo.renderer.ifBlank { "indisponível" }}")
+        if (gpuInfo.isMali) {
+            val shaderFixApplied = withContext(Dispatchers.IO) {
+                MaliShaderCompatFix.apply(gameDirPath, clientJar)
+            }
+            appendInfo(
+                if (shaderFixApplied) "Mali compatibility: OIT shader fix enabled."
+                else "Mali compatibility: affected OIT shader not detected; game files left unchanged."
+            )
+        }
 
         disableSplash(gameDirPath)
 

@@ -73,6 +73,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCa
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCardColumn
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
+import com.movtery.zalithlauncher.utils.device.DeviceGpuInfo
 
 /**
  * Plag Launcher: the Performance category. Everything about speed, heat and battery is here (it used to be
@@ -139,6 +140,7 @@ fun PerformanceSettingsScreen(
                         )
                         OptimizationPanel()
                         DeviceTelemetryPanel(enabled = isVisible)
+                        DeviceGpuInfoPanel(enabled = isVisible)
                     }
                 }
             }
@@ -415,6 +417,37 @@ fun PerformanceExperimentalCards() {
     }
 }
 
+
+
+/** GPU identification and conservative renderer guidance; it never changes the selected renderer. */
+@Composable
+private fun DeviceGpuInfoPanel(enabled: Boolean) {
+    val context = LocalContext.current.applicationContext
+    val state = produceState<DeviceGpuInfo.Info?>(initialValue = null, key1 = enabled) {
+        value = if (enabled) withContext(Dispatchers.IO) { DeviceGpuInfo.detect(context) } else null
+    }
+    val gpu = state.value
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = "GPU detectada: \${gpu?.renderer?.takeIf { it.isNotBlank() } ?: "Detectando / não disponível"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (gpu?.isMali == true) {
+            Text(
+                text = "Compatibilidade Mali: prefira renderizadores OpenGL ES compatíveis. Freedreno/Panfrost são destinados a outras famílias de GPU; Zink/Vulkan somente com suporte confirmado.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else if (gpu != null) {
+            Text(
+                text = "A seleção de Renderer permanece manual; o Plag não troca o driver automaticamente.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
 
 /**
  * Lightweight launcher-side telemetry. Reads only public Android APIs and readable sysfs/procfs nodes.
