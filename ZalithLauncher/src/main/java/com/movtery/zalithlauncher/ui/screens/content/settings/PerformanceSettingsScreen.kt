@@ -429,7 +429,7 @@ private fun DeviceGpuInfoPanel(enabled: Boolean) {
     val gpu = state.value
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-            text = "GPU detectada: \${gpu?.renderer?.takeIf { it.isNotBlank() } ?: "Detectando / não disponível"}",
+            text = "GPU detectada: ${gpu?.renderer?.takeIf { it.isNotBlank() } ?: "Detectando / não disponível"}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface
         )
