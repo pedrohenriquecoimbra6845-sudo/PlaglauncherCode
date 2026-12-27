@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
@@ -96,11 +97,10 @@ private fun DrawScope.smokeBank(color: Color, base: Float, scale: Float, seconds
     drawRect(color, topLeft = Offset(0f, base), size = Size(w, size.height - base))
 }
 
-private const val CARD_RATE = 44_100
+internal const val PLAG_SOUND_RATE = 44_100
 
-/** The sound of a card: a whoosh and two notes, higher for a higher tier. Made by the code, no file. */
-suspend fun playPlagCardSound(tier: Int) {
-    val samples = withContext(Dispatchers.Default) { buildCardSound(tier) }
+/** Plays a short sound that was made by the code, and frees it when it ends */
+internal suspend fun playPlagSamples(samples: ShortArray) {
     val track = runCatching {
         AudioTrack.Builder()
             .setAudioAttributes(
@@ -112,7 +112,7 @@ suspend fun playPlagCardSound(tier: Int) {
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(CARD_RATE)
+                    .setSampleRate(PLAG_SOUND_RATE)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
             )
@@ -125,28 +125,67 @@ suspend fun playPlagCardSound(tier: Int) {
             }
     }.getOrNull() ?: return
     try {
-        delay(samples.size * 1000L / CARD_RATE + 80L)
+        delay(samples.size * 1000L / PLAG_SOUND_RATE + 80L)
     } finally {
         runCatching { track.release() }
     }
 }
 
+/** The sound of a card: a drum roll that grows, a hit and two brass calls, higher for a higher tier */
+suspend fun playPlagCardSound(tier: Int) {
+    val samples = withContext(Dispatchers.Default) { buildCardSound(tier) }
+    playPlagSamples(samples)
+}
+
 private fun buildCardSound(tier: Int): ShortArray {
-    val total = (CARD_RATE * 0.75).toInt()
+    val rate = PLAG_SOUND_RATE.toDouble()
+    val total = (rate * 1.9).toInt()
+    val mix = DoubleArray(total)
+    val hit = 0.62
     val random = Random(7)
     var low = 0.0
-    val first = 440.0 * 2.0.pow(tier / 12.0)
-    return ShortArray(total) { i ->
-        val t = i.toDouble() / CARD_RATE
-        low += (random.nextDouble(-1.0, 1.0) - low) * (0.02 + 0.22 * (t / 0.25).coerceAtMost(1.0))
-        var value = if (t < 0.3) low * sin(PI * t / 0.3) * 0.55 else 0.0
-        for ((start, note) in listOf(0.18 to first, 0.29 to first * 1.5)) {
-            val after = t - start
-            if (after < 0.0) continue
-            val envelope = (after * 200.0).coerceAtMost(1.0) * exp(-after / 0.14)
-            value += 0.22 * envelope * (sin(2.0 * PI * note * after) + 0.35 * sin(4.0 * PI * note * after))
+    var bright = 0.0
+    for (i in 0 until total) {
+        val t = i / rate
+        val noise = random.nextDouble(-1.0, 1.0)
+        low += (noise - low) * 0.012
+        bright += (noise - bright) * (0.03 + 0.5 * (t / hit).coerceAtMost(1.0).pow(3))
+        if (t < hit) {
+            //the rumble that grows
+            val rise = t / hit
+            val roll = 0.7 + 0.3 * sin(2.0 * PI * 26.0 * t)
+            mix[i] += roll * (low * 1.8 * rise + bright * 0.35 * rise * rise) + 0.18 * rise * sin(2.0 * PI * (48.0 + 30.0 * rise) * t)
+        } else {
+            //the hit: a low boom that falls and a crack of noise
+            val after = t - hit
+            val boom = 2.0 * PI * (40.0 * after + 75.0 * 0.09 * (1.0 - exp(-after / 0.09)))
+            mix[i] += 0.55 * exp(-after / 0.22) * sin(boom) + low * 1.2 * exp(-after / 0.3) + noise * 0.14 * exp(-after / 0.04)
         }
-        val tail = ((total - i) / (CARD_RATE * 0.05)).coerceAtMost(1.0)
-        ((value * tail).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
     }
+
+    val root = 146.83 * 2.0.pow(tier / 12.0)
+    fun brass(start: Double, length: Double, note: Double, gain: Double) {
+        val from = (start * rate).toInt()
+        val to = min(total, ((start + length) * rate).toInt())
+        var phase = 0.0
+        for (i in from until to) {
+            val t = (i - from) / rate
+            phase += 2.0 * PI * note * (1.0 + 0.006 * sin(2.0 * PI * 5.5 * t)) / rate
+            //brighter at the attack, like a horn that is blown hard
+            val harmonics = 3 + (7.0 * exp(-t / 0.25)).toInt()
+            var value = 0.0
+            for (h in 1..harmonics) value += sin(phase * h) / h
+            val envelope = (t / 0.018).coerceAtMost(1.0) * exp(-t / (length * 0.6)) * ((length - t) / 0.05).coerceIn(0.0, 1.0)
+            mix[i] += gain * envelope * value
+        }
+    }
+    brass(hit, 0.17, root * 2.0, 0.16)
+    brass(hit, 0.17, root * 3.0, 0.12)
+    brass(hit + 0.21, 1.05, root * 2.0, 0.16)
+    brass(hit + 0.21, 1.05, root * 3.0, 0.13)
+    brass(hit + 0.21, 1.05, root * 4.0, 0.11)
+    brass(hit + 0.21, 1.05, root * 5.04, 0.08)
+
+    val peak = mix.maxOf { abs(it) }.coerceAtLeast(1.0)
+    return ShortArray(total) { (mix[it] / peak * 0.85 * Short.MAX_VALUE).toInt().toShort() }
 }
