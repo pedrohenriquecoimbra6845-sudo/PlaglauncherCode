@@ -68,6 +68,7 @@ import com.movtery.zalithlauncher.utils.string.isEqualTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.parcelize.Parcelize
 import org.lwjgl.glfw.CallbackBridge
 import java.io.File
@@ -288,6 +289,46 @@ class GameLauncher(
         }
     }
 
+    /**
+     * Bounded, cancellable client-JAR warm-up inspired by Cryogenic. It lets the OS populate
+     * its page cache before the JVM starts, without loading the archive into memory.
+     */
+    private suspend fun warmUpClientJar(clientJar: File) {
+        withContext(Dispatchers.IO) {
+            try {
+                if (!clientJar.isFile || !clientJar.canRead()) return@withContext
+                val manager = activity.getSystemService(Activity.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                    ?: return@withContext
+                val memory = android.app.ActivityManager.MemoryInfo()
+                manager.getMemoryInfo(memory)
+                if (memory.lowMemory || memory.availMem < 384L * 1024L * 1024L) {
+                    appendInfo("Startup warm-up skipped: low available memory.")
+                    return@withContext
+                }
+                val size = clientJar.length()
+                if (size <= 0L || size > 128L * 1024L * 1024L) {
+                    appendInfo("Startup warm-up skipped: client JAR outside safe size limit.")
+                    return@withContext
+                }
+                val buffer = ByteArray(256 * 1024)
+                var warmed = 0L
+                clientJar.inputStream().buffered(buffer.size).use { input ->
+                    while (true) {
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        warmed += count
+                    }
+                }
+                appendInfo("Startup warm-up: ${warmed / (1024 * 1024)} MiB client JAR cached.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.warning(TAG, "Client JAR warm-up failed; continuing launch.", e)
+            }
+        }
+    }
+
     private suspend fun launchGame(
         screenSize: IntSize,
         clientJar: File,
@@ -303,6 +344,10 @@ class GameLauncher(
         // Plag: detect the active EGL renderer before applying Mali-only compatibility workarounds.
         val gpuInfo = withContext(Dispatchers.IO) { DeviceGpuInfo.detect(activity) }
         appendInfo("GPU: ${gpuInfo.renderer.ifBlank { "indisponível" }}")
+        appendInfo("GPU vendor: ${gpuInfo.vendor.ifBlank { "indisponível" }}")
+        appendInfo("SoC: ${gpuInfo.soc.ifBlank { "indisponível" }}; hardware: ${gpuInfo.hardware.ifBlank { "indisponível" }}")
+        appendInfo("CPU topology: ${DeviceGpuInfo.cpuTopology()}")
+        warmUpClientJar(clientJar)
         if (gpuInfo.isMali) {
             val shaderFixApplied = withContext(Dispatchers.IO) {
                 MaliShaderCompatFix.apply(gameDirPath, clientJar)

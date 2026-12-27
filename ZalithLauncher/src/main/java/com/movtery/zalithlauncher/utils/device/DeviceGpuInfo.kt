@@ -7,26 +7,72 @@
 package com.movtery.zalithlauncher.utils.device
 
 import android.content.Context
+import android.os.Build
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
+import java.io.File
 
 /** Reads the active EGL renderer without changing Android's selected graphics driver. */
 object DeviceGpuInfo {
-    data class Info(val renderer: String, val vendor: String, val isMali: Boolean)
+    data class Info(
+        val renderer: String,
+        val vendor: String,
+        val isMali: Boolean,
+        val soc: String = "",
+        val hardware: String = ""
+    )
     @Volatile private var cached: Info? = null
 
     fun detect(context: Context): Info {
         cached?.let { return it }
         val result = runCatching { queryEglRenderer() }.getOrNull()?.let { (renderer, vendor) ->
-            Info(renderer, vendor, renderer.contains("mali", true) ||
-                (vendor.contains("arm", true) && renderer.contains("gpu", true)))
-        } ?: Info("", "", false)
+            Info(
+                renderer = renderer,
+                vendor = vendor,
+                isMali = renderer.contains("mali", true) ||
+                    (vendor.contains("arm", true) && renderer.contains("gpu", true)),
+                soc = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL.orEmpty() else "",
+                hardware = Build.HARDWARE.orEmpty()
+            )
+        } ?: Info("", "", false,
+            if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL.orEmpty() else "",
+            Build.HARDWARE.orEmpty())
         synchronized(this) {
             if (cached == null) cached = result
             return cached!!
         }
     }
+
+
+    /**
+     * Cryogenic-style heterogeneous CPU discovery. This is diagnostic only: pinning an unknown
+     * JVM thread can reduce performance or conflict with Android's scheduler policy.
+     */
+    fun cpuTopology(): String {
+        val cpus = runCatching {
+            File("/sys/devices/system/cpu").listFiles().orEmpty().mapNotNull { dir ->
+                val id = Regex("^cpu(\\d+)$").matchEntire(dir.name)?.groupValues?.get(1)?.toIntOrNull()
+                    ?: return@mapNotNull null
+                val capacity = readLong(File(dir, "cpu_capacity"))
+                val frequency = readLong(File(dir, "cpufreq/cpuinfo_max_freq"))
+                Triple(id, capacity, frequency)
+            }.sortedBy { it.first }
+        }.getOrDefault(emptyList())
+        if (cpus.isEmpty()) return "unavailable"
+        val capacities = cpus.mapNotNull { it.second }.distinct().sorted()
+        val fastCount = if (capacities.size > 1) {
+            cpus.count { it.second == capacities.last() }
+        } else {
+            val frequencies = cpus.mapNotNull { it.third }.distinct().sorted()
+            if (frequencies.size > 1) cpus.count { it.third == frequencies.last() } else cpus.size
+        }
+        val method = if (cpus.any { it.second != null }) "capacity" else "max-frequency/fallback"
+        return "${cpus.size} cores; ${fastCount} higher-capacity; detection=$method"
+    }
+
+    private fun readLong(file: File): Long? =
+        runCatching { file.readText().trim().toLongOrNull() }.getOrNull()
 
     private fun queryEglRenderer(): Pair<String, String>? {
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
