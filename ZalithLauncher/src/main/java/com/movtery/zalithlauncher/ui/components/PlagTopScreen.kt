@@ -63,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -207,6 +208,14 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
             .sortedByDescending { if (byDays) it.third.toLong() else it.second }
     }
     val mySeconds = remember(current) { current?.let { PlagPlayTime.secondsOf(it.uniqueUUID) } ?: 0L }
+    val context = LocalContext.current
+    val prefs = remember(context) { PlagCardPrefs.open(context) }
+    //goes up when the effect of the card in the Top is changed, so the rows are read again
+    var effectRev by remember { mutableIntStateOf(0) }
+    //the effects of the sponsors only run while there is a row that uses them, and they share one clock
+    val anyTop = rows.any { PlagRoles.hasTopCard(it.first.username) }
+    val drawClock = if (anyTop) rememberDrawClock() else null
+    val sponsorClock = drawClock?.let { c -> remember(c) { SponsorEffectClock(derivedStateOf { c.longValue * 1_000_000L }) } }
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
@@ -231,61 +240,55 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
             Chip("Top horas", selected = !byDays) { byDays = false }
             Chip("Top dias", selected = byDays) { byDays = true }
         }
+        //only the administrator and the developer have a card in the Top, and they choose which effect of the sponsors it has
+        val me = current
+        if (me != null && PlagRoles.hasTopCard(me.username)) {
+            val chosen = remember(me.uniqueUUID, effectRev) { PlagCardPrefs.topEffect(prefs, me.uniqueUUID).coerceAtLeast(0) % TopEffects.size }
+            Text(text = "Seu cartão no Top (Admin e Desenvolvedor)", color = Color(0xFFFFD54A), fontSize = 12.sp, fontWeight = FontWeight.Black)
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TopEffectNames.forEachIndexed { index, label ->
+                    Chip(label, selected = chosen == index) {
+                        PlagCardPrefs.setTopEffect(prefs, me.uniqueUUID, index)
+                        effectRev++
+                    }
+                }
+            }
+        }
         if (rows.isEmpty()) {
             Text(text = "Nenhuma conta neste launcher ainda.", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
         }
         rows.forEachIndexed { index, (account, seconds, days) ->
             val mine = account.uniqueUUID == current?.uniqueUUID
-            val tier = plagTierOf(seconds)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (mine) Color(0x33FFD54A) else Color.White.copy(alpha = 0.10f))
-                    .clickable { onSelect(account) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(text = "#${index + 1}", color = Color(0xFFFFD54A), fontSize = 13.sp, fontWeight = FontWeight.Black)
-                TierBadge(tier, 30)
-                PlayerHead(account, 30.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = account.username,
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = typeOf(account) + if (mine) " • você" else "",
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Jogou " + lastPlayedText(PlagPlayTime.lastPlayed(account.uniqueUUID)),
-                        color = Color.White.copy(alpha = 0.5f),
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            val effect = if (sponsorClock != null && PlagRoles.hasTopCard(account.username)) {
+                remember(account.uniqueUUID, effectRev) {
+                    TopEffects[PlagCardPrefs.topEffect(prefs, account.uniqueUUID).coerceAtLeast(0) % TopEffects.size]
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = if (byDays) "$days dias" else plagHoursText(seconds),
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (byDays) plagHoursText(seconds) else "$days dias",
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 11.sp
-                    )
+            } else {
+                null
+            }
+            if (effect != null && sponsorClock != null) {
+                //the card of the sponsors: the effect behind the row
+                SponsorEffectBox(
+                    effect = effect,
+                    clock = sponsorClock,
+                    seed = account.username.hashCode(),
+                    outsideColor = Color.Black,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onSelect(account) }
+                ) {
+                    RankRowContent(index, account, seconds, days, mine, byDays, sponsor = true)
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (mine) Color(0x33FFD54A) else Color.White.copy(alpha = 0.10f))
+                        .clickable { onSelect(account) }
+                ) {
+                    RankRowContent(index, account, seconds, days, mine, byDays, sponsor = false)
                 }
             }
         }
@@ -334,6 +337,56 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
     }
 }
 
+
+/** A text of the row: it takes the color of the effect (readable over it) when the row is a card of the sponsors */
+@Composable
+private fun RankText(
+    text: String,
+    sponsor: Boolean,
+    color: Color,
+    fontSize: TextUnit,
+    weight: FontWeight,
+    modifier: Modifier = Modifier,
+    alpha: Float = 1f
+) {
+    if (sponsor) {
+        SponsorText(text, modifier, TextStyle(fontSize = fontSize, fontWeight = weight), alpha)
+    } else {
+        Text(
+            text = text,
+            modifier = modifier,
+            color = color.copy(alpha = alpha),
+            fontSize = fontSize,
+            fontWeight = weight,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun RankRowContent(index: Int, account: Account, seconds: Long, days: Int, mine: Boolean, byDays: Boolean, sponsor: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        RankText("#${index + 1}", sponsor, Color(0xFFFFD54A), 13.sp, FontWeight.Black)
+        TierBadge(plagTierOf(seconds), 30)
+        PlayerHead(account, 30.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            RankText(account.username, sponsor, Color.White, 14.sp, FontWeight.Bold)
+            RankText(typeOf(account) + if (mine) " • você" else "", sponsor, Color.White, 11.sp, FontWeight.Normal, alpha = 0.7f)
+            RankText("Jogou " + lastPlayedText(PlagPlayTime.lastPlayed(account.uniqueUUID)), sponsor, Color.White, 10.sp, FontWeight.Normal, alpha = 0.6f)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            RankText(if (byDays) "$days dias" else plagHoursText(seconds), sponsor, Color.White, 13.sp, FontWeight.Bold)
+            RankText(if (byDays) plagHoursText(seconds) else "$days dias", sponsor, Color.White, 11.sp, FontWeight.Normal, alpha = 0.7f)
+        }
+    }
+}
 
 private fun lastPlayedText(ms: Long): String {
     if (ms <= 0L) return "ainda não jogou"
@@ -434,15 +487,14 @@ private fun PlayerDetail(account: Account, modifier: Modifier, onBack: () -> Uni
 private enum class CardStyle(val key: String, val label: String, val title: String) {
     Battle("battle", "Cartão", "Cartão de Batalha"),
     Media("media", "Mídia", "Cartão de Mídia"),
-    Cherry("cherry", "Cherry Blossom", "Cherry Blossom"),
-    Top("top", "Top", "Cartão de Top");
+    Cherry("cherry", "Cherry Blossom", "Cherry Blossom");
 
     companion object {
         fun of(key: String?): CardStyle = entries.firstOrNull { it.key == key } ?: Battle
     }
 }
 
-/** The effects of the sponsors that the Top card can use, and their names */
+/** The effects of the sponsors (Patrocínio) that the row of a developer or administrator can have in the Top, and their names */
 private val TopEffects = listOf(
     SponsorPlanEffect.LAPIS,
     SponsorPlanEffect.RED_CAT_HAT,
@@ -450,20 +502,11 @@ private val TopEffects = listOf(
     SponsorPlanEffect.EMERALD
 )
 private val TopEffectNames = listOf("Lápis-lazúli", "Chapéu vermelho", "Ficha dourada", "Esmeralda")
-private val TopGold = Color(0xFFFFD54A)
-
-/** The sky of the clouds that float over the Top card */
-private val TopScene = CartoonScene(
-    "Top", Color(0xFF1A1030), Color(0xFFFFE9A8), Color.White, Color(0xFFF3DDA0),
-    Color.Transparent, Color.Transparent, Color(0xFF2A1A40), SceneBody.None, Color.Transparent, false, SceneDecor.None
-)
-
 /** The cards a player can have: everybody has the Battle card; the others come with the role */
 private fun cardsOf(name: String?): List<CardStyle> = buildList {
     add(CardStyle.Battle)
     if (PlagRoles.isMedia(name)) add(CardStyle.Media)
     if (PlagRoles.isAdmin(name)) add(CardStyle.Cherry)
-    if (PlagRoles.hasTopCard(name)) add(CardStyle.Top)
 }
 
 /** The card in use of an account: the one it chose (and still has the right to), or the Battle card */
@@ -490,7 +533,6 @@ private fun PlayerPane(account: Account?, mine: Boolean, modifier: Modifier) {
     }
     val sceneIndex = remember(id, saved) { PlagCardPrefs.scene(prefs, id) }
     val photo = remember(id, saved) { PlagCardPrefs.photo(prefs, id) }
-    val effectIndex = remember(id, saved) { PlagCardPrefs.topEffect(prefs, id) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val owner = id
@@ -529,7 +571,7 @@ private fun PlayerPane(account: Account?, mine: Boolean, modifier: Modifier) {
             if (tab == "rank") {
                 RankedView(seconds, sceneIndex, photo, clock)
             } else {
-                PlayerCardView(account, CardStyle.of(tab), seconds, days, sceneIndex, photo, effectIndex, clock)
+                PlayerCardView(account, CardStyle.of(tab), seconds, days, sceneIndex, photo, clock)
             }
         }
         if (mine && id != null) {
@@ -545,24 +587,17 @@ private fun PlayerPane(account: Account?, mine: Boolean, modifier: Modifier) {
                         }
                     }
                 }
-                if (shown == CardStyle.Top) {
-                    Chip("Efeito: ${TopEffectNames[effectIndex % TopEffectNames.size]}", selected = false) {
-                        PlagCardPrefs.setTopEffect(prefs, id, (effectIndex + 1) % TopEffects.size)
+                if (shown == null || shown == CardStyle.Battle) {
+                    Chip("Cenário: ${CartoonScenes[sceneIndex % CartoonScenes.size].name}", selected = false) {
+                        PlagCardPrefs.setScene(prefs, id, (sceneIndex + 1) % CartoonScenes.size)
                         saved++
                     }
-                } else {
-                    if (shown == null || shown == CardStyle.Battle) {
-                        Chip("Cenário: ${CartoonScenes[sceneIndex % CartoonScenes.size].name}", selected = false) {
-                            PlagCardPrefs.setScene(prefs, id, (sceneIndex + 1) % CartoonScenes.size)
-                            saved++
-                        }
-                    }
-                    Chip("Escolher foto", selected = false) { picker.launch(arrayOf("image/*")) }
-                    if (photo != null) {
-                        Chip("Tirar foto", selected = false) {
-                            PlagCardPrefs.setPhoto(prefs, id, null)
-                            saved++
-                        }
+                }
+                Chip("Escolher foto", selected = false) { picker.launch(arrayOf("image/*")) }
+                if (photo != null) {
+                    Chip("Tirar foto", selected = false) {
+                        PlagCardPrefs.setPhoto(prefs, id, null)
+                        saved++
                     }
                 }
             }
@@ -591,7 +626,6 @@ private fun PlayerCardView(
     days: Int,
     sceneIndex: Int,
     photo: String?,
-    effectIndex: Int,
     clock: androidx.compose.runtime.MutableLongState
 ) {
     val player = remember(account) { account?.let { runCatching { TokitoSystemInfo.player(it) }.getOrNull() } }
@@ -614,48 +648,36 @@ private fun PlayerCardView(
         CardStyle.Battle -> CartoonScenes[sceneIndex % CartoonScenes.size]
         CardStyle.Media -> MediaScene
         CardStyle.Cherry -> CherryScene
-        CardStyle.Top -> null
     }
     val accent = when (style) {
         CardStyle.Battle -> tier.first
         CardStyle.Media -> Color(0xFFFF7A93)
         CardStyle.Cherry -> Color(0xFFFFB7D0)
-        CardStyle.Top -> TopGold
     }
     val plate = when (style) {
         CardStyle.Battle -> listOf(tier.first, tier.second)
         CardStyle.Media -> listOf(Color(0xFFFF7A93), Color(0xFFB0307A))
         CardStyle.Cherry -> listOf(Color(0xFFFFB7D0), Color(0xFFD9577F))
-        CardStyle.Top -> listOf(Color(0xFFFFE066), Color(0xFFE09A1A))
     }
-    //the clock of the effects of the sponsors is the same clock of the card: one loop for everything
-    val sponsorClock = remember(clock) { SponsorEffectClock(derivedStateOf { clock.longValue * 1_000_000L }) }
     val name = account?.username
-    val topRole = when {
-        PlagRoles.isDeveloper(name) && PlagRoles.isAdmin(name) -> "Desenvolvedor e Admin"
-        PlagRoles.isAdmin(name) -> "Admin"
-        else -> "Desenvolvedor"
-    }
 
     //everything that is over the scenery: the texts, the badge, the player and the cape
     val overlay: @Composable BoxScope.() -> Unit = {
-        if (style != CardStyle.Top) {
-            //soft dark bands behind the texts, so they can be read over any photo
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(130.dp)
-                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Transparent)))
-            )
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.50f))))
-            )
-        }
+        //soft dark bands behind the texts, so they can be read over any photo
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(130.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Transparent)))
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.50f))))
+        )
         cape?.let { picture ->
             Column(
                 modifier = Modifier
@@ -697,7 +719,7 @@ private fun PlayerCardView(
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val r = size.height * 0.40f
                 when (style) {
-                    CardStyle.Battle, CardStyle.Top -> drawTierBadge(level, center, r, clock.longValue)
+                    CardStyle.Battle -> drawTierBadge(level, center, r, clock.longValue)
                     CardStyle.Media -> drawMediaBadge(center, r, clock.longValue)
                     CardStyle.Cherry -> drawCherryBadge(center, r, clock.longValue)
                 }
@@ -713,7 +735,6 @@ private fun PlayerCardView(
                     CardStyle.Battle -> "Prestígio ${tier.name}" + (account?.let { " • ${typeOf(it)}" } ?: "")
                     CardStyle.Media -> "Criador de conteúdo • Prestígio ${tier.name}"
                     CardStyle.Cherry -> "Administrador • Cherry Blossom"
-                    CardStyle.Top -> "TOP • $topRole"
                 },
                 fontSize = 11.sp,
                 color = accent,
@@ -770,7 +791,6 @@ private fun PlayerCardView(
                     CardStyle.Battle -> drawTierFrame(level, clock.longValue)
                     CardStyle.Media -> drawMediaFrame(clock.longValue)
                     CardStyle.Cherry -> drawCherryFrame(clock.longValue)
-                    CardStyle.Top -> Unit
                 }
             }
             .pointerInput(Unit) {
@@ -780,38 +800,18 @@ private fun PlayerCardView(
                 }
             }
     ) {
-        if (style == CardStyle.Top) {
-            //the card of the sponsors: the effect behind and cartoon clouds floating over it
-            SponsorEffectBox(
-                effect = TopEffects[effectIndex % TopEffects.size],
-                clock = sponsorClock,
-                seed = (name ?: "").hashCode(),
-                outsideColor = Color.Black,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        drawCartoonClouds(TopScene, clock.longValue)
-                        drawCartoonPlatform(Color(0xFF2A1A40))
-                    }
-                    overlay()
-                }
+        CardBackdrop(photo)
+        //the scenery of the card: sky, sun or moon, clouds, hills; and the glow, rays and embers of the tier or of the role
+        Canvas(Modifier.fillMaxSize()) {
+            drawCartoonScene(scene, clock.longValue, sky = photo == null)
+            if (photo == null) drawCartoonPlatform(scene.outline)
+            when (style) {
+                CardStyle.Battle -> drawTierAtmosphere(level, clock.longValue)
+                CardStyle.Media -> drawMediaAtmosphere(clock.longValue)
+                CardStyle.Cherry -> drawCherryAtmosphere(clock.longValue)
             }
-        } else if (scene != null) {
-            CardBackdrop(photo)
-            //the scenery of the card: sky, sun or moon, clouds, hills; and the glow, rays and embers of the tier or of the role
-            Canvas(Modifier.fillMaxSize()) {
-                drawCartoonScene(scene, clock.longValue, sky = photo == null)
-                if (photo == null) drawCartoonPlatform(scene.outline)
-                when (style) {
-                    CardStyle.Battle -> drawTierAtmosphere(level, clock.longValue)
-                    CardStyle.Media -> drawMediaAtmosphere(clock.longValue)
-                    CardStyle.Cherry -> drawCherryAtmosphere(clock.longValue)
-                    CardStyle.Top -> Unit
-                }
-            }
-            overlay()
         }
+        overlay()
     }
 }
 

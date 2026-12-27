@@ -337,11 +337,6 @@ fun DrawScope.drawCartoonScene(scene: CartoonScene, ms: Long, sky: Boolean = tru
     }
 }
 
-/** Only the clouds, to float over something that already has its own background (the Top card) */
-fun DrawScope.drawCartoonClouds(scene: CartoonScene, ms: Long) {
-    drawSceneClouds(scene, ms / 1000f)
-}
-
 /** A soft platform under the feet of the player */
 fun DrawScope.drawCartoonPlatform(outline: Color) {
     val dp = 1.dp.toPx()
