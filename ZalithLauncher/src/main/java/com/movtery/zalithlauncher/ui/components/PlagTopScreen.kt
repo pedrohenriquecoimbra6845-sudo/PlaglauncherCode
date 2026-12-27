@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,10 @@ import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.isTokiAuthAccount
 import com.movtery.zalithlauncher.tokito.PlagPlayTime
 import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import com.movtery.zalithlauncher.ui.screens.game.elements.LoadingSkinWalker
 import com.movtery.zalithlauncher.ui.screens.game.elements.rememberLoadingSkin
 import kotlinx.coroutines.Dispatchers
@@ -101,9 +106,12 @@ private fun typeOf(account: Account): String = when {
     else -> "Offline"
 }
 
-/** Top players (beta) on one side and the card of the player on the other */
+/** Top players (beta) on one side and the cards of the player on the other */
 @Composable
 fun PlagTopDialog(onDismiss: () -> Unit) {
+    val current by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    //the player that was touched in the list: its stats appear on the left and its cards on the right
+    var selected by remember { mutableStateOf<Account?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
@@ -116,13 +124,27 @@ fun PlagTopDialog(onDismiss: () -> Unit) {
                 modifier = Modifier.padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                TopRanking(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    onDismiss = onDismiss
-                )
-                PlayerCard(
+                val chosen = selected
+                if (chosen == null) {
+                    TopRanking(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        onSelect = { selected = it },
+                        onDismiss = onDismiss
+                    )
+                } else {
+                    PlayerDetail(
+                        account = chosen,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        onBack = { selected = null }
+                    )
+                }
+                PlayerPane(
+                    account = selected ?: current,
+                    mine = (selected ?: current)?.uniqueUUID == current?.uniqueUUID,
                     modifier = Modifier
                         .weight(0.85f)
                         .fillMaxHeight()
@@ -157,7 +179,7 @@ private fun TierBadge(tier: Int, heightDp: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TopRanking(modifier: Modifier, onDismiss: () -> Unit) {
+private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismiss: () -> Unit) {
     var byDays by remember { mutableStateOf(false) }
     val current by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val accounts by AccountsManager.accountsFlow.collectAsStateWithLifecycle()
@@ -202,6 +224,7 @@ private fun TopRanking(modifier: Modifier, onDismiss: () -> Unit) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (mine) Color(0x33FFD54A) else Color.White.copy(alpha = 0.10f))
+                    .clickable { onSelect(account) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -224,17 +247,31 @@ private fun TopRanking(modifier: Modifier, onDismiss: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        text = "Jogou " + lastPlayedText(PlagPlayTime.lastPlayed(account.uniqueUUID)),
+                        color = Color.White.copy(alpha = 0.5f),
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Text(
-                    text = if (byDays) "$days dias" else plagHoursText(seconds),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = if (byDays) "$days dias" else plagHoursText(seconds),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (byDays) plagHoursText(seconds) else "$days dias",
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 11.sp
+                    )
+                }
             }
         }
         Text(
-            text = "Nesta beta aparecem as contas deste celular (offline, Microsoft ou servidor de autenticação). O ranking com outras pessoas precisa de um servidor online, que ainda não existe.",
+            text = "Toque no nome de uma conta para ver o celular, o tempo de jogo e os cartões. Nesta beta aparecem as contas deste celular (offline, Microsoft ou servidor de autenticação). O ranking com outras pessoas precisa de um servidor online, que ainda não existe.",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 12.sp
         )
@@ -278,9 +315,106 @@ private fun TopRanking(modifier: Modifier, onDismiss: () -> Unit) {
     }
 }
 
-/** The one card of the player: skin, cape, background of choice, the badge and the frame of the prestige */
+
+private fun lastPlayedText(ms: Long): String {
+    if (ms <= 0L) return "ainda não jogou"
+    fun dayOf(t: Long) = (t + TimeZone.getDefault().getOffset(t)) / 86_400_000L
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ms))
+    return when (dayOf(System.currentTimeMillis()) - dayOf(ms)) {
+        0L -> "hoje às $time"
+        1L -> "ontem às $time"
+        else -> SimpleDateFormat("dd/MM", Locale.getDefault()).format(Date(ms)) + " às $time"
+    }
+}
+
 @Composable
-private fun PlayerCard(modifier: Modifier) {
+private fun StatLine(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
+        Text(
+            modifier = Modifier.weight(1f),
+            text = value,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End
+        )
+    }
+}
+
+/** What appears when a name is touched in the list: the play time and the numbers of the phone (nothing personal) */
+@Composable
+private fun PlayerDetail(account: Account, modifier: Modifier, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val seconds = remember(account) { PlagPlayTime.secondsOf(account.uniqueUUID) }
+    val days = remember(account) { PlagPlayTime.daysOf(account.uniqueUUID) }
+    val last = remember(account) { PlagPlayTime.lastPlayed(account.uniqueUUID) }
+    val level = plagTierOf(seconds)
+    val next = PlagTiers.getOrNull(level + 1)
+    val phone by produceState<TokitoSystemInfo.Phone?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) { runCatching { TokitoSystemInfo.phone(context) }.getOrNull() }
+    }
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip("‹ Voltar", selected = false, onClick = onBack)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = account.username,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(text = typeOf(account), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            }
+        }
+        Text(text = "Tempo de jogo", color = Color(0xFFFFD54A), fontSize = 13.sp, fontWeight = FontWeight.Black)
+        StatLine("Horas jogadas", plagHoursText(seconds))
+        StatLine("Dias jogados", "$days")
+        StatLine("Média por dia", if (days > 0) plagHoursText(seconds / days) else "—")
+        StatLine("Último jogo", lastPlayedText(last))
+        StatLine("Prestígio", PlagTiers[level].name)
+        StatLine(
+            "Próximo",
+            if (next == null) "Máximo" else "${next.name} em ${(next.hours - seconds / 3600).coerceAtLeast(1)} h"
+        )
+        Text(text = "Celular", color = Color(0xFFFFD54A), fontSize = 13.sp, fontWeight = FontWeight.Black)
+        val info = phone
+        if (info == null) {
+            Text(text = "Lendo o celular…", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+        } else {
+            StatLine("Aparelho", info.model)
+            StatLine("Android", info.android)
+            StatLine("Processador", info.cpu)
+            StatLine("GPU", info.gpu)
+            StatLine("Memória (RAM)", TokitoSystemInfo.bytes(info.ramTotal))
+            StatLine("Tela", "${info.width}×${info.height} • até ${info.maxHz} Hz")
+        }
+        Text(
+            text = "Só números do aparelho. Não aparecem conta, e-mail, IP, número de série nem arquivos.",
+            color = Color.White.copy(alpha = 0.5f),
+            fontSize = 11.sp
+        )
+    }
+}
+
+private enum class CardStyle { Battle, Media, Cherry }
+
+/** The cards of a player in tabs: Battle card, Media (creators), Cherry Blossom (administrator) and the tier (like a ranked screen) */
+@Composable
+private fun PlayerPane(account: Account?, mine: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences(CARD_PREFS, Context.MODE_PRIVATE) }
     var color by remember { mutableIntStateOf(prefs.getInt("color", 0)) }
@@ -307,7 +441,70 @@ private fun PlayerCard(modifier: Modifier) {
         }
     }
 
-    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    val seconds = remember(account) { account?.let { PlagPlayTime.secondsOf(it.uniqueUUID) } ?: 0L }
+    val days = remember(account) { account?.let { PlagPlayTime.daysOf(it.uniqueUUID) } ?: 0 }
+    val isAdmin = PlagRoles.isAdmin(account?.username)
+    val isMedia = PlagRoles.isMedia(account?.username)
+    val tabs = buildList {
+        add("Cartão" to "battle")
+        if (isMedia) add("Mídia" to "media")
+        if (isAdmin) add("Cherry Blossom" to "cherry")
+        add("Patamar" to "rank")
+    }
+    var tab by remember(account?.uniqueUUID) { mutableStateOf("battle") }
+    val clock = rememberDrawClock()
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            tabs.forEach { (label, key) -> Chip(label, selected = tab == key) { tab = key } }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                "media" -> PlayerCardView(account, CardStyle.Media, seconds, days, color, photo, clock)
+                "cherry" -> PlayerCardView(account, CardStyle.Cherry, seconds, days, color, photo, clock)
+                "rank" -> RankedView(seconds, color, photo, clock)
+                else -> PlayerCardView(account, CardStyle.Battle, seconds, days, color, photo, clock)
+            }
+        }
+        if (mine) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Trocar cor", selected = false) {
+                    photo?.let { File(it).delete() }
+                    photo = null
+                    color = (color + 1) % Backgrounds.size
+                    prefs.edit().remove("photo").putInt("color", color).apply()
+                }
+                Chip("Escolher foto", selected = false) { picker.launch(arrayOf("image/*")) }
+            }
+        }
+    }
+}
+
+/** The back of a card: the color of choice and the photo (if any) with a veil over it */
+@Composable
+private fun CardBackdrop(colors: List<Color>, photo: String?) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colors)))
+    photo?.let { path ->
+        AsyncImage(
+            model = File(path),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+    }
+}
+
+@Composable
+private fun PlayerCardView(
+    account: Account?,
+    style: CardStyle,
+    seconds: Long,
+    days: Int,
+    color: Int,
+    photo: String?,
+    clock: androidx.compose.runtime.MutableLongState
+) {
     val player = remember(account) { account?.let { runCatching { TokitoSystemInfo.player(it) }.getOrNull() } }
     val skin = rememberLoadingSkin(player?.skinPath, player?.slimHint)
     val cape by produceState<ImageBitmap?>(initialValue = null, account) {
@@ -320,159 +517,272 @@ private fun PlayerCard(modifier: Modifier) {
             }
         }
     }
-    val seconds = remember(account) { account?.let { PlagPlayTime.secondsOf(it.uniqueUUID) } ?: 0L }
-    val days = remember(account) { account?.let { PlagPlayTime.daysOf(it.uniqueUUID) } ?: 0 }
     val level = plagTierOf(seconds)
     val tier = PlagTiers[level]
     val next = PlagTiers.getOrNull(level + 1)
-    val clock = rememberDrawClock()
     var turn by remember { mutableFloatStateOf(0f) }
+    val colors = when (style) {
+        CardStyle.Battle -> Backgrounds[color % Backgrounds.size]
+        CardStyle.Media -> listOf(Color(0xFF2A0A3A), Color(0xFF0A0214))
+        CardStyle.Cherry -> listOf(Color(0xFF5A1230), Color(0xFF1A0510))
+    }
+    val accent = when (style) {
+        CardStyle.Battle -> tier.first
+        CardStyle.Media -> Color(0xFFFF7A93)
+        CardStyle.Cherry -> Color(0xFFFFB7D0)
+    }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(18.dp))
+            .drawWithContent {
+                drawContent()
+                when (style) {
+                    CardStyle.Battle -> drawTierFrame(level, clock.longValue)
+                    CardStyle.Media -> drawMediaFrame(clock.longValue)
+                    CardStyle.Cherry -> drawCherryFrame(clock.longValue)
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, amount ->
+                    change.consume()
+                    turn += amount * 0.012f
+                }
+            }
+    ) {
+        CardBackdrop(colors, photo)
+        //the scenery of the card: clouds, rays and embers (Netherite and above), stage lights, or cherry blossoms
+        when (style) {
+            CardStyle.Battle -> if (level >= PLAG_RICH_TIER) Canvas(Modifier.fillMaxSize()) { drawTierAtmosphere(level, clock.longValue) }
+            CardStyle.Media -> Canvas(Modifier.fillMaxSize()) { drawMediaAtmosphere(clock.longValue) }
+            CardStyle.Cherry -> Canvas(Modifier.fillMaxSize()) { drawCherryAtmosphere(clock.longValue) }
+        }
+        //dark bands behind the texts, so they can be read over any photo
         Box(
-            modifier = Modifier
-                .weight(1f)
+            Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Brush.verticalGradient(Backgrounds[color % Backgrounds.size]))
-                .drawWithContent {
-                    drawContent()
-                    drawTierFrame(level, clock.longValue)
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, amount ->
-                        change.consume()
-                        turn += amount * 0.012f
-                    }
-                }
-        ) {
-            photo?.let { path ->
-                AsyncImage(
-                    model = File(path),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
-            }
-            //from Netherite on: clouds, rays and embers behind the player
-            if (level >= PLAG_RICH_TIER) {
-                Canvas(Modifier.fillMaxSize()) { drawTierAtmosphere(level, clock.longValue) }
-            }
-            //dark bands behind the texts, so they can be read over any photo
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
-            )
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(130.dp)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
-            )
-            cape?.let { picture ->
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Canvas(Modifier.size(width = 35.dp, height = 56.dp)) {
-                        val scale = (picture.width / 64).coerceAtLeast(1)
-                        drawImage(
-                            image = picture,
-                            srcOffset = IntOffset(scale, scale),
-                            srcSize = IntSize(10 * scale, 16 * scale),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                            filterQuality = FilterQuality.None
-                        )
-                    }
-                    Text(text = "Capa", color = Color.White, fontSize = 10.sp, style = TextStyle(shadow = Shade))
-                }
-            }
-            LoadingSkinWalker(
-                skin = skin,
-                clock = clock,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(0.55f)
-                    .fillMaxHeight(0.62f),
-                turn = { turn },
-                stride = 0.1f
-            )
+                .height(150.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(130.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
+        )
+        cape?.let { picture ->
             Column(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 8.dp),
+                    .align(Alignment.CenterStart)
+                    .padding(start = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Canvas(Modifier.size(width = 150.dp, height = 74.dp)) {
-                    drawTierBadge(level, Offset(size.width / 2f, size.height / 2f), size.height * 0.40f, clock.longValue)
+                Canvas(Modifier.size(width = 35.dp, height = 56.dp)) {
+                    val scale = (picture.width / 64).coerceAtLeast(1)
+                    drawImage(
+                        image = picture,
+                        srcOffset = IntOffset(scale, scale),
+                        srcSize = IntSize(10 * scale, 16 * scale),
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                        filterQuality = FilterQuality.None
+                    )
                 }
-                Text(
-                    text = account?.username ?: "Sem conta",
-                    color = Color.White,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                    style = TextStyle(shadow = Shade)
-                )
-                Text(
-                    text = "Prestígio ${tier.name}" + (account?.let { " • ${typeOf(it)}" } ?: ""),
-                    color = tier.first,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    style = TextStyle(shadow = Shade)
-                )
+                Text(text = "Capa", color = Color.White, fontSize = 10.sp, style = TextStyle(shadow = Shade))
             }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = plagHoursText(seconds) + " jogadas",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Black,
-                    style = TextStyle(shadow = Shade)
-                )
-                Text(
-                    text = "$days dias jogados",
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 12.sp,
-                    style = TextStyle(shadow = Shade)
-                )
-                Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+        }
+        LoadingSkinWalker(
+            skin = skin,
+            clock = clock,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.55f)
+                .fillMaxHeight(0.62f),
+            turn = { turn },
+            stride = 0.1f
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Canvas(Modifier.size(width = 150.dp, height = 74.dp)) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val r = size.height * 0.40f
+                when (style) {
+                    CardStyle.Battle -> drawTierBadge(level, center, r, clock.longValue)
+                    CardStyle.Media -> drawMediaBadge(center, r, clock.longValue)
+                    CardStyle.Cherry -> drawCherryBadge(center, r, clock.longValue)
+                }
+            }
+            Text(
+                text = account?.username ?: "Sem conta",
+                color = Color.White,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                style = TextStyle(shadow = Shade)
+            )
+            Text(
+                text = when (style) {
+                    CardStyle.Battle -> "Prestígio ${tier.name}" + (account?.let { " • ${typeOf(it)}" } ?: "")
+                    CardStyle.Media -> "Criador de conteúdo • Prestígio ${tier.name}"
+                    CardStyle.Cherry -> "Administrador • Cherry Blossom"
+                },
+                color = accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                style = TextStyle(shadow = Shade)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = plagHoursText(seconds) + " jogadas",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                style = TextStyle(shadow = Shade)
+            )
+            Text(
+                text = "$days dias jogados",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 12.sp,
+                style = TextStyle(shadow = Shade)
+            )
+            Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+                val part = if (next == null) 1f
+                else ((seconds - tier.hours * 3600f) / ((next.hours - tier.hours) * 3600f)).coerceIn(0f, 1f)
+                val corner = CornerRadius(size.height / 2f)
+                drawRoundRect(Color.White.copy(alpha = 0.25f), cornerRadius = corner)
+                drawRoundRect(accent, size = Size(size.width * part, size.height), cornerRadius = corner)
+            }
+            Text(
+                text = if (next == null) "Prestígio máximo" else "Faltam ${(next.hours - seconds / 3600).coerceAtLeast(1)} h para ${next.name}",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 12.sp,
+                style = TextStyle(shadow = Shade)
+            )
+        }
+    }
+}
+
+/** The tier like the ranked screen of a game: the background, the badge in the middle and the bar of the tier at the bottom */
+@Composable
+private fun RankedView(
+    seconds: Long,
+    color: Int,
+    photo: String?,
+    clock: androidx.compose.runtime.MutableLongState
+) {
+    val level = plagTierOf(seconds)
+    val tier = PlagTiers[level]
+    val next = PlagTiers.getOrNull(level + 1)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(18.dp))
+            .drawWithContent {
+                drawContent()
+                drawTierFrame(level, clock.longValue)
+            }
+    ) {
+        CardBackdrop(Backgrounds[color % Backgrounds.size], photo)
+        Canvas(Modifier.fillMaxSize()) { drawTierAtmosphere(level, clock.longValue) }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(190.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            //the big badge in the middle
+            Canvas(Modifier.weight(1f).fillMaxWidth()) {
+                val r = minOf(size.width * 0.15f, size.height * 0.30f)
+                drawTierBadge(level, Offset(size.width / 2f, size.height / 2f), r, clock.longValue)
+            }
+            Text(
+                text = tier.name.uppercase(),
+                color = tier.first,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Black,
+                style = TextStyle(shadow = Shade)
+            )
+            Text(
+                text = plagHoursText(seconds) + " jogadas",
+                color = Color.White,
+                fontSize = 13.sp,
+                style = TextStyle(shadow = Shade)
+            )
+            //all the tiers in a row: the ones reached are lit and the one of the player has a ring
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                PlagTiers.forEachIndexed { index, item ->
+                    Canvas(
+                        Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .alpha(if (index <= level) 1f else 0.3f)
+                    ) {
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val r = minOf(size.width, size.height) * 0.30f
+                        drawTierBadge(index, c, r, -1L)
+                        if (index == level) {
+                            drawCircle(item.first, r * 1.45f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                        }
+                    }
+                }
+            }
+            //the bar of the tier: the badge of now, the bar that fills and the badge of the next one
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TierBadge(level, 34)
+                Canvas(Modifier.weight(1f).height(18.dp)) {
                     val part = if (next == null) 1f
                     else ((seconds - tier.hours * 3600f) / ((next.hours - tier.hours) * 3600f)).coerceIn(0f, 1f)
                     val corner = CornerRadius(size.height / 2f)
-                    drawRoundRect(Color.White.copy(alpha = 0.25f), cornerRadius = corner)
-                    drawRoundRect(tier.first, size = Size(size.width * part, size.height), cornerRadius = corner)
+                    drawRoundRect(Color.Black.copy(alpha = 0.6f), cornerRadius = corner)
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(listOf(tier.second, tier.first, next?.first ?: tier.first)),
+                        size = Size(size.width * part, size.height),
+                        cornerRadius = corner
+                    )
+                    //a light that runs along the bar
+                    val x = (clock.longValue % 2200L) / 2200f * size.width * part
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.5f), Color.Transparent),
+                            startX = x - 30.dp.toPx(),
+                            endX = x + 30.dp.toPx()
+                        ),
+                        size = Size(size.width * part, size.height),
+                        cornerRadius = corner
+                    )
+                    drawRoundRect(Color.White.copy(alpha = 0.8f), cornerRadius = corner, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
                 }
-                Text(
-                    text = if (next == null) "Prestígio máximo" else "Faltam ${(next.hours - seconds / 3600).coerceAtLeast(1)} h para ${next.name}",
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 12.sp,
-                    style = TextStyle(shadow = Shade)
-                )
+                if (next != null) TierBadge(level + 1, 34) else TierBadge(level, 34)
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Trocar cor", selected = false) {
-                photo?.let { File(it).delete() }
-                photo = null
-                color = (color + 1) % Backgrounds.size
-                prefs.edit().remove("photo").putInt("color", color).apply()
-            }
-            Chip("Escolher foto", selected = false) { picker.launch(arrayOf("image/*")) }
+            Text(
+                text = if (next == null) "Patamar máximo" else "${seconds / 3600} / ${next.hours} h • faltam ${(next.hours - seconds / 3600).coerceAtLeast(1)} h para ${next.name}",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                style = TextStyle(shadow = Shade)
+            )
         }
     }
 }

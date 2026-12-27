@@ -22,6 +22,7 @@ object PlagPlayTime {
     private const val ACCOUNT_SECONDS = "acc_"
     private const val ACCOUNT_DAY = "accday_"
     private const val MIGRATED = "migrated_accounts"
+    private const val LAST = "last_"
     private var worker: Thread? = null
 
     private fun store(): MMKV = MMKV.mmkvWithID(ID, MMKV.MULTI_PROCESS_MODE)
@@ -37,6 +38,7 @@ object PlagPlayTime {
         if (worker?.isAlive == true) return
         val account = accountId?.takeIf { it.isNotBlank() }
         runCatching { migrate(account) }
+        if (account != null) runCatching { store().encode(LAST + account, System.currentTimeMillis()) }
         worker = thread(name = "plag-playtime", isDaemon = true) {
             while (true) {
                 Thread.sleep(60_000L)
@@ -48,6 +50,7 @@ object PlagPlayTime {
                     if (account != null) {
                         store.encode(ACCOUNT_SECONDS + account, store.decodeLong(ACCOUNT_SECONDS + account, 0L) + 60L)
                         store.encode("$ACCOUNT_DAY${account}_$day", true)
+                        store.encode(LAST + account, System.currentTimeMillis())
                     }
                 }
             }
@@ -75,4 +78,8 @@ object PlagPlayTime {
 
     fun daysOf(accountId: String): Int =
         runCatching { store().allKeys()?.count { it.startsWith("$ACCOUNT_DAY${accountId}_") } ?: 0 }.getOrDefault(0)
+
+    /** When the account played last (milliseconds), 0 when it never did */
+    fun lastPlayed(accountId: String): Long =
+        runCatching { store().decodeLong(LAST + accountId, 0L) }.getOrDefault(0L)
 }

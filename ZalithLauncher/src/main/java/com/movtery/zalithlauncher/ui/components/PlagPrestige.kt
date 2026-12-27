@@ -4,6 +4,7 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
@@ -270,7 +272,6 @@ fun DrawScope.drawTierFrame(tier: Int, ms: Long) {
  * that breathes, rays that turn, embers that rise, and, for Viciado, tongues of fire along the bottom.
  */
 fun DrawScope.drawTierAtmosphere(tier: Int, ms: Long) {
-    if (tier < PLAG_RICH_TIER) return
     val t = PlagTiers[tier.coerceIn(0, PlagTiers.lastIndex)]
     val w = size.width
     val h = size.height
@@ -288,6 +289,7 @@ fun DrawScope.drawTierAtmosphere(tier: Int, ms: Long) {
         radius = w * 0.75f,
         center = center
     )
+    if (tier < PLAG_RICH_TIER) return
     //rays that turn (Ultra and above)
     if (tier >= 6) {
         val origin = Offset(w / 2f, h * 0.16f)
@@ -343,4 +345,201 @@ fun DrawScope.drawTierAtmosphere(tier: Int, ms: Long) {
             drawPath(tongue, Color(0xFFFF8A2E).copy(alpha = 0.55f))
         }
     }
+}
+
+
+private val CherryPink = Color(0xFFFFB7D0)
+private val CherryDeep = Color(0xFFFF6FA3)
+
+/** The card of the administrator: cherry blossom. Branches in the corners, petals that fall and a soft pink glow. */
+fun DrawScope.drawCherryAtmosphere(ms: Long) {
+    val w = size.width
+    val h = size.height
+    val seconds = ms / 1000f
+    val center = Offset(w / 2f, h * 0.45f)
+    val pulse = 0.8f + 0.2f * sin(seconds * 1.5f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(CherryDeep.copy(alpha = 0.40f * pulse), CherryPink.copy(alpha = 0.16f), Color.Transparent),
+            center = center,
+            radius = w * 0.8f
+        ),
+        radius = w * 0.8f,
+        center = center
+    )
+    //the branches of the two top corners, with blossoms
+    for (side in intArrayOf(-1, 1)) {
+        val s = side.toFloat()
+        val x0 = if (side < 0) 0f else w
+        val branch = Path().apply {
+            moveTo(x0, h * 0.10f)
+            quadraticTo(x0 - s * w * 0.18f, h * 0.06f, x0 - s * w * 0.32f, h * 0.16f)
+            quadraticTo(x0 - s * w * 0.40f, h * 0.20f, x0 - s * w * 0.46f, h * 0.17f)
+        }
+        drawPath(branch, Color(0xFF4A2A1E), style = Stroke(4.dp.toPx()))
+        for (i in 0 until 9) {
+            val f = 0.1f + i * 0.1f
+            val bx = x0 - s * w * 0.46f * f
+            val by = h * (0.10f + 0.07f * sin(f * 3f)) + (i % 2) * 10.dp.toPx() - 5.dp.toPx()
+            val sway = sin(seconds * 1.1f + i) * 1.5.dp.toPx()
+            drawBlossom(Offset(bx + sway, by), (6 + (i % 3) * 2).dp.toPx(), 0f)
+        }
+    }
+    //petals that fall and turn
+    for (i in 0 until 24) {
+        val phase = (ms / (7000f + (i % 6) * 900f) + i * 0.173f) % 1f
+        val x = w * ((i * 41) % 100) / 100f + sin(seconds * 1.2f + i) * 18.dp.toPx()
+        val y = h * (-0.05f + 1.1f * phase)
+        val pw = (3.5f + (i % 3)).dp.toPx()
+        val color = when (i % 3) {
+            0 -> CherryPink
+            1 -> CherryDeep
+            else -> Color.White
+        }
+        rotate(degrees = seconds * 70f + i * 40f, pivot = Offset(x, y)) {
+            drawOval(color.copy(alpha = 0.85f), topLeft = Offset(x - pw, y - pw * 0.6f), size = Size(pw * 2f, pw * 1.2f))
+        }
+    }
+}
+
+/** One cherry blossom: five petals around a yellow heart */
+fun DrawScope.drawBlossom(c: Offset, r: Float, degrees: Float) {
+    rotate(degrees = degrees, pivot = c) {
+        for (k in 0 until 5) {
+            val a = k * TAU / 5f - PI.toFloat() / 2f
+            val p = Offset(c.x + cos(a) * r * 0.55f, c.y + sin(a) * r * 0.55f)
+            drawCircle(CherryPink, r * 0.5f, p)
+            drawCircle(Color.White.copy(alpha = 0.55f), r * 0.2f, Offset(p.x - r * 0.08f, p.y - r * 0.1f))
+        }
+        drawCircle(Color(0xFFFFD54A), r * 0.22f, c)
+    }
+}
+
+fun DrawScope.drawCherryBadge(c: Offset, r: Float, ms: Long) {
+    val seconds = ms / 1000f
+    drawCircle(
+        brush = Brush.radialGradient(listOf(CherryDeep.copy(alpha = 0.5f), Color.Transparent), center = c, radius = r * 2f),
+        radius = r * 2f,
+        center = c
+    )
+    drawCircle(Color(0xFF3A0E22), r * 1.02f, c)
+    drawCircle(Color.White.copy(alpha = 0.9f), r * 1.02f, c, style = Stroke(r * 0.07f))
+    drawBlossom(c, r * 1.35f, seconds * 12f)
+    for (i in 0 until 3) {
+        val a = seconds * 0.9f + i * TAU / 3f
+        drawPath(star4(Offset(c.x + cos(a) * r * 1.5f, c.y + sin(a) * r * 1.1f), r * 0.2f), Color.White.copy(alpha = 0.9f))
+    }
+}
+
+fun DrawScope.drawCherryFrame(ms: Long) {
+    val stroke = 5.dp.toPx()
+    drawRoundRect(
+        brush = Brush.linearGradient(listOf(CherryPink, Color.White, CherryDeep, Color.White, CherryPink)),
+        topLeft = Offset(stroke / 2f, stroke / 2f),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius(18.dp.toPx()),
+        style = Stroke(stroke)
+    )
+    val x = (ms % 3600L) / 3600f * size.width * 2f - size.width * 0.5f
+    drawRect(
+        brush = Brush.linearGradient(
+            listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent),
+            start = Offset(x - 60.dp.toPx(), 0f),
+            end = Offset(x + 60.dp.toPx(), 0f)
+        )
+    )
+}
+
+private val MediaRed = Color(0xFFFF2D55)
+private val MediaCyan = Color(0xFF22D3EE)
+
+/** The card of the creators (YouTubers, streamers): stage lights, an equalizer and little play buttons that float up */
+fun DrawScope.drawMediaAtmosphere(ms: Long) {
+    val w = size.width
+    val h = size.height
+    val seconds = ms / 1000f
+    //lights of a stage: beams from the top that swing
+    for (i in 0 until 3) {
+        val x = w * (0.2f + 0.3f * i)
+        val swing = sin(seconds * (0.8f + 0.2f * i) + i * 2f) * w * 0.25f
+        val beam = Path().apply {
+            moveTo(x - 4.dp.toPx(), 0f)
+            lineTo(x + 4.dp.toPx(), 0f)
+            lineTo(x + swing + w * 0.18f, h * 0.9f)
+            lineTo(x + swing - w * 0.18f, h * 0.9f)
+            close()
+        }
+        drawPath(beam, (if (i % 2 == 0) MediaRed else MediaCyan).copy(alpha = 0.10f))
+    }
+    //equalizer along the bottom
+    val bars = 26
+    val gap = w / bars
+    for (i in 0 until bars) {
+        val level = 0.05f + 0.13f * abs(sin(seconds * (2.5f + (i % 5) * 0.7f) + i * 0.9f))
+        val bh = h * level
+        drawRoundRect(
+            brush = Brush.verticalGradient(listOf(MediaRed.copy(alpha = 0.7f), MediaCyan.copy(alpha = 0.7f)), startY = h - bh, endY = h),
+            topLeft = Offset(i * gap + gap * 0.18f, h - bh),
+            size = Size(gap * 0.64f, bh),
+            cornerRadius = CornerRadius(gap * 0.2f)
+        )
+    }
+    //play buttons that float up
+    for (i in 0 until 10) {
+        val phase = (ms / (8000f + (i % 4) * 1200f) + i * 0.23f) % 1f
+        val x = w * ((i * 53) % 100) / 100f
+        val y = h * (1.05f - 1.1f * phase)
+        val r = (6 + (i % 3) * 3).dp.toPx()
+        val tri = Path().apply {
+            moveTo(x - r * 0.5f, y - r)
+            lineTo(x + r, y)
+            lineTo(x - r * 0.5f, y + r)
+            close()
+        }
+        drawPath(tri, Color.White.copy(alpha = (1f - phase) * 0.35f))
+    }
+}
+
+/** The badge of the creators: a play button with a point that blinks like a live broadcast */
+fun DrawScope.drawMediaBadge(c: Offset, r: Float, ms: Long) {
+    val seconds = ms / 1000f
+    drawCircle(
+        brush = Brush.radialGradient(listOf(MediaRed.copy(alpha = 0.5f), Color.Transparent), center = c, radius = r * 2.3f),
+        radius = r * 2.3f,
+        center = c
+    )
+    val body = Size(r * 2.5f, r * 1.7f)
+    val topLeft = Offset(c.x - body.width / 2f, c.y - body.height / 2f)
+    drawRoundRect(
+        brush = Brush.linearGradient(listOf(Color(0xFFFF5C7C), Color(0xFFB0002A)), start = topLeft, end = Offset(topLeft.x + body.width, topLeft.y + body.height)),
+        topLeft = topLeft,
+        size = body,
+        cornerRadius = CornerRadius(r * 0.5f)
+    )
+    drawRoundRect(Color.White.copy(alpha = 0.9f), topLeft, body, CornerRadius(r * 0.5f), style = Stroke(r * 0.07f))
+    drawPath(
+        Path().apply {
+            moveTo(c.x - r * 0.4f, c.y - r * 0.55f)
+            lineTo(c.x + r * 0.65f, c.y)
+            lineTo(c.x - r * 0.4f, c.y + r * 0.55f)
+            close()
+        },
+        Color.White
+    )
+    val blink = if ((seconds * 1.6f).toInt() % 2 == 0) 1f else 0.25f
+    drawCircle(Color.Red.copy(alpha = blink), r * 0.17f, Offset(topLeft.x + body.width - r * 0.25f, topLeft.y + r * 0.25f))
+    drawCircle(Color.White.copy(alpha = blink), r * 0.17f, Offset(topLeft.x + body.width - r * 0.25f, topLeft.y + r * 0.25f), style = Stroke(r * 0.04f))
+}
+
+fun DrawScope.drawMediaFrame(ms: Long) {
+    val stroke = 5.dp.toPx()
+    val shift = (ms / 220L % 4L).toInt()
+    val colors = listOf(MediaRed, Color(0xFFB026FF), MediaCyan, Color(0xFFB026FF))
+    drawRoundRect(
+        brush = Brush.linearGradient(List(5) { colors[(it + shift) % colors.size] }),
+        topLeft = Offset(stroke / 2f, stroke / 2f),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius(18.dp.toPx()),
+        style = Stroke(stroke)
+    )
 }
