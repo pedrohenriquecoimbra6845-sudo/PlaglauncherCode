@@ -66,6 +66,7 @@ import com.movtery.zalithlauncher.tokito.TokitoPackInfo
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.PlagFireworks
 import com.movtery.zalithlauncher.ui.components.PlagNewYearBanner
+import com.movtery.zalithlauncher.ui.components.PlagRustSideTab
 import com.movtery.zalithlauncher.ui.components.TokitoEntry
 import com.movtery.zalithlauncher.ui.components.TokitoNoticeHost
 import com.movtery.zalithlauncher.ui.components.animated
@@ -247,6 +248,9 @@ fun LauncherScreen(
 
                 //"Novidades" after an update and the announcements of the creators
                 TokitoNoticeHost(isVisible = isVisible)
+
+                //the tab on the side: dragging it opens "Rust em Ano Novo"
+                if (isVisible) PlagRustSideTab()
             }
 
             if (showCustomize) {

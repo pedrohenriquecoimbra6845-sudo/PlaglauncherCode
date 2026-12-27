@@ -305,33 +305,28 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
 
         Text(text = "Patamares de prestígio", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
         val myTier = plagTierOf(mySeconds)
-        PlagTiers.forEachIndexed { index, tier ->
-            val reached = index <= myTier
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = if (index == myTier) 0.16f else 0.07f))
-                    .border(
-                        width = if (index == myTier) 2.dp else 0.dp,
-                        color = if (index == myTier) tier.first else Color.Transparent,
-                        shape = RoundedCornerShape(12.dp)
+        //the card in use and the one that was touched move; the others stay still (the smoke of nine cards at once would be heavy)
+        var pickedTier by remember { mutableIntStateOf(-1) }
+        val tierClock = rememberDrawClock()
+        val tierScope = rememberCoroutineScope()
+        PlagTiers.indices.chunked(2).forEach { pair ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { index ->
+                    PlagTierCard(
+                        level = index,
+                        reached = index <= myTier,
+                        current = index == myTier,
+                        hoursLeft = (PlagTiers[index].hours - mySeconds / 3600).coerceAtLeast(1),
+                        animated = index == myTier || index == pickedTier,
+                        clock = tierClock,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            pickedTier = index
+                            tierScope.launch { playPlagCardSound(index) }
+                        }
                     )
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                TierBadge(index, 40, Modifier.alpha(if (reached) 1f else 0.35f))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = tier.name, color = tier.first, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                    Text(text = tier.need, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                 }
-                Text(
-                    text = if (reached) "✓" else "${(tier.hours - mySeconds / 3600).coerceAtLeast(1)} h",
-                    color = if (reached) Color(0xFF7DFF9A) else Color.White.copy(alpha = 0.6f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
