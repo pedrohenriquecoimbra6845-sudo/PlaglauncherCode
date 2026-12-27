@@ -18,6 +18,16 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import android.app.ActivityManager
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,6 +138,7 @@ fun PerformanceSettingsScreen(
                             summaryStyle = MaterialTheme.typography.labelSmall
                         )
                         OptimizationPanel()
+                        DeviceTelemetryPanel(enabled = isVisible)
                     }
                 }
             }
@@ -402,4 +413,158 @@ fun PerformanceExperimentalCards() {
             }
         }
     }
+}
+
+
+/**
+ * Lightweight launcher-side telemetry. Reads only public Android APIs and readable sysfs/procfs nodes.
+ * Missing driver counters are reported as unavailable; no renderer or Minecraft options are changed.
+ */
+private data class PlagDeviceTelemetry(
+    val cpuPercent: Int?,
+    val gpuPercent: Int?,
+    val ramPercent: Int?,
+    val temperatureC: Int?
+)
+
+@Composable
+private fun DeviceTelemetryPanel(enabled: Boolean) {
+    val context = LocalContext.current.applicationContext
+    val state = produceState<PlagDeviceTelemetry?>(initialValue = null, key1 = enabled) {
+        if (!enabled) {
+            value = null
+            return@produceState
+        }
+        var previousCpu = readPlagCpuTicks()
+        while (true) {
+            delay(1800L)
+            value = withContext(Dispatchers.IO) {
+                val currentCpu = readPlagCpuTicks()
+                val cpuUsage = if (previousCpu != null && currentCpu != null) {
+                    val totalDelta = currentCpu.first - previousCpu!!.first
+                    val idleDelta = currentCpu.second - previousCpu!!.second
+                    if (totalDelta > 0L) {
+                        (((totalDelta - idleDelta).coerceAtLeast(0L) * 100L) / totalDelta)
+                            .toInt().coerceIn(0, 100)
+                    } else null
+                } else null
+                previousCpu = currentCpu
+                readPlagTelemetry(context, cpuUsage)
+            }
+        }
+    }
+    val sample = state.value
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            text = "Monitoramento do aparelho",
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            text = "CPU: ${sample?.cpuPercent?.let { "$it%" } ?: "N/D"}   " +
+                "GPU: ${sample?.gpuPercent?.let { "$it%" } ?: "N/D"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "RAM: ${sample?.ramPercent?.let { "$it%" } ?: "N/D"}   " +
+                "Temperatura: ${sample?.temperatureC?.let { "$it °C" } ?: "N/D"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = "Atualização a cada 1,8 s. Leituras de GPU dependem do suporte do driver; N/D significa que o Android não disponibilizou o contador.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun readPlagTelemetry(context: android.content.Context, cpuPercent: Int?): PlagDeviceTelemetry {
+    val memory = runCatching {
+        val manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as ActivityManager
+        ActivityManager.MemoryInfo().also(manager::getMemoryInfo).let { info ->
+            if (info.totalMem > 0L) {
+                (((info.totalMem - info.availMem).coerceAtLeast(0L) * 100L) / info.totalMem)
+                    .toInt().coerceIn(0, 100)
+            } else null
+        }
+    }.getOrNull()
+    return PlagDeviceTelemetry(
+        cpuPercent = cpuPercent,
+        gpuPercent = readPlagGpuPercent(),
+        ramPercent = memory,
+        temperatureC = readPlagTemperatureC(context)
+    )
+}
+
+private fun readPlagCpuTicks(): Pair<Long, Long>? = runCatching {
+    val fields = File("/proc/stat").useLines { lines ->
+        lines.first().trim().split(Regex("\\s+")).drop(1).mapNotNull(String::toLongOrNull)
+    }
+    if (fields.size < 4) return@runCatching null
+    fields.sum() to (fields[3] + (fields.getOrNull(4) ?: 0L))
+}.getOrNull()
+
+/** Mali and Adreno expose different counters, and Android may deny access to all of them. */
+private fun readPlagGpuPercent(): Int? {
+    val directPaths = listOf(
+        "/sys/class/misc/mali0/device/utilization",
+        "/sys/devices/platform/mali.0/utilization",
+        "/sys/kernel/gpu/gpu_busy",
+        "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage"
+    )
+    for (path in directPaths) {
+        val value = runCatching {
+            Regex("-?\\d+").find(File(path).readText())?.value?.toIntOrNull()
+        }.getOrNull()
+        if (value != null && value in 0..100) return value
+    }
+
+    val kgslBusy = runCatching {
+        val values = File("/sys/class/kgsl/kgsl-3d0/gpubusy").readText()
+            .trim().split(Regex("\\s+")).mapNotNull(String::toLongOrNull)
+        if (values.size >= 2 && values[1] > 0L) {
+            (values[0] * 100L / values[1]).toInt().coerceIn(0, 100)
+        } else null
+    }.getOrNull()
+    if (kgslBusy != null) return kgslBusy
+
+    val devfreq = runCatching { File("/sys/class/devfreq").listFiles().orEmpty() }.getOrDefault(emptyArray())
+    for (device in devfreq) {
+        if (!device.name.contains("gpu", true) && !device.name.contains("mali", true)) continue
+        val load = runCatching {
+            Regex("\\d+").find(File(device, "load").readText())?.value?.toIntOrNull()
+        }.getOrNull()
+        if (load != null && load in 0..100) return load
+    }
+    return null
+}
+
+private fun readPlagTemperatureC(context: android.content.Context): Int? {
+    val batteryTemp = runCatching {
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val tenths = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
+        if (tenths in 1..1000) tenths / 10 else null
+    }.getOrNull()
+    if (batteryTemp != null) return batteryTemp
+
+    val zones = runCatching { File("/sys/class/thermal").listFiles().orEmpty() }.getOrDefault(emptyArray())
+    val readings = zones.filter { it.name.startsWith("thermal_zone") }.mapNotNull { zone ->
+        runCatching {
+            val type = File(zone, "type").readText().trim()
+            if (!type.contains("cpu", true) && !type.contains("gpu", true) &&
+                !type.contains("soc", true) && !type.contains("skin", true)) return@runCatching null
+            val raw = File(zone, "temp").readText().trim().toIntOrNull() ?: return@runCatching null
+            when {
+                raw in 1000..150000 -> raw / 1000
+                raw in 200..1500 -> raw / 10
+                raw in 1..150 -> raw
+                else -> null
+            }
+        }.getOrNull()
+    }
+    return readings.maxOrNull()
 }
