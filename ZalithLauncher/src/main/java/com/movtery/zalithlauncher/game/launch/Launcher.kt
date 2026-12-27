@@ -175,6 +175,7 @@ abstract class Launcher(
             useLocalLanguage = useLocalLanguage
         ).toMutableList()
         progressFinalUserArgs(args)
+        tuneJvmArgs(args, jvmArgs)
 
         args.addAll(jvmArgs)
         args.add(0, "$runtimeHome/bin/java")
@@ -320,6 +321,9 @@ abstract class Launcher(
             }
         }
     }
+
+    /** Plag Launcher: last JVM options, added knowing the arguments of the version ([launchArgs]) that come after */
+    protected open fun tuneJvmArgs(args: MutableList<String>, launchArgs: List<String>) {}
 
     /**
      * @param args 需要进行处理的参数

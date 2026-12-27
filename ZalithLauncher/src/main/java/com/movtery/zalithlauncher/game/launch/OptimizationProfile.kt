@@ -35,7 +35,7 @@ private const val TAG = "OptimizationProfile"
  *
  * - **FPS** (see [FpsGovernor]): nothing locks it. No frame limit (only the one that the player chose in the
  *   Performance category), the screen at its highest refresh rate, and a safety brake only when the phone is critically hot.
- * - **Sustained performance** while the game runs.
+ * - **Sustained performance** only in the Survival and Live modes (it caps the clocks under their maximum).
  * - **Shader cache** bigger for the Mesa based renderers.
  *
  * How many FPS it gives depends on the phone and on what is the bottleneck of it (CPU, GPU or memory).

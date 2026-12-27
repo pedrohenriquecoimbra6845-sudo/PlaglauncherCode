@@ -63,8 +63,11 @@ enum class OptimizationMode(
             else -> Int.MAX_VALUE
         }
 
-    /** Sustained performance mode while the game runs */
-    val keepsSteadyClock: Boolean get() = this != OFF
+    /**
+     * Sustained performance mode of Android while the game runs: it caps the CPU and GPU under their maximum to keep them
+     * steady, so the strong optimization (BRUTAL) does not ask for it. The switch "sustained performance" still does.
+     */
+    val keepsSteadyClock: Boolean get() = this == SURVIVAL || this == LIVE
 
     /** Bigger shader cache for the Mesa based renderers */
     val growsShaderCache: Boolean get() = this == SURVIVAL || this == BRUTAL || this == LIVE

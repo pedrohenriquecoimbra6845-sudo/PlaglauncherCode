@@ -23,6 +23,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.movtery.zalithlauncher.tokito.TokitoPerf
 import kotlinx.coroutines.delay
 
+/** How long after the last touch the screen is still kept at its highest rate */
+private const val KEEP_AFTER_TOUCH_MS = 3_000L
+
 /**
  * Keeps the menu of the launcher drawing a new frame on EVERY refresh of the screen.
  *
@@ -36,6 +39,7 @@ import kotlinx.coroutines.delay
  * only in the draw phase, so nothing is recomposed and nothing else is redrawn. There is no FPS limit anywhere in it.
  * It sleeps while the game is launching, while the game itself is shown, in the Rest mode and in the Clean menu
  * (the heat of the phone does not matter).
+ * It also sleeps [KEEP_AFTER_TOUCH_MS] after the last touch: redrawing an idle menu only heats the phone before the game.
  */
 @Composable
 fun PlagFrameKeeper(modifier: Modifier = Modifier) {
@@ -44,8 +48,11 @@ fun PlagFrameKeeper(modifier: Modifier = Modifier) {
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                if (TokitoPerf.launching || TokitoPerf.gameplayUi || TokitoPerf.resting || TokitoPerf.thermalUiConstrained()) {
-                    delay(250L)
+                //with no touch for a while nothing is redrawn: less work and less heat before the game
+                if (TokitoPerf.launching || TokitoPerf.gameplayUi || TokitoPerf.resting || TokitoPerf.thermalUiConstrained() ||
+                    !TokitoPerf.touchedRecently(KEEP_AFTER_TOUCH_MS)
+                ) {
+                    delay(100L)
                     continue
                 }
                 withFrameNanos { frameTimeNanos -> tick.longValue = frameTimeNanos }

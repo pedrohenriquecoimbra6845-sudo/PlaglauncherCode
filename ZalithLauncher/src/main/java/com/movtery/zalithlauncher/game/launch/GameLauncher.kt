@@ -289,6 +289,18 @@ class GameLauncher(
         }
     }
 
+    override fun tuneJvmArgs(args: MutableList<String>, launchArgs: List<String>) {
+        //Plag Launcher: shorter pauses of the garbage collector (less drops of the FPS for a moment)
+        args.addAll(
+            GcTuning.options(
+                current = args,
+                launchArgs = launchArgs,
+                isJdk8 = runCatching { runtime.isJDK8 }.getOrDefault(false),
+                heapMb = version.getRamAllocation(activity)
+            )
+        )
+    }
+
     /**
      * Bounded, cancellable client-JAR warm-up inspired by Cryogenic. It lets the OS populate
      * its page cache before the JVM starts, without loading the archive into memory.

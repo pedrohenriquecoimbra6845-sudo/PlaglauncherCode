@@ -120,11 +120,9 @@ class TokitoAdpf(private val context: Context) {
             hint.updateTargetWorkDuration(target)
             targetNanos = target
         }
-        var actual = (1_000_000_000.0 / fps.coerceAtLeast(1.0)).toLong()
-        //Camera boost: while the finger moves the camera, the report says that the frame is a little late (at least 30% over the goal),
-        //so Android raises the CPU speed before the FPS falls. It is a hint: it never limits or paces the frames.
-        if (TokitoPerf.touchedRecently(CAMERA_TOUCH_MS)) actual = maxOf(actual, target + target * 3L / 10L)
-        hint.reportActualWorkDuration(actual)
+        //never under the goal (Android could lower the CPU speed), and late while the camera moves: see adpfReportedNanos.
+        //It is a hint: it never limits or paces the frames.
+        hint.reportActualWorkDuration(adpfReportedNanos(fps, target, TokitoPerf.touchedRecently(CAMERA_TOUCH_MS)))
     }
 
     /** The threads of the game that draw: the render thread (and the server thread of the single player world) */
@@ -134,7 +132,8 @@ class TokitoAdpf(private val context: Context) {
             File("/proc/self/task").listFiles()?.forEach { dir ->
                 val tid = dir.name.toIntOrNull() ?: return@forEach
                 val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("")
-                if (name == "Render thread" || name == "Server thread") {
+                //"Client thread" is the render thread of the old versions of the game (1.8.9)
+                if (name == "Render thread" || name == "Client thread" || name == "Server thread") {
                     result.add(tid)
                 } else if (withUiThreads && (tid == android.os.Process.myPid() || name == "RenderThread")) {
                     result.add(tid)

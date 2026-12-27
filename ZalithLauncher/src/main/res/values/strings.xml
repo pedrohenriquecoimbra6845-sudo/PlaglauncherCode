@@ -4096,7 +4096,7 @@
     <string name="music_island_launcher_only">This can only be done in the launcher, outside the game.</string>
     <string name="plag_opt_title">Optimization</string>
     <string name="plag_opt_strong">Strong optimization (automatic)</string>
-    <string name="plag_opt_strong_desc">Always on by itself: nothing locks your FPS (no limit, and the screen stays at its highest refresh rate), sustained performance is asked for, the thread that draws the game gets priority, the shader cache is bigger and the game uses less while it is in the background. The only brake is a safety one: when the phone reaches a critical temperature. It never changes an option inside the game. The catch: the phone works harder and may get hotter. Turn it off if yours overheats.</string>
+    <string name="plag_opt_strong_desc">Always on by itself: nothing locks your FPS (no limit, and the screen stays at its highest refresh rate), the thread that draws the game gets priority, the shader cache is bigger and the game uses less while it is in the background. The only brake is a safety one: when the phone reaches a critical temperature. It never changes an option inside the game. The catch: the phone works harder and may get hotter. Turn it off if yours overheats.</string>
     <string name="tokito_rail_folder">Folder</string>
     <string name="tokito_rail_import_jar">Import Jar</string>
     <string name="tokito_rail_top">Top (beta)</string>
