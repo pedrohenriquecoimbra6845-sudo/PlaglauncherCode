@@ -4,6 +4,7 @@
 
 package com.movtery.zalithlauncher.tokito
 
+import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.tencent.mmkv.MMKV
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -12,8 +13,10 @@ import kotlin.concurrent.thread
 
 /**
  * How much the player played on this phone: the seconds with the game open and the days with at least one minute, in
- * total and for each account (the account that was selected when the game opened). It counts from the version that
- * brought it; what was played before is not known.
+ * total and for each account (the account that was selected when the game opened).
+ *
+ * The hours of the account in use also take what the Statistics window ([TokitoStats], the "Play time" of the home
+ * screen) counted before, so both show the same time.
  */
 object PlagPlayTime {
     private const val ID = "plag_playtime"
@@ -69,17 +72,35 @@ object PlagPlayTime {
         store.encode(MIGRATED, true)
     }
 
+    private fun inUse(accountId: String): Boolean =
+        runCatching { AccountsManager.currentAccountFlow.value?.uniqueUUID == accountId }.getOrDefault(false)
+
     fun totalSeconds(): Long = runCatching { store().decodeLong(SECONDS, 0L) }.getOrDefault(0L)
 
     fun days(): Int = runCatching { store().allKeys()?.count { it.startsWith(DAY) } ?: 0 }.getOrDefault(0)
 
-    fun secondsOf(accountId: String): Long =
-        runCatching { store().decodeLong(ACCOUNT_SECONDS + accountId, 0L) }.getOrDefault(0L)
+    fun secondsOf(accountId: String): Long {
+        val own = runCatching { store().decodeLong(ACCOUNT_SECONDS + accountId, 0L) }.getOrDefault(0L)
+        if (!inUse(accountId)) return own
+        val phone = runCatching { TokitoStats.snapshot().playedMs / 1000L }.getOrDefault(0L)
+        //what belongs to the other accounts is not given twice
+        val others = runCatching {
+            val store = store()
+            store.allKeys()
+                ?.filter { it.startsWith(ACCOUNT_SECONDS) && it != ACCOUNT_SECONDS + accountId }
+                ?.sumOf { store.decodeLong(it, 0L) }
+                ?: 0L
+        }.getOrDefault(0L)
+        return maxOf(own, phone - others)
+    }
 
     fun daysOf(accountId: String): Int =
         runCatching { store().allKeys()?.count { it.startsWith("$ACCOUNT_DAY${accountId}_") } ?: 0 }.getOrDefault(0)
 
     /** When the account played last (milliseconds), 0 when it never did */
-    fun lastPlayed(accountId: String): Long =
-        runCatching { store().decodeLong(LAST + accountId, 0L) }.getOrDefault(0L)
+    fun lastPlayed(accountId: String): Long {
+        val own = runCatching { store().decodeLong(LAST + accountId, 0L) }.getOrDefault(0L)
+        if (!inUse(accountId)) return own
+        return maxOf(own, runCatching { TokitoStats.snapshot().lastMs }.getOrDefault(0L))
+    }
 }
