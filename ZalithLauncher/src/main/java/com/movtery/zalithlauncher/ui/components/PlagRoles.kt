@@ -15,6 +15,14 @@ object PlagRoles {
 
     fun isAdmin(name: String?): Boolean = name != null && name.lowercase() in admins
 
+    /** The developer(s): they have the Top card, with the administrator */
+    private val developers = setOf("pedznbpk")
+
+    fun isDeveloper(name: String?): Boolean = name != null && name.lowercase() in developers
+
+    /** The Top card (the effects of the sponsors): only developer and administrator */
+    fun hasTopCard(name: String?): Boolean = isAdmin(name) || isDeveloper(name)
+
     /** The administrator also gets the Media card, to see it */
     fun isMedia(name: String?): Boolean = name != null && (name.lowercase() in creators || isAdmin(name))
 }
