@@ -634,10 +634,17 @@ fun LauncherSettingsScreen(
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Bottom,
+                                            position = CardPosition.Middle,
                                             unit = AllSettings.plagUiSounds,
                                             title = stringResource(R.string.plag_ui_sounds_title),
                                             summary = stringResource(R.string.plag_ui_sounds_summary)
+                                        )
+                                        SwitchSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Bottom,
+                                            unit = AllSettings.plagTopOnline,
+                                            title = stringResource(R.string.plag_top_online_title),
+                                            summary = stringResource(R.string.plag_top_online_summary)
                                         )
                                     }
                                 }

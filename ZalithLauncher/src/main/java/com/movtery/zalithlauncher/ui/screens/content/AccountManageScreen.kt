@@ -62,6 +62,7 @@ import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountType
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.tokito.PlagOfflineLock
+import com.movtery.zalithlauncher.tokito.PlagTopOnline
 import com.movtery.zalithlauncher.ui.components.OfflineExistsDialog
 import com.movtery.zalithlauncher.ui.components.OfflineUnlockDialog
 import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
@@ -525,9 +526,12 @@ private fun LocalLoginOperation(
                 val existing = AccountsManager.accountsFlow.value.firstOrNull {
                     it.accountType == AccountType.LOCAL.tag && it.username.equals(name, ignoreCase = true)
                 }
+                val localLocked = PlagOfflineLock.has(name)
+                //the nickname was protected with a password on another device (only when the player accepted the Top online)
+                val remoteClaimed = !localLocked && PlagTopOnline.isClaimed(name)
                 val next = when {
-                    PlagOfflineLock.has(name) -> LocalLoginOperation.Locked(
-                        name, operation.userUUID, operation.invalid, existing?.uniqueUUID
+                    localLocked || remoteClaimed -> LocalLoginOperation.Locked(
+                        name, operation.userUUID, operation.invalid, existing?.uniqueUUID, remote = remoteClaimed
                     )
                     existing != null -> LocalLoginOperation.Exists(existing.username, existing.uniqueUUID)
                     operation.invalid -> LocalLoginOperation.Alert(name, operation.userUUID)
@@ -539,9 +543,19 @@ private fun LocalLoginOperation(
         }
 
         is LocalLoginOperation.Locked -> {
+            val verifier: suspend (String) -> PlagOfflineLock.Check = { password ->
+                if (operation.remote) PlagTopOnline.verify(operation.userName, password)
+                else PlagOfflineLock.check(operation.userName, password)
+            }
             OfflineUnlockDialog(
                 userName = operation.userName,
-                onUnlocked = { _ ->
+                check = verifier,
+                onUnlocked = { password ->
+                    if (operation.remote) {
+                        //the password of the other device also protects this one now
+                        PlagOfflineLock.clearStaged()
+                        PlagOfflineLock.set(operation.userName, password)
+                    }
                     val existing = operation.existingUuid?.let { id ->
                         AccountsManager.accountsFlow.value.firstOrNull { it.uniqueUUID == id }
                     }

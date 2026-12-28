@@ -60,9 +60,17 @@ object PlagOfflineLock {
         return set(userName, staged.second)
     }
 
-    fun set(userName: String, password: String): Boolean = TokiAuthPasswords.set(lockName(userName), password)
+    fun set(userName: String, password: String): Boolean {
+        val ok = TokiAuthPasswords.set(lockName(userName), password)
+        //the nickname is protected on the online server too (when the player accepted the Top online)
+        if (ok) PlagTopOnline.onPasswordSet(userName, password)
+        return ok
+    }
 
-    fun remove(userName: String) = TokiAuthPasswords.remove(lockName(userName))
+    fun remove(userName: String) {
+        PlagTopOnline.onPasswordRemoved(userName)
+        TokiAuthPasswords.remove(lockName(userName))
+    }
 
     /** Seconds to wait after too many wrong tries (0 when it can try) */
     @Synchronized

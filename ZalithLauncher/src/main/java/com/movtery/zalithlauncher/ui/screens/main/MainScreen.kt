@@ -647,6 +647,8 @@ private fun NavigationUI(
     val soundContext = LocalContext.current
     var lastDepth by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { PlagUiSounds.preload(soundContext) }
+    //Plag Launcher: sends the time played to the Top online (only when the player accepted; at most once every 6 hours)
+    LaunchedEffect(Unit) { com.movtery.zalithlauncher.tokito.PlagTopOnline.reportInBackground() }
     LaunchedEffect(currentKey) {
         val before = lastDepth
         lastDepth = backStack.size

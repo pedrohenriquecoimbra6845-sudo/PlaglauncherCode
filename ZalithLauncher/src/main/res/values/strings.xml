@@ -4337,4 +4337,6 @@
     <string name="plag_offline_exists_text">There is already an offline account named %1$s on this device. Use the one that exists instead of adding it again.</string>
     <string name="plag_offline_exists_use">Use it</string>
     <string name="home_offline_password">Account password</string>
+    <string name="plag_top_online_title">Top online and protected nicknames</string>
+    <string name="plag_top_online_summary">Sends the nickname, the account type and the hours and days played to the Plag server, so the Top shows other players and a nickname with a password is blocked on other devices. Never a token, e-mail or password. Off until you accept.</string>
 </resources>

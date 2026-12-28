@@ -2809,4 +2809,6 @@
     <string name="plag_offline_exists_text">Já existe uma conta offline chamada %1$s neste aparelho. Use a que já existe em vez de adicionar de novo.</string>
     <string name="plag_offline_exists_use">Usar essa</string>
     <string name="home_offline_password">Senha da conta</string>
+    <string name="plag_top_online_title">Top online e apelidos protegidos</string>
+    <string name="plag_top_online_summary">Envia o apelido, o tipo da conta e as horas e dias jogados ao servidor do Plag, para o Top mostrar outros jogadores e um apelido com senha ficar bloqueado em outros aparelhos. Nunca manda token, e-mail nem senha. Fica desligado até você aceitar.</string>
 </resources>

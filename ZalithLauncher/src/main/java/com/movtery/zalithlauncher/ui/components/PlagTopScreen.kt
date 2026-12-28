@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -78,7 +79,10 @@ import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.isAuthServerAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.isTokiAuthAccount
+import com.movtery.zalithlauncher.game.account.AccountType
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.PlagPlayTime
+import com.movtery.zalithlauncher.tokito.PlagTopOnline
 import com.movtery.zalithlauncher.sponsor.SponsorPlanEffect
 import com.movtery.zalithlauncher.tokito.TokitoSystemInfo
 import java.text.SimpleDateFormat
@@ -102,6 +106,9 @@ private fun typeOf(account: Account): String = when {
     else -> "Offline"
 }
 
+/** The accounts that come from the server (not from this phone) have this start in the ID */
+private const val REMOTE_PREFIX = "remote:"
+
 /** Top players (beta) on one side and the cards of the player on the other */
 @Composable
 fun PlagTopDialog(onDismiss: () -> Unit) {
@@ -113,6 +120,27 @@ fun PlagTopDialog(onDismiss: () -> Unit) {
     DisposableEffect(Unit) {
         PlagUiSounds.preloadVoice(context)
         onDispose { PlagUiSounds.releaseVoice() }
+    }
+    //the first time: asks if the player wants to be in the Top online (nothing is sent before the answer)
+    var askTop by remember { mutableStateOf(!AllSettings.plagTopOnlineAsked.getValue()) }
+    if (askTop) {
+        SimpleAlertDialog(
+            title = "Participar do Top online?",
+            text = "Se você aceitar, o launcher manda ao servidor do Plag só o apelido, o tipo da conta (offline, Microsoft...) e as horas e dias jogados. " +
+                "Nunca manda token, e-mail nem senha. Assim você aparece no Top de todo mundo, mesmo em versões diferentes, e vê os outros jogadores. " +
+                "Também deixa um apelido offline com senha bloqueado em outros aparelhos. Dá para desligar quando quiser, aqui no Top ou em Ajustes.",
+            confirmText = "Participar",
+            dismissText = "Agora não",
+            onConfirm = {
+                AllSettings.plagTopOnline.save(true)
+                AllSettings.plagTopOnlineAsked.save(true)
+                askTop = false
+            },
+            onDismiss = {
+                AllSettings.plagTopOnlineAsked.save(true)
+                askTop = false
+            }
+        )
     }
     //the player that was touched in the list: its stats appear on the left and its cards on the right
     var selected by remember { mutableStateOf<Account?>(null) }
@@ -208,10 +236,32 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
     var byDays by remember { mutableStateOf(false) }
     val current by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val accounts by AccountsManager.accountsFlow.collectAsStateWithLifecycle()
-    //every account of this phone with what it played: offline, Microsoft or authentication server
-    val rows = remember(accounts, byDays) {
-        accounts.map { Triple(it, PlagPlayTime.secondsOf(it.uniqueUUID), PlagPlayTime.daysOf(it.uniqueUUID)) }
-            .sortedByDescending { if (byDays) it.third.toLong() else it.second }
+    //the Top online: the players that the server knows (only when the player accepted)
+    val online = AllSettings.plagTopOnline.state
+    val remote by PlagTopOnline.players.collectAsStateWithLifecycle()
+    val onlineState by PlagTopOnline.state.collectAsStateWithLifecycle()
+    LaunchedEffect(online) {
+        if (online) PlagTopOnline.reportIfDue()
+        PlagTopOnline.refresh()
+    }
+    //every account of this phone with what it played (offline, Microsoft or authentication server), and the players of the server
+    val rows = remember(accounts, byDays, remote, online) {
+        val local = accounts.map { Triple(it, PlagPlayTime.secondsOf(it.uniqueUUID), PlagPlayTime.daysOf(it.uniqueUUID)) }
+        val known = accounts.map { it.username.lowercase() }.toSet()
+        val extra = if (online) {
+            remote.filter { it.name.lowercase() !in known }.map { entry ->
+                val tag = when (entry.type) {
+                    "offline" -> AccountType.LOCAL.tag
+                    "microsoft" -> AccountType.MICROSOFT.tag
+                    "tokiauth" -> AccountType.TOKIAUTH.tag
+                    else -> null
+                }
+                Triple(Account(uniqueUUID = REMOTE_PREFIX + entry.name.lowercase(), username = entry.name, accountType = tag), entry.seconds, entry.days)
+            }
+        } else {
+            emptyList()
+        }
+        (local + extra).sortedByDescending { if (byDays) it.third.toLong() else it.second }
     }
     val mySeconds = remember(current) { current?.let { PlagPlayTime.secondsOf(it.uniqueUUID) } ?: 0L }
     val context = LocalContext.current
@@ -245,6 +295,23 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Top horas", selected = !byDays) { byDays = false }
             Chip("Top dias", selected = byDays) { byDays = true }
+            Chip(if (online) "Top online: ligado" else "Top online: desligado", selected = online) {
+                AllSettings.plagTopOnlineAsked.save(true)
+                AllSettings.plagTopOnline.save(!online)
+            }
+        }
+        if (online) {
+            Text(
+                text = when (onlineState) {
+                    PlagTopOnline.State.LOADING -> "Top online: buscando os jogadores..."
+                    PlagTopOnline.State.OK -> "Top online: ${remote.size} jogador(es) no servidor."
+                    PlagTopOnline.State.NO_SERVER -> "Top online: ainda não tem servidor configurado (o dono do Plag precisa publicar o servidor)."
+                    PlagTopOnline.State.ERROR -> "Top online: não deu para falar com o servidor (sem internet?)."
+                    PlagTopOnline.State.OFF -> ""
+                },
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 11.sp
+            )
         }
         //only the administrator and the developer have a card in the Top, and they choose which effect of the sponsors it has
         val me = current
@@ -282,7 +349,7 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { onSelect(account) }
+                        .clickable { if (!account.uniqueUUID.startsWith(REMOTE_PREFIX)) onSelect(account) }
                 ) {
                     RankRowContent(index, account, seconds, days, mine, byDays, sponsor = true)
                 }
@@ -292,14 +359,14 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (mine) Color(0x33FFD54A) else Color.White.copy(alpha = 0.10f))
-                        .clickable { onSelect(account) }
+                        .clickable { if (!account.uniqueUUID.startsWith(REMOTE_PREFIX)) onSelect(account) }
                 ) {
                     RankRowContent(index, account, seconds, days, mine, byDays, sponsor = false)
                 }
             }
         }
         Text(
-            text = "Toque no nome de uma conta para ver o celular, o tempo de jogo e os cartões. Nesta beta aparecem as contas deste celular (offline, Microsoft ou servidor de autenticação). O ranking com outras pessoas precisa de um servidor online, que ainda não existe.",
+            text = "Toque no nome de uma conta deste celular para ver o celular, o tempo de jogo e os cartões. Com o Top online ligado aparecem também os jogadores do servidor do Plag (de qualquer versão do Minecraft); esses só mostram o tempo.",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 12.sp
         )

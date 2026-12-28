@@ -826,6 +826,12 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: the sounds of the change of page and of the prestige cards (recordings put at the request of the owner) */
     val plagUiSounds = boolSetting("plagUiSounds", true)
 
+    /** Plag Launcher: the Top online and the protected nicknames (sends the nickname, the account type and the time played; off until the player accepts) */
+    val plagTopOnline = boolSetting("plagTopOnline", false)
+
+    /** Plag Launcher: the question "participate in the Top online?" was already asked */
+    val plagTopOnlineAsked = boolSetting("plagTopOnlineAsked", false)
+
     /**
      * Plag Launcher: the ID (Application / client ID) of the app registered with Microsoft that the player pasted for the
      * Microsoft login. Empty = use the one that was built into this version (see MicrosoftClientId).
