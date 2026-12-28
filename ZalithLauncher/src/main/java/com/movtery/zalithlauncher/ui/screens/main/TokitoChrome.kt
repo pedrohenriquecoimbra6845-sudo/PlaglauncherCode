@@ -38,11 +38,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,7 +49,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -69,11 +66,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
@@ -231,33 +226,23 @@ private fun TokitoRailEntry(
     }
 }
 
-
+/** One square of the bottom bar: its own background and border, in the look of the chosen layout */
 @Composable
-private fun TokitoPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit
-) {
-    val shape = MaterialTheme.shapes.medium
-    Row(
-        modifier = modifier
-            .height(32.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .plagButtonSurface(shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content
-    )
+private fun Modifier.dockSquare(): Modifier {
+    val style = AllSettings.launcherStyle.state
+    val shape = RoundedCornerShape(style.panelCornerDp.dp)
+    val panel = if (style.isFloating) {
+        Modifier.tokitoPanel(shape = shape, tint = MaterialTheme.colorScheme.surfaceContainerLow)
+    } else {
+        Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+    }
+    return this.clip(shape).then(panel)
 }
 
-
 /**
- * Plag dock: the bar at the BOTTOM of the screen. On the left it has the icon, the name and the version of the
- * launcher (they used to be on the top); then the title of the open screen, the quick buttons, the selector of the
- * Minecraft version and the selector of the account.
+ * Plag dock: the BOTTOM of the screen. It is not one bar: it is separate squares with the wallpaper between them.
+ * On the left the icon, name and version of the launcher (then the title of the open screen); in the middle the
+ * Summer and Rest icons with the FPS and the clock; on the right the multiplayer icon.
  */
 @Composable
 internal fun TokitoBottomDock(
@@ -270,35 +255,18 @@ internal fun TokitoBottomDock(
     toMultiplayerScreen: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
-    val style = AllSettings.launcherStyle.state
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
     Row(
-        modifier = modifier
-            .then(
-                //the bar has its own background and border (panel of the chosen style)
-                if (style.isFloating) {
-                    Modifier.tokitoPanel(
-                        shape = RoundedCornerShape(style.panelCornerDp.dp),
-                        tint = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                } else {
-                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-                }
-            )
-            .padding(horizontal = 10.dp),
+        modifier = modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        //the launcher: icon, name and version, in its own block with background and border (it is not merged with the bar)
-        val brandShape = RoundedCornerShape(PlagCorners.of(12.dp))
+        //first square: the launcher
         Row(
             modifier = Modifier
-                .clip(brandShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .plagButtonSurface(brandShape)
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), brandShape)
+                .dockSquare()
                 .clickable(onClick = onHome)
-                .padding(start = 6.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
+                .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -368,35 +336,37 @@ internal fun TokitoBottomDock(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        //centered: the Summer and Rest buttons (separate, not joined) and then the FPS and the clock
-        //Summer mode (cooling): the sun, lit while the mode is on
-        TokitoPill(onClick = { TokitoSummer.toggle() }) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_plag_sun),
-                contentDescription = stringResource(R.string.plag_summer_button),
-                tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
+        //middle square: only the icons of Summer and Rest, then the FPS and the clock
+        Row(
+            modifier = Modifier
+                .dockSquare()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            //Summer mode (cooling): the sun, lit while the mode is on
+            IconButton(onClick = { TokitoSummer.toggle() }) {
+                Icon(
+                    modifier = Modifier.size(22.dp),
+                    painter = painterResource(R.drawable.ic_plag_sun),
+                    contentDescription = stringResource(R.string.plag_summer_button),
+                    tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+            }
+            //Rest mode ("Descanso"): the screen goes dark so the phone cools down
+            IconButton(onClick = { TokitoPerf.resting = true }) {
+                Icon(
+                    modifier = Modifier.size(22.dp),
+                    painter = painterResource(R.drawable.ic_plag_moon),
+                    contentDescription = stringResource(R.string.rest_mode_button),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            PlagDockFps()
+            Spacer(modifier = Modifier.width(14.dp))
+            PlagDockClock()
+            Spacer(modifier = Modifier.width(8.dp))
         }
-
-        //Rest mode ("Descanso"): the screen goes dark so the phone cools down
-        TokitoPill(onClick = { TokitoPerf.resting = true }) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_plag_moon),
-                contentDescription = stringResource(R.string.rest_mode_button)
-            )
-            Text(
-                text = stringResource(R.string.plag_dock_rest),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-        PlagDockFps()
-        Spacer(modifier = Modifier.width(16.dp))
-        PlagDockClock()
 
         Spacer(modifier = Modifier.weight(1f))
 
@@ -427,16 +397,19 @@ internal fun TokitoBottomDock(
             }
         }
 
-        IconButton(
-            onClick = {
-                if (!inMultiplayerScreen) toMultiplayerScreen()
+        //last square: multiplayer
+        Box(modifier = Modifier.dockSquare()) {
+            IconButton(
+                onClick = {
+                    if (!inMultiplayerScreen) toMultiplayerScreen()
+                }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_group_filled),
+                    contentDescription = stringResource(R.string.terracotta),
+                    tint = if (inMultiplayerScreen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
             }
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_group_filled),
-                contentDescription = stringResource(R.string.terracotta),
-                tint = if (inMultiplayerScreen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
         }
     }
 }
