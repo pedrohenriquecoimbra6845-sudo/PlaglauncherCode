@@ -19,10 +19,6 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.animateColorAsState
@@ -78,18 +74,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.game.account.AccountsManager
-import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
-import com.movtery.zalithlauncher.ui.components.PlagStatusCluster
+import com.movtery.zalithlauncher.ui.components.PlagDockClock
+import com.movtery.zalithlauncher.ui.components.PlagDockFps
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
-import com.movtery.zalithlauncher.ui.screens.content.elements.ProfileAvatar
-import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.theme.tokitoPanel
 import com.movtery.zalithlauncher.ui.theme.plagButtonSurface
 
@@ -136,11 +129,7 @@ internal fun TokitoSideRail(
     } else {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
     }
-    //the cluster (clock, FPS, Rest mode) is measured and the same width is kept free on the other side,
-    //so the navigation bar stays in the middle of the screen
-    var clusterWidthPx by remember { mutableIntStateOf(0) }
     Row(modifier = modifier, verticalAlignment = Alignment.Top) {
-    Spacer(modifier = Modifier.width(with(LocalDensity.current) { clusterWidthPx.toDp() } + 6.dp))
     Column(
         modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -177,13 +166,6 @@ internal fun TokitoSideRail(
             )
         }
     }
-    //Plag Launcher: the clock, the FPS of the menu and the Rest mode button, beside the navigation bar
-    Spacer(modifier = Modifier.width(6.dp))
-    PlagStatusCluster(
-        panel = panel,
-        shape = panelShape,
-        modifier = Modifier.onSizeChanged { clusterWidthPx = it.width }
-    )
     }
 }
 
@@ -281,36 +263,18 @@ internal fun TokitoBottomDock(
     modifier: Modifier = Modifier,
     onScreenBack: () -> Unit,
     onHome: () -> Unit,
-    toAccountScreen: () -> Unit,
-    toVersionsScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
-    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
-    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
-    val style = AllSettings.launcherStyle.state
-
     Row(
-        modifier = modifier
-            .then(
-                if (style.isFloating) {
-                    Modifier.tokitoPanel(
-                        shape = RoundedCornerShape(style.panelCornerDp.dp),
-                        tint = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .padding(horizontal = 10.dp),
+        modifier = modifier.padding(end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         AnimatedVisibility(visible = !inLauncherScreen) {
             IconButton(
-                modifier = Modifier.plagButtonSurface(CircleShape),
                 onClick = {
                     if (!inLauncherScreen) {
                         //only allowed to go back when not on the home screen
@@ -403,6 +367,13 @@ internal fun TokitoBottomDock(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        //FPS and clock are independent and centered in the available bottom area.
+        PlagDockFps()
+        Spacer(modifier = Modifier.width(16.dp))
+        PlagDockClock()
+
+        Spacer(modifier = Modifier.weight(1f))
+
         AnimatedVisibility(
             visible = !(isTasksExpanded || taskRunning),
             enter = slideInVertically(
@@ -428,55 +399,6 @@ internal fun TokitoBottomDock(
                     contentDescription = stringResource(R.string.main_task_menu)
                 )
             }
-        }
-
-        //version selector (the Minecraft version that is selected)
-        TokitoPill(onClick = toVersionsScreen) {
-            VersionIconImage(
-                version = version,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                modifier = Modifier.widthIn(max = 110.dp),
-                text = version?.getVersionName() ?: stringResource(R.string.versions_manage_no_versions),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
-                contentDescription = null
-            )
-        }
-
-        //account selector
-        TokitoPill(onClick = toAccountScreen) {
-            val currentAccount = account
-            if (currentAccount != null) {
-                ProfileAvatar(
-                    account = currentAccount,
-                    avatarSize = 24.dp
-                )
-            } else {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null
-                )
-            }
-            Text(
-                modifier = Modifier.widthIn(max = 90.dp),
-                text = currentAccount?.username ?: stringResource(R.string.account_add_new_account),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
-                contentDescription = null
-            )
         }
 
         IconButton(

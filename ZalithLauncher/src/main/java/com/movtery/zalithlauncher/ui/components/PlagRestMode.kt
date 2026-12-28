@@ -64,59 +64,27 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 /**
- * Plag Launcher: the little cluster at the top, beside the navigation bar: the clock, the FPS of the menu and the button of
- * the Rest mode. [panel] and [shape] are the ones of the navigation bar, so it looks like part of it.
+ * Clock and menu FPS for the bottom dock. The original lifecycle-aware samplers are kept;
+ * only their presentation moved from the top rail to the bottom dock.
  */
 @Composable
-fun PlagStatusCluster(
-    panel: Modifier,
-    shape: Shape,
-    modifier: Modifier = Modifier
-) {
-    val clock = rememberClockText()
-    val fps = rememberMenuFps()
-    Row(
-        modifier = modifier
-            .heightIn(min = 40.dp)
-            .clip(shape)
-            .then(panel)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = clock,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-        Text(
-            text = stringResource(R.string.rest_mode_fps, fps),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-        //Summer mode (cooling): the sun, lit while the mode is on
-        Icon(
-            painter = painterResource(R.drawable.ic_plag_sun),
-            contentDescription = stringResource(R.string.plag_summer_button),
-            tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-            modifier = Modifier
-                .size(30.dp)
-                .clip(shape)
-                .clickable { TokitoSummer.toggle() }
-                .padding(4.dp)
-        )
-        Icon(
-            painter = painterResource(R.drawable.ic_plag_moon),
-            contentDescription = stringResource(R.string.rest_mode_button),
-            modifier = Modifier
-                .size(30.dp)
-                .clip(shape)
-                .clickable { TokitoPerf.resting = true }
-                .padding(4.dp)
-        )
-    }
+fun PlagDockClock() {
+    Text(
+        text = rememberClockText(),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1
+    )
+}
+
+@Composable
+fun PlagDockFps() {
+    Text(
+        text = stringResource(R.string.rest_mode_fps, rememberMenuFps()),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1
+    )
 }
 
 /** HH:mm, refreshed on the turn of each minute, only while the screen is shown. */
