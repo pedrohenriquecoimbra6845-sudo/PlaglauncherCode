@@ -1,0 +1,62 @@
+name: "Servidor do Top: publicar"
+
+# Roda só quando você aperta "Run workflow" (Actions > Servidor do Top: publicar).
+# Precisa de 2 segredos em Settings > Secrets and variables > Actions:
+#   CLOUDFLARE_API_TOKEN  (token com "Workers Scripts: Edit" e "Workers KV Storage: Edit")
+#   CLOUDFLARE_ACCOUNT_ID (o ID da conta, aparece na página inicial do painel da Cloudflare)
+# Opcional: PLAG_TOP_ADMIN_TOKEN (um texto seu, para poder tirar um trapaceiro do Top).
+# No fim, o endereço do servidor aparece no resumo do job: cole ele no arquivo tokito-top.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testar o servidor
+        run: node server/plag-top/test.mjs
+
+      - name: Criar (ou achar) o KV
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Faltam os segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces"
+          id=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?per_page=100" | jq -r '.result[]? | select(.title=="plag-top") | .id' | head -1)
+          if [ -z "$id" ]; then
+            id=$(curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"title":"plag-top"}' "$api" | jq -r '.result.id // empty')
+          fi
+          if [ -z "$id" ]; then
+            echo "::error::Não deu para criar o KV. Confira o token (precisa de Workers KV Storage: Edit)."
+            exit 1
+          fi
+          sed -i "s/KV_ID_PLACEHOLDER/$id/" server/plag-top/wrangler.toml
+          echo "KV pronto."
+
+      - name: Publicar o Worker
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: server/plag-top
+          command: deploy
+          secrets: |
+            ADMIN_TOKEN
+        env:
+          ADMIN_TOKEN: ${{ secrets.PLAG_TOP_ADMIN_TOKEN }}
+
+      - name: Endereço
+        env:
+          URL_OUT: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          echo "Endereço do servidor (cole em tokito-top.json): ${URL_OUT:-veja em Workers & Pages > plag-top no painel da Cloudflare}" >> "$GITHUB_STEP_SUMMARY"

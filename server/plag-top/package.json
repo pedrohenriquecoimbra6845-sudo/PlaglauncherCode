@@ -1,0 +1,6 @@
+{
+  "name": "plag-top",
+  "private": true,
+  "type": "module",
+  "description": "Servidor do Top e dos apelidos protegidos do Plag Launcher (Cloudflare Worker + KV)"
+}

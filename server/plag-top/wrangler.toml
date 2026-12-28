@@ -1,0 +1,8 @@
+name = "plag-top"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# O id do KV é colocado pelo workflow "Servidor do Top: publicar" (ou cole o seu aqui).
+[[kv_namespaces]]
+binding = "TOP"
+id = "KV_ID_PLACEHOLDER"
