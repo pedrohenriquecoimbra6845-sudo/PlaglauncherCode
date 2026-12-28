@@ -147,6 +147,7 @@ import com.movtery.zalithlauncher.ui.components.IconTextButton
 import com.movtery.zalithlauncher.ui.components.ImePanContainer
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.tokito.TokiAuthLicense
+import com.movtery.zalithlauncher.tokito.PlagOfflineLock
 import com.movtery.zalithlauncher.tokito.TokiAuthPasswords
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
 import com.movtery.zalithlauncher.ui.components.PetModelView
@@ -226,6 +227,30 @@ sealed interface LocalLoginOperation {
         val userName: String,
         val userUUID: String?,
         val tokiAuth: Boolean = false
+    ) : LocalLoginOperation
+
+    /** Plag Launcher: the nickname is checked (already on this device? protected by a password?) before it is added */
+    data class Check(
+        val userName: String,
+        val userUUID: String?,
+        val invalid: Boolean
+    ) : LocalLoginOperation
+
+    /** Plag Launcher: the nickname has a password: it is asked before the account is added or used */
+    data class Locked(
+        val userName: String,
+        val userUUID: String?,
+        val invalid: Boolean,
+        /** The account of this device that has the nickname (it is used instead of adding a new one) */
+        val existingUuid: String?,
+        /** The password is checked by the online server (the nickname was protected on another device) */
+        val remote: Boolean = false
+    ) : LocalLoginOperation
+
+    /** Plag Launcher: the nickname is already an offline account of this device (it has no password) */
+    data class Exists(
+        val userName: String,
+        val existingUuid: String
     ) : LocalLoginOperation
 }
 
@@ -936,6 +961,13 @@ fun LocalLoginDialog(
         TokiAuthPasswords.isValidPassword(tokiPassword) && tokiPassword == tokiPasswordAgain
     )
 
+    //Plag Launcher: the optional password of an offline account (empty = no password)
+    var offlinePassword by remember { mutableStateOf("") }
+    var offlinePasswordAgain by remember { mutableStateOf("") }
+    val offlinePasswordOk = tokiAuth || offlinePassword.isEmpty() || (
+        PlagOfflineLock.isValidPassword(offlinePassword) && offlinePassword == offlinePasswordAgain
+    )
+
     //Tokito Launcher: TokiAuth Original needs the license of the typed player name (R$ 3, free for the admin's player)
     var showLicense by remember { mutableStateOf(false) }
     var licenseTick by remember { mutableStateOf(0) }
@@ -1055,6 +1087,47 @@ fun LocalLoginDialog(
                             singleLine = true,
                             shape = MaterialTheme.shapes.large
                         )
+
+                        //Plag Launcher: optional password of the offline account (saved only as a hash)
+                        if (!tokiAuth) {
+                            OwnOutlinedTextField(
+                                modifier = Modifier.fillMaxWidth(),
+                                value = offlinePassword,
+                                onValueChange = { offlinePassword = it.take(PlagOfflineLock.MAX_LENGTH) },
+                                isError = offlinePassword.isNotEmpty() && !PlagOfflineLock.isValidPassword(offlinePassword),
+                                label = { Text(text = stringResource(R.string.plag_offline_password_optional)) },
+                                supportingText = {
+                                    Text(
+                                        text = stringResource(
+                                            if (offlinePassword.isEmpty()) R.string.plag_offline_password_hint
+                                            else R.string.tokiauth_password_short
+                                        )
+                                    )
+                                },
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.large
+                            )
+                            if (offlinePassword.isNotEmpty()) {
+                                OwnOutlinedTextField(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    value = offlinePasswordAgain,
+                                    onValueChange = { offlinePasswordAgain = it.take(PlagOfflineLock.MAX_LENGTH) },
+                                    isError = offlinePasswordAgain.isNotEmpty() && offlinePasswordAgain != offlinePassword,
+                                    label = { Text(text = stringResource(R.string.tokiauth_password_confirm)) },
+                                    supportingText = {
+                                        if (offlinePasswordAgain.isNotEmpty() && offlinePasswordAgain != offlinePassword) {
+                                            Text(text = stringResource(R.string.tokiauth_password_mismatch))
+                                        }
+                                    },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    singleLine = true,
+                                    shape = MaterialTheme.shapes.large
+                                )
+                            }
+                        }
 
                         //Tokito Launcher: password of the TokiAuth account (saved only as a hash)
                         if (tokiAuth) {
@@ -1213,10 +1286,12 @@ fun LocalLoginDialog(
                         Button(
                             shape = PlagCorners.buttonShape,
                             modifier = Modifier.weight(1f),
-                            enabled = tokiPasswordOk && tokiLicensed,
+                            enabled = tokiPasswordOk && tokiLicensed && offlinePasswordOk,
                             onClick = {
                                 if (userName.isNotEmpty()) {
                                     if (tokiAuth) TokiAuthPasswords.stage(userName, tokiPassword)
+                                    else if (offlinePassword.isNotEmpty()) PlagOfflineLock.stage(userName, offlinePassword)
+                                    else PlagOfflineLock.clearStaged()
                                     if (userUUID.isNotEmpty()) {
                                         runCatching {
                                             val uuid = accountUUID(userUUID)

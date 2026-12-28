@@ -78,7 +78,9 @@ import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog as Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.game.account.AccountType
 import com.movtery.zalithlauncher.game.account.isTokiAuthAccount
+import com.movtery.zalithlauncher.ui.components.OfflinePasswordDialog
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoInstalledPack
@@ -103,7 +105,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Which window of the strip is open */
-internal enum class StripDialog { NOTICES, UPDATES, STREAM, SKINS, NEWS, MUSIC, STATS, NUCLEO, TOKIAUTH, CHAT, ABOUT }
+internal enum class StripDialog { NOTICES, UPDATES, STREAM, SKINS, NEWS, MUSIC, STATS, NUCLEO, TOKIAUTH, OFFLINE_PASSWORD, CHAT, ABOUT }
 
 /** One tile of the strip */
 internal class StripTile(
@@ -384,6 +386,17 @@ internal fun HomeTilesHost(
                 )
             )
         }
+        //Plag Launcher: the password of the classic offline account in use
+        if (account?.accountType == AccountType.LOCAL.tag) {
+            add(
+                StripTile(
+                    key = "offline_password",
+                    iconRes = R.drawable.ic_check,
+                    label = stringResource(R.string.home_offline_password),
+                    onClick = { dialog = StripDialog.OFFLINE_PASSWORD }
+                )
+            )
+        }
         //the notice "Unofficial Modified Version" that the license asks for is always one tap away (and always on the screen too)
         add(
             StripTile(
@@ -445,6 +458,11 @@ internal fun HomeTilesHost(
         StripDialog.TOKIAUTH -> {
             val name = account?.username
             if (name != null) TokiAuthPasswordDialog(userName = name, onDismiss = { dialog = null })
+        }
+
+        StripDialog.OFFLINE_PASSWORD -> {
+            val name = account?.username
+            if (name != null) OfflinePasswordDialog(userName = name, onDismiss = { dialog = null })
         }
 
         StripDialog.CHAT -> TokitoChatDialog(onDismiss = { dialog = null })

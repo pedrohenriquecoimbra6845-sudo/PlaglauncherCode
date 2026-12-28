@@ -59,7 +59,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.COPY_LABEL_ACCOUNT_UUID
 import com.movtery.zalithlauncher.game.account.Account
+import com.movtery.zalithlauncher.game.account.AccountType
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.tokito.PlagOfflineLock
+import com.movtery.zalithlauncher.ui.components.OfflineExistsDialog
+import com.movtery.zalithlauncher.ui.components.OfflineUnlockDialog
 import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
 import com.movtery.zalithlauncher.game.account.isAuthServerAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
@@ -484,11 +488,10 @@ private fun LocalLoginOperation(
                     )
                 },
                 onConfirm = { isInvalid, name, uuid ->
-                    val nextOp = if (isInvalid) LocalLoginOperation.Alert(
-                        name,
-                        uuid
-                    ) else LocalLoginOperation.Create(name, uuid)
-                    actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(nextOp))
+                    //Plag Launcher: before the account is added, the nickname is checked (already here? password?)
+                    actions.onIntent(
+                        AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.Check(name, uuid, isInvalid))
+                    )
                 },
                 openLink = actions.openLink
             )
@@ -513,6 +516,65 @@ private fun LocalLoginOperation(
                 },
                 openLink = actions.openLink,
                 tokiAuth = true
+            )
+        }
+
+        is LocalLoginOperation.Check -> {
+            LaunchedEffect(operation) {
+                val name = operation.userName
+                val existing = AccountsManager.accountsFlow.value.firstOrNull {
+                    it.accountType == AccountType.LOCAL.tag && it.username.equals(name, ignoreCase = true)
+                }
+                val next = when {
+                    PlagOfflineLock.has(name) -> LocalLoginOperation.Locked(
+                        name, operation.userUUID, operation.invalid, existing?.uniqueUUID
+                    )
+                    existing != null -> LocalLoginOperation.Exists(existing.username, existing.uniqueUUID)
+                    operation.invalid -> LocalLoginOperation.Alert(name, operation.userUUID)
+                    else -> LocalLoginOperation.Create(name, operation.userUUID)
+                }
+                if (next !is LocalLoginOperation.Create && next !is LocalLoginOperation.Alert) PlagOfflineLock.clearStaged()
+                actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(next))
+            }
+        }
+
+        is LocalLoginOperation.Locked -> {
+            OfflineUnlockDialog(
+                userName = operation.userName,
+                onUnlocked = { _ ->
+                    val existing = operation.existingUuid?.let { id ->
+                        AccountsManager.accountsFlow.value.firstOrNull { it.uniqueUUID == id }
+                    }
+                    val next = when {
+                        //the account already exists here: it is used, not added twice
+                        existing != null -> {
+                            PlagOfflineLock.clearStaged()
+                            AccountsManager.setCurrentAccount(existing)
+                            LocalLoginOperation.None
+                        }
+                        operation.invalid -> LocalLoginOperation.Alert(operation.userName, operation.userUUID)
+                        else -> LocalLoginOperation.Create(operation.userName, operation.userUUID)
+                    }
+                    actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(next))
+                },
+                onCancel = {
+                    PlagOfflineLock.clearStaged()
+                    actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.None))
+                }
+            )
+        }
+
+        is LocalLoginOperation.Exists -> {
+            OfflineExistsDialog(
+                userName = operation.userName,
+                onUse = {
+                    AccountsManager.accountsFlow.value.firstOrNull { it.uniqueUUID == operation.existingUuid }
+                        ?.let { AccountsManager.setCurrentAccount(it) }
+                    actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.None))
+                },
+                onCancel = {
+                    actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.None))
+                }
             )
         }
 
@@ -721,6 +783,18 @@ private fun AccountsLayout(
 
     AccountOperation(accountOperation, actions)
 
+    var unlockFor by remember { mutableStateOf<Account?>(null) }
+    unlockFor?.let { locked ->
+        OfflineUnlockDialog(
+            userName = locked.username,
+            onUnlocked = {
+                AccountsManager.setCurrentAccount(locked)
+                unlockFor = null
+            },
+            onCancel = { unlockFor = null }
+        )
+    }
+
     AccountSkinOperation(
         accountSkinOperation = accountSkinOperation,
         skinDialogState = accountSkinDialogState,
@@ -752,7 +826,14 @@ private fun AccountsLayout(
                             .padding(vertical = 6.dp),
                         currentAccount = currentAccount,
                         account = account,
-                        onSelected = { AccountsManager.setCurrentAccount(it) },
+                        onSelected = {
+                            //Plag Launcher: an offline account with a password asks for it before it is used
+                            if (it.accountType == AccountType.LOCAL.tag && PlagOfflineLock.needsUnlock(it.username)) {
+                                unlockFor = it
+                            } else {
+                                AccountsManager.setCurrentAccount(it)
+                            }
+                        },
                         openChangeSkinDialog = {
                             if (!account.isAuthServerAccount()) {
                                 actions.onIntent(

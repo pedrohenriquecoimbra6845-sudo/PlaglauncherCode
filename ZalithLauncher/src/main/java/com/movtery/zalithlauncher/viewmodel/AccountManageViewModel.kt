@@ -737,6 +737,7 @@ class AccountManageViewModel @AssistedInject constructor(
         )
         //Tokito Launcher: the password that was typed for a TokiAuth account
         if (tokiAuth) com.movtery.zalithlauncher.tokito.TokiAuthPasswords.commitStaged(userName)
+        else com.movtery.zalithlauncher.tokito.PlagOfflineLock.commitStaged(userName)
         onIntent(AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.None))
     }
 

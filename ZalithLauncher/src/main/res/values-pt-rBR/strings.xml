@@ -2797,4 +2797,16 @@
     <string name="plag_ms_login_title">Entrar com a Microsoft</string>
     <string name="plag_ms_login_hint">O código %1$s já foi colocado. Entre com a sua conta e confirme; esta janela fecha sozinha.</string>
     <string name="plag_welcome_title">Bem-vindo ao Plag Launcher</string>
+    <string name="plag_offline_lock_title">Senha da conta offline</string>
+    <string name="plag_offline_lock_text">O apelido %1$s tem senha. Digite a senha para continuar.</string>
+    <string name="plag_offline_lock_wrong">Senha errada</string>
+    <string name="plag_offline_lock_wait">Muitas tentativas. Espere 30 segundos e tente de novo.</string>
+    <string name="plag_offline_set_title">Senha da conta offline</string>
+    <string name="plag_offline_set_text">Proteja o apelido %1$s: com senha, ninguém adiciona, abre nem joga com essa conta sem ela. Ela fica guardada só como hash neste aparelho.</string>
+    <string name="plag_offline_password_optional">Senha (opcional)</string>
+    <string name="plag_offline_password_hint">Deixe vazio para não usar senha. Com senha, esse apelido fica bloqueado para os outros.</string>
+    <string name="plag_offline_exists_title">Essa conta já existe</string>
+    <string name="plag_offline_exists_text">Já existe uma conta offline chamada %1$s neste aparelho. Use a que já existe em vez de adicionar de novo.</string>
+    <string name="plag_offline_exists_use">Usar essa</string>
+    <string name="home_offline_password">Senha da conta</string>
 </resources>
