@@ -2804,11 +2804,21 @@
     <string name="plag_offline_set_title">Senha da conta offline</string>
     <string name="plag_offline_set_text">Proteja o apelido %1$s: com senha, ninguém adiciona, abre nem joga com essa conta sem ela. Ela fica guardada só como hash neste aparelho.</string>
     <string name="plag_offline_password_optional">Senha (opcional)</string>
-    <string name="plag_offline_password_hint">Deixe vazio para não usar senha. Com senha, esse apelido fica bloqueado para os outros.</string>
+    <string name="plag_offline_password_hint">Deixe vazio para não usar senha. Com senha, esse apelido fica bloqueado para os outros, também em outros aparelhos (pelo servidor do Plag, quando ele estiver no ar).</string>
     <string name="plag_offline_exists_title">Essa conta já existe</string>
     <string name="plag_offline_exists_text">Já existe uma conta offline chamada %1$s neste aparelho. Use a que já existe em vez de adicionar de novo.</string>
     <string name="plag_offline_exists_use">Usar essa</string>
     <string name="home_offline_password">Senha da conta</string>
     <string name="plag_top_online_title">Top online e apelidos protegidos</string>
     <string name="plag_top_online_summary">Envia o apelido, o tipo da conta e as horas e dias jogados ao servidor do Plag, para o Top mostrar outros jogadores e um apelido com senha ficar bloqueado em outros aparelhos. Nunca manda token, e-mail nem senha. Fica desligado até você aceitar.</string>
+    <string name="plag_dock_rest">Descanso</string>
+    <string name="plag_offline_lock_text_remote">O apelido %1$s tem uma senha que foi criada em outro aparelho. Digite essa senha para adicionar aqui.</string>
+    <string name="plag_offline_status_ok">Protegido também em outros aparelhos (servidor do Plag).</string>
+    <string name="plag_offline_status_waiting">Esperando o servidor do Plag registrar essa senha (precisa de internet).</string>
+    <string name="plag_offline_status_no_server">Atenção: este apelido só está protegido neste aparelho. O servidor do Plag ainda não está no ar.</string>
+    <string name="plag_offline_status_off">Atenção: este apelido só está protegido neste aparelho. A proteção entre aparelhos está desligada em Ajustes.</string>
+    <string name="plag_offline_status_conflict">Atenção: este apelido já tem OUTRA senha no servidor do Plag (criada em outro aparelho). A senha deste aparelho não vale lá.</string>
+    <string name="plag_offline_status_use_original">Usar a senha original</string>
+    <string name="plag_nick_lock_title">Proteção de apelido entre aparelhos</string>
+    <string name="plag_nick_lock_summary">Ao adicionar uma conta offline, o servidor do Plag é consultado para saber se aquele apelido tem senha em outro aparelho (só o apelido é enviado). Ao criar uma senha, só uma prova dela fica lá, nunca a senha. Ligado por padrão.</string>
 </resources>

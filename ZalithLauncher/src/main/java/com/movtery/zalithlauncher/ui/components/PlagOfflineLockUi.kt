@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.tokito.PlagOfflineLock
+import com.movtery.zalithlauncher.tokito.PlagTopOnline
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import kotlinx.coroutines.launch
 
@@ -37,6 +40,8 @@ fun OfflineUnlockDialog(
     userName: String,
     onUnlocked: (password: String) -> Unit,
     onCancel: () -> Unit,
+    /** The password was set on another device (the server of the Plag checks it) */
+    remote: Boolean = false,
     check: suspend (String) -> PlagOfflineLock.Check = { PlagOfflineLock.check(userName, it) }
 ) {
     var password by remember { mutableStateOf("") }
@@ -49,7 +54,10 @@ fun OfflineUnlockDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.plag_offline_lock_text, userName),
+                    text = stringResource(
+                        if (remote) R.string.plag_offline_lock_text_remote else R.string.plag_offline_lock_text,
+                        userName
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 OfflinePasswordField(
@@ -103,6 +111,12 @@ fun OfflinePasswordDialog(
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<Int?>(null) }
+    //the protection of the nickname on other devices: what the server says
+    val link by produceState<PlagTopOnline.LockLink?>(null) { value = PlagTopOnline.lockLink() }
+    var syncTick by remember { mutableIntStateOf(0) }
+    val conflict = remember(syncTick) { PlagTopOnline.hasConflict(userName) }
+    val registered = remember(syncTick) { PlagTopOnline.isRegistered(userName) }
+    var fixing by remember { mutableStateOf(false) }
 
     fun currentOk(): Boolean = PlagOfflineLock.check(userName, current) == PlagOfflineLock.Check.OK
 
@@ -115,6 +129,29 @@ fun OfflinePasswordDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                //honest state of the protection between devices
+                val statusRes = when {
+                    link == null -> null
+                    conflict -> R.string.plag_offline_status_conflict
+                    link == PlagTopOnline.LockLink.OFF -> R.string.plag_offline_status_off
+                    link == PlagTopOnline.LockLink.NO_SERVER -> R.string.plag_offline_status_no_server
+                    hasPassword && registered -> R.string.plag_offline_status_ok
+                    hasPassword -> R.string.plag_offline_status_waiting
+                    else -> null
+                }
+                statusRes?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it == R.string.plag_offline_status_ok) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                    )
+                }
+                if (conflict) {
+                    TextButton(shape = PlagCorners.buttonShape, onClick = { fixing = true }) {
+                        Text(text = stringResource(R.string.plag_offline_status_use_original))
+                    }
+                }
                 if (hasPassword) {
                     OfflinePasswordField(
                         value = current,
@@ -169,6 +206,21 @@ fun OfflinePasswordDialog(
         onCancel = onDismiss,
         onDismissRequest = onDismiss
     )
+
+    //the nickname has ANOTHER password on the server: typing the original one makes this device agree with it
+    if (fixing) {
+        OfflineUnlockDialog(
+            userName = userName,
+            remote = true,
+            check = { PlagTopOnline.verify(userName, it) },
+            onUnlocked = { original ->
+                PlagOfflineLock.set(userName, original)
+                fixing = false
+                syncTick++
+            },
+            onCancel = { fixing = false }
+        )
+    }
 }
 
 /** The nickname is already an offline account of this device (and has no password): offers to use the one that exists */

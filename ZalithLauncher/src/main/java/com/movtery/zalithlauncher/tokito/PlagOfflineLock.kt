@@ -88,6 +88,7 @@ object PlagOfflineLock {
         if (!has(userName) || TokiAuthPasswords.unlock(key, password)) {
             fails.remove(key)
             blockedUntil.remove(key)
+            if (has(userName)) PlagTopOnline.learnProof(userName, password)
             return Check.OK
         }
         val count = (fails[key] ?: 0) + 1

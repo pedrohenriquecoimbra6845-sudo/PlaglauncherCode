@@ -549,6 +549,7 @@ private fun LocalLoginOperation(
             }
             OfflineUnlockDialog(
                 userName = operation.userName,
+                remote = operation.remote,
                 check = verifier,
                 onUnlocked = { password ->
                     if (operation.remote) {

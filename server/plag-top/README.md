@@ -9,14 +9,13 @@ Um Cloudflare Worker com KV (grátis). Ele faz duas coisas:
 Apelido, tipo da conta (offline, Microsoft, TokiAuth...), segundos e dias jogados. Nunca token, e-mail ou a senha em si.
 A senha vira uma "prova" (PBKDF2 feito no celular) e o servidor guarda só o SHA-256 dessa prova.
 
-## Como publicar (pelo celular, sem programa)
+## Como publicar (pelo celular, uma vez só)
+Um servidor precisa morar em algum lugar, e quem escreve o código não tem conta de hospedagem. Por isso existe **um passo seu, uma única vez**:
 1. Crie uma conta grátis na Cloudflare.
 2. Em **My Profile > API Tokens > Create Token** crie um token com as permissões **Workers Scripts: Edit** e **Workers KV Storage: Edit** (conta inteira).
-3. No GitHub do projeto: **Settings > Secrets and variables > Actions > New repository secret** e crie:
-   `CLOUDFLARE_API_TOKEN` (o token) e `CLOUDFLARE_ACCOUNT_ID` (o ID da conta, na página inicial do painel). Se quiser poder tirar trapaceiros do Top, crie também `PLAG_TOP_ADMIN_TOKEN` (um texto longo e secreto seu).
-4. Em **Actions > Servidor do Top: publicar > Run workflow**.
-5. Pegue o endereço (`https://plag-top.SEU-SUBDOMINIO.workers.dev`) no resumo do job ou no painel (Workers & Pages > plag-top) e cole em `tokito-top.json` (campo `url`).
-   O launcher lê esse arquivo da branch `plag-r003`, então **não precisa de um APK novo** para trocar o servidor.
+3. No GitHub do projeto: **Settings > Secrets and variables > Actions > New repository secret** e crie `CLOUDFLARE_API_TOKEN` (o token) e `CLOUDFLARE_ACCOUNT_ID` (o ID da conta, na página inicial do painel). Se quiser poder tirar trapaceiros do Top, crie também `PLAG_TOP_ADMIN_TOKEN` (um texto longo e secreto seu).
+
+Depois disso **é tudo automático**: o workflow "Servidor do Top: publicar" roda sozinho a cada mudança em `server/plag-top` (e no botão Run workflow), publica o Worker, cria o KV, descobre o endereço e **grava em `tokito-top.json` sozinho**. O launcher lê esse arquivo da branch `plag-r003`, então não precisa de APK novo nem de colar nada. Sem os segredos o workflow só avisa e termina sem erro.
 
 > O workflow de publicar ainda **não foi testado numa conta de verdade** (quem escreveu não tem acesso à Cloudflare). Se der erro, o log do passo diz qual. O código do servidor foi testado localmente: `node server/plag-top/test.mjs`.
 

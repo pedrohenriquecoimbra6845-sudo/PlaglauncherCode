@@ -641,10 +641,17 @@ fun LauncherSettingsScreen(
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Bottom,
+                                            position = CardPosition.Middle,
                                             unit = AllSettings.plagTopOnline,
                                             title = stringResource(R.string.plag_top_online_title),
                                             summary = stringResource(R.string.plag_top_online_summary)
+                                        )
+                                        SwitchSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Bottom,
+                                            unit = AllSettings.plagNickLockOnline,
+                                            title = stringResource(R.string.plag_nick_lock_title),
+                                            summary = stringResource(R.string.plag_nick_lock_summary)
                                         )
                                     }
                                 }

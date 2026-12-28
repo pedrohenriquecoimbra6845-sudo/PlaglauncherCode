@@ -829,6 +829,12 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: the Top online and the protected nicknames (sends the nickname, the account type and the time played; off until the player accepts) */
     val plagTopOnline = boolSetting("plagTopOnline", false)
 
+    /**
+     * Plag Launcher: the nicknames that have a password are also protected on other devices (the server of the Plag is asked
+     * if a nickname has a password when it is added, and it keeps only a proof of the password). It sends only the nickname.
+     */
+    val plagNickLockOnline = boolSetting("plagNickLockOnline", true)
+
     /** Plag Launcher: the question "participate in the Top online?" was already asked */
     val plagTopOnlineAsked = boolSetting("plagTopOnlineAsked", false)
 

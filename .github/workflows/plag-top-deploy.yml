@@ -1,49 +1,81 @@
 name: "Servidor do Top: publicar"
 
-# Roda só quando você aperta "Run workflow" (Actions > Servidor do Top: publicar).
-# Precisa de 2 segredos em Settings > Secrets and variables > Actions:
+# Roda sozinho quando o código do servidor muda (push em plag-r003) e também no botão "Run workflow".
+# Precisa, uma vez só, de 2 segredos em Settings > Secrets and variables > Actions:
 #   CLOUDFLARE_API_TOKEN  (token com "Workers Scripts: Edit" e "Workers KV Storage: Edit")
-#   CLOUDFLARE_ACCOUNT_ID (o ID da conta, aparece na página inicial do painel da Cloudflare)
+#   CLOUDFLARE_ACCOUNT_ID (o ID da conta, na página inicial do painel da Cloudflare)
 # Opcional: PLAG_TOP_ADMIN_TOKEN (um texto seu, para poder tirar um trapaceiro do Top).
-# No fim, o endereço do servidor aparece no resumo do job: cole ele no arquivo tokito-top.json.
+# Sem os segredos ele só avisa e termina sem erro. Com eles, publica o servidor, descobre o endereço sozinho e
+# grava em tokito-top.json (o launcher lê esse arquivo, então nenhum APK novo é preciso).
 on:
+  push:
+    branches: [plag-r003]
+    paths:
+      - "server/plag-top/**"
+      - ".github/workflows/plag-top-deploy.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: plag-top-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
-      - name: Testar o servidor
-        run: node server/plag-top/test.mjs
-
-      - name: Criar (ou achar) o KV
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Tem os segredos?
+        id: gate
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Faltam os segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)."
-            exit 1
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Servidor do Top: falta uma coisa só"
+              echo "Cadastre os segredos **CLOUDFLARE_API_TOKEN** e **CLOUDFLARE_ACCOUNT_ID** (Settings > Secrets and variables > Actions)."
+              echo "Depois disso este workflow publica o servidor sozinho e grava o endereço em tokito-top.json."
+              echo "Passo a passo: server/plag-top/README.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces"
-          id=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?per_page=100" | jq -r '.result[]? | select(.title=="plag-top") | .id' | head -1)
+
+      - name: Testar o servidor
+        if: steps.gate.outputs.ready == 'true'
+        run: node server/plag-top/test.mjs
+
+      - name: Criar (ou achar) o KV e o subdomínio
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          id=$(curl -s -H "$auth" "$api/storage/kv/namespaces?per_page=100" | jq -r '.result[]? | select(.title=="plag-top") | .id' | head -1)
           if [ -z "$id" ]; then
-            id=$(curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"title":"plag-top"}' "$api" | jq -r '.result.id // empty')
+            id=$(curl -s -X POST -H "$auth" -H "Content-Type: application/json" --data '{"title":"plag-top"}' "$api/storage/kv/namespaces" | jq -r '.result.id // empty')
           fi
           if [ -z "$id" ]; then
             echo "::error::Não deu para criar o KV. Confira o token (precisa de Workers KV Storage: Edit)."
             exit 1
           fi
           sed -i "s/KV_ID_PLACEHOLDER/$id/" server/plag-top/wrangler.toml
+          # a conta precisa de um subdomínio workers.dev; se não tiver, cria um
+          sub=$(curl -s -H "$auth" "$api/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            new="plag-$(echo "$CLOUDFLARE_ACCOUNT_ID" | cut -c1-8)"
+            curl -s -X PUT -H "$auth" -H "Content-Type: application/json" --data "{\"subdomain\":\"$new\"}" "$api/workers/subdomain" > /dev/null || true
+          fi
           echo "KV pronto."
 
       - name: Publicar o Worker
-        id: deploy
+        if: steps.gate.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -55,8 +87,32 @@ jobs:
         env:
           ADMIN_TOKEN: ${{ secrets.PLAG_TOP_ADMIN_TOKEN }}
 
-      - name: Endereço
-        env:
-          URL_OUT: ${{ steps.deploy.outputs.deployment-url }}
+      - name: Gravar o endereço em tokito-top.json
+        if: steps.gate.outputs.ready == 'true'
         run: |
-          echo "Endereço do servidor (cole em tokito-top.json): ${URL_OUT:-veja em Workers & Pages > plag-top no painel da Cloudflare}" >> "$GITHUB_STEP_SUMMARY"
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
+          sub=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            echo "::error::A conta não tem subdomínio workers.dev. Crie um em Workers & Pages no painel e rode de novo."
+            exit 1
+          fi
+          url="https://plag-top.$sub.workers.dev"
+          python3 - "$url" <<'PY'
+          import json, sys
+          p = "tokito-top.json"
+          data = json.load(open(p))
+          data["url"] = sys.argv[1]
+          json.dump(data, open(p, "w"), indent=2, ensure_ascii=False)
+          open(p, "a").write("\n")
+          PY
+          echo "Servidor: $url" >> "$GITHUB_STEP_SUMMARY"
+          if ! git diff --quiet tokito-top.json; then
+            git config user.name "Plag Top deploy"
+            git config user.email "actions@users.noreply.github.com"
+            git add tokito-top.json
+            git commit -m "Top server online: address written to tokito-top.json [skip ci]"
+            for i in 1 2 3; do
+              git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
+              sleep 3
+            done
+          fi

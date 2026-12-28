@@ -335,6 +335,13 @@ fun MainScreen(
 
             if (floatingPanels) {
                 Spacer(modifier = Modifier.height(8.dp))
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
             }
 
             //the dock at the bottom: icon, name and version of the launcher, title, version and account
@@ -351,6 +358,14 @@ fun MainScreen(
                 },
                 onHome = {
                     if (!inLauncherScreen) toMainScreen()
+                },
+                toVersionsScreen = {
+                    val removes: List<KClass<*>> =
+                        screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class
+                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                        removes = removes,
+                        screenKey = NormalNavKey.VersionsManager
+                    )
                 },
                 toMultiplayerScreen = {
                     screenBackStackModel.mainScreen.removeAndNavigateTo(

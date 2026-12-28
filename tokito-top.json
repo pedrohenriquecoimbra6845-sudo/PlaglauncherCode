@@ -1,4 +1,4 @@
 {
-  "_ajuda": "Cole em \"url\" o endereço do servidor do Top (https://plag-top.SEU-SUBDOMINIO.workers.dev), sem barra no fim. Deixe vazio para o Top online ficar desligado. Veja server/plag-top/README.md.",
+  "_ajuda": "Este arquivo é preenchido sozinho pelo workflow \"Servidor do Top: publicar\" depois que os segredos da Cloudflare forem cadastrados. Deixe a url vazia enquanto não houver servidor. Veja server/plag-top/README.md.",
   "url": ""
 }

@@ -74,7 +74,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.tokito.TokitoPerf
+import com.movtery.zalithlauncher.tokito.TokitoSummer
+import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.PlagDockClock
@@ -263,18 +267,34 @@ internal fun TokitoBottomDock(
     modifier: Modifier = Modifier,
     onScreenBack: () -> Unit,
     onHome: () -> Unit,
+    toVersionsScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
+    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+    val style = AllSettings.launcherStyle.state
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
     Row(
-        modifier = modifier.padding(end = 10.dp),
+        modifier = modifier
+            .then(
+                //the bar has its own background and border (panel of the chosen style)
+                if (style.isFloating) {
+                    Modifier.tokitoPanel(
+                        shape = RoundedCornerShape(style.panelCornerDp.dp),
+                        tint = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                } else {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
+                }
+            )
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         AnimatedVisibility(visible = !inLauncherScreen) {
             IconButton(
+                modifier = Modifier.plagButtonSurface(CircleShape),
                 onClick = {
                     if (!inLauncherScreen) {
                         //only allowed to go back when not on the home screen
@@ -292,12 +312,16 @@ internal fun TokitoBottomDock(
             }
         }
 
-        //the launcher: icon, name and version
+        //the launcher: icon, name and version, in its own block with background and border (it is not merged with the bar)
+        val brandShape = RoundedCornerShape(PlagCorners.of(12.dp))
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(PlagCorners.of(12.dp)))
+                .clip(brandShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .plagButtonSurface(brandShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), brandShape)
                 .clickable(onClick = onHome)
-                .padding(end = 6.dp),
+                .padding(start = 6.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -311,7 +335,7 @@ internal fun TokitoBottomDock(
             Column(verticalArrangement = Arrangement.Center) {
                 Text(
                     text = BuildKeys.LAUNCHER_NAME.uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,
                     maxLines = 1
@@ -399,6 +423,50 @@ internal fun TokitoBottomDock(
                     contentDescription = stringResource(R.string.main_task_menu)
                 )
             }
+        }
+
+        //Summer mode (cooling): the sun, lit while the mode is on
+        TokitoPill(onClick = { TokitoSummer.toggle() }) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_plag_sun),
+                contentDescription = stringResource(R.string.plag_summer_button),
+                tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        //Rest mode ("Descanso"): the screen goes dark so the phone cools down
+        TokitoPill(onClick = { TokitoPerf.resting = true }) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_plag_moon),
+                contentDescription = stringResource(R.string.rest_mode_button)
+            )
+            Text(
+                text = stringResource(R.string.plag_dock_rest),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
+
+        //version selector (the Minecraft version that is selected)
+        TokitoPill(onClick = toVersionsScreen) {
+            VersionIconImage(
+                version = version,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                modifier = Modifier.widthIn(max = 110.dp),
+                text = version?.getVersionName() ?: stringResource(R.string.versions_manage_no_versions),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
+                contentDescription = null
+            )
         }
 
         IconButton(

@@ -35,10 +35,12 @@ private const val TAG = "PlagTopOnline"
 /**
  * Plag Launcher: the online side of the Top and of the protected nicknames (server in `server/plag-top`).
  *
- * It only works when the player accepted ("Top online" in the Top window or in the settings, off by default).
- * It sends: the nickname, the type of the account, the seconds and the days played. Never a token, an e-mail or a
- * password: the password of a protected nickname becomes a "proof" (PBKDF2, made on the phone) and the server keeps
- * only the SHA-256 of that proof.
+ * The Top only works when the player accepted ("Top online" in the Top window or in the settings, off by default):
+ * it sends the nickname, the type of the account, the seconds and the days played.
+ * The protection of the nicknames between devices has its own switch (on by default, in the settings): it sends only the
+ * nickname that is being added (to ask if it has a password) and, when a password is set, its proof.
+ * Never a token, an e-mail or a password: the password of a protected nickname becomes a "proof" (PBKDF2, made on the
+ * phone) and the server keeps only the SHA-256 of that proof.
  *
  * The address of the server is not in the app: it is read from the file `tokito-top.json` of the repository (so the
  * owner can change it without a new APK). While the file has no address the Top online stays "no server".
@@ -70,6 +72,24 @@ object PlagTopOnline {
     @Volatile private var cachedAt = 0L
 
     val enabled: Boolean get() = AllSettings.plagTopOnline.getValue()
+
+    /** The protection of the nicknames between devices (it does not depend on the Top online) */
+    val nickLockEnabled: Boolean get() = AllSettings.plagNickLockOnline.getValue()
+
+    /** How the protection of a nickname between devices stands: off, no server yet, or ready */
+    enum class LockLink { OFF, NO_SERVER, READY }
+
+    suspend fun lockLink(): LockLink = when {
+        !nickLockEnabled -> LockLink.OFF
+        serverUrl() == null -> LockLink.NO_SERVER
+        else -> LockLink.READY
+    }
+
+    /** The server already keeps the password of this nickname (this device registered it) */
+    fun isRegistered(name: String): Boolean = readStore().optJSONObject("claimed")?.optBoolean(key(name)) == true
+
+    /** The server has ANOTHER password for this nickname (it was set on another device): the one of this device does not count there */
+    fun hasConflict(name: String): Boolean = readStore().optJSONObject("conflicts")?.optBoolean(key(name)) == true
 
     // ---- file with the proofs of the protected nicknames and with what was already sent ----
     private val file: File get() = File(PathManager.DIR_FILES_PRIVATE, "plag_top_online.json")
@@ -224,10 +244,11 @@ object PlagTopOnline {
                 update { section(it, "sent").put(account.uniqueUUID, JSONObject().put("t", now).put("s", seconds)) }
             }
         }
-        registerPendingClaims()
     }
 
-    private suspend fun registerPendingClaims() {
+    /** Registers on the server the passwords of the nicknames of this device that it does not know yet (when the protection between devices is on) */
+    suspend fun syncNicknameLocks() {
+        if (!nickLockEnabled || serverUrl() == null) return
         val proofs = readStore().optJSONObject("proofs") ?: return
         val done = readStore().optJSONObject("claimed")
         for (name in proofs.keys().asSequence().toList()) {
@@ -240,13 +261,23 @@ object PlagTopOnline {
         val original = AccountsManager.accountsFlow.value.firstOrNull { key(it.username) == lname }?.username ?: lname
         if (!NAME_RE.matches(original)) return
         val answer = call("POST", "/v1/claim", JSONObject().put("name", original).put("proof", proof)) ?: return
-        if (answer.ok()) update { section(it, "claimed").put(lname, true) }
+        when {
+            answer.ok() -> update {
+                section(it, "claimed").put(lname, true)
+                section(it, "conflicts").remove(lname)
+            }
+            //the server already has another password for this nickname (set on another device)
+            answer.optInt("_status") == 403 -> update {
+                section(it, "conflicts").put(lname, true)
+                section(it, "claimed").remove(lname)
+            }
+        }
     }
 
     // ---- protected nicknames ----
     /** True when the nickname has a password on the server (false when there is no server, no internet or the player did not accept) */
     suspend fun isClaimed(name: String): Boolean {
-        if (!enabled || !NAME_RE.matches(name)) return false
+        if (!nickLockEnabled || !NAME_RE.matches(name)) return false
         val answer = call("GET", "/v1/claim?name=$name") ?: return false
         return answer.ok() && answer.optBoolean("claimed", false)
     }
@@ -271,7 +302,20 @@ object PlagTopOnline {
                 section(it, "proofs").put(key(name), proof)
                 section(it, "claimed").remove(key(name))
             }
-            if (enabled) claimNow(key(name), proof)
+            if (nickLockEnabled) claimNow(key(name), proof)
+        }
+    }
+
+    /**
+     * The right password of a nickname was typed: if this device has no proof of it yet (the password was set before the
+     * server existed), the proof is made now, so the nickname can be registered on the server.
+     */
+    fun learnProof(name: String, password: String) {
+        if (storedProof(name) != null) return
+        scope.launch {
+            val proof = proof(name, password)
+            update { section(it, "proofs").put(key(name), proof) }
+            runCatching { syncNicknameLocks() }
         }
     }
 
@@ -281,8 +325,9 @@ object PlagTopOnline {
         update {
             section(it, "proofs").remove(key(name))
             section(it, "claimed").remove(key(name))
+            section(it, "conflicts").remove(key(name))
         }
-        if (!enabled) return
+        if (!nickLockEnabled) return
         scope.launch {
             call("POST", "/v1/unclaim", JSONObject().put("name", name).put("proof", proof))
         }
@@ -290,6 +335,9 @@ object PlagTopOnline {
 
     /** Reports in the background (when the launcher opens) */
     fun reportInBackground() {
-        scope.launch { runCatching { reportIfDue() } }
+        scope.launch {
+            runCatching { syncNicknameLocks() }
+            runCatching { reportIfDue() }
+        }
     }
 }
