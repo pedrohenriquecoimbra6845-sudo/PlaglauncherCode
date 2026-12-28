@@ -21,19 +21,26 @@ import java.util.Locale
  * They come from Brawl Stars (Supercell): the rights belong to their owners (see the credits in the README).
  * They follow the switch "Sons de página e de ranking" of the settings.
  *
- * Each rank has its own sound: it is the same recording, but with a different pitch (higher for the higher ranks),
- * more layers for the top ranks, and the name of the rank spoken in English by the voice of the phone
- * (the recording has no voice anymore, only the sound).
+ * Each rank has its own sound: all nine come from the same recording (the sting, without the voice), but each one was
+ * edited in its own way (pitch, echo, bass or shine, length: soft for the first ranks, deep and long for the last ones),
+ * and then the name of the rank is spoken in English by the voice of the phone.
  */
 object PlagUiSounds {
-    private const val RANK = 0
-    private const val PAGE_IN = 1
-    private const val PAGE_OUT = 2
+    private const val RANKS = 9
+    private const val PAGE_IN = RANKS
+    private const val PAGE_OUT = RANKS + 1
 
     /** The names of the ranks, in the order of [PlagTiers], as they are spoken (English) */
     private val spoken = arrayOf("Beginner", "Copper", "Iron", "Gold", "Diamond", "Netherite", "Ultra", "Avaritia", "Addicted")
 
-    private val raw = intArrayOf(R.raw.plag_rank_fx, R.raw.plag_page_in, R.raw.plag_page_out)
+    private val raw = intArrayOf(
+        R.raw.plag_rank_0, R.raw.plag_rank_1, R.raw.plag_rank_2, R.raw.plag_rank_3, R.raw.plag_rank_4,
+        R.raw.plag_rank_5, R.raw.plag_rank_6, R.raw.plag_rank_7, R.raw.plag_rank_8,
+        R.raw.plag_page_in, R.raw.plag_page_out
+    )
+
+    /** When the name of the rank is spoken, after the start of its sound (the sounds have different lengths) */
+    private val voiceDelay = longArrayOf(550L, 600L, 650L, 700L, 800L, 950L, 900L, 1000L, 1150L)
     private val ids = IntArray(raw.size)
     private var pool: SoundPool? = null
 
@@ -117,29 +124,25 @@ object PlagUiSounds {
     }
 
     /**
-     * The sound of the rank [tier] (index of [PlagTiers]): the same sting for all, but each one with its own pitch,
-     * more layers for the higher ranks, and then the name of the rank in English.
+     * The sound of the rank [tier] (index of [PlagTiers]): its own edit of the sting, and then the name of the rank in English.
      */
     fun rank(context: Context, tier: Int) {
         if (!AllSettings.plagUiSounds.getValue()) return
         val level = tier.coerceIn(0, spoken.lastIndex)
         stopPending()
         runCatching { voice?.stop() }
-        val rate = 0.80f + 0.07f * level
-        play(context, RANK, 1f, rate)
-        //the top ranks get more layers (a fifth above, then an octave above) a little after the first hit
-        if (level >= 3) later(70L) { play(context, RANK, 0.55f, rate * 1.5f) }
-        if (level >= 6) later(140L) { play(context, RANK, 0.45f, rate * 2f) }
-        //the name of the rank, after the sting (like the recording did): the higher the rank, the higher the voice
-        later(850L) { speak(level) }
+        play(context, level, 1f)
+        //the name of the rank, after the sting (like the recording did): the higher the rank, the deeper the voice
+        later(voiceDelay[level]) { speak(level) }
     }
 
     private fun speak(level: Int) {
         val engine = voice ?: return
         if (!voiceReady) return
         runCatching {
-            engine.setPitch(0.85f + 0.04f * level)
-            engine.setSpeechRate(0.9f)
+            //the first ranks are spoken higher and quicker, the last ones deeper and slower
+            engine.setPitch(1.15f - 0.07f * level)
+            engine.setSpeechRate(1.0f - 0.05f * level)
             val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }
             engine.speak(spoken[level], TextToSpeech.QUEUE_FLUSH, params, "plag-rank-$level")
         }
