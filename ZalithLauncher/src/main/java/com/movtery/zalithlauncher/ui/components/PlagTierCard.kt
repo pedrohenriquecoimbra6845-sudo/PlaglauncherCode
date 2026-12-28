@@ -367,9 +367,9 @@ fun PlagTierCard(
         Canvas(Modifier.fillMaxSize()) {
             val ms = if (animated) clock.longValue else STILL_MS
             drawRect(Brush.verticalGradient(listOf(lerp(tier.second, Color.Black, 0.25f), lerp(tier.second, tier.first, 0.55f))))
-            drawTierMotif(index, ms)
-            //the flat smoke at the bottom, in the colors of the tier
+            //the flat smoke stays in the background (behind the scenery), in the colors of the tier
             drawPlagSmoke(index, ms)
+            drawTierMotif(index, ms)
         }
         Canvas(
             Modifier

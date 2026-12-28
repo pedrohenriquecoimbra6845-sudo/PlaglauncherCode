@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -108,6 +109,11 @@ fun PlagTopDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     //the first version kept one color and one photo for everybody: they go to the account in use (once)
     remember(current?.uniqueUUID) { PlagCardPrefs.migrate(PlagCardPrefs.open(context), current?.uniqueUUID) }
+    //the voice of the phone (it says the name of the rank in English) only runs while this window is open
+    DisposableEffect(Unit) {
+        PlagUiSounds.preloadVoice(context)
+        onDispose { PlagUiSounds.releaseVoice() }
+    }
     //the player that was touched in the list: its stats appear on the left and its cards on the right
     var selected by remember { mutableStateOf<Account?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -321,7 +327,7 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
                         modifier = Modifier.weight(1f),
                         onClick = {
                             pickedTier = index
-                            PlagUiSounds.rank(context)
+                            PlagUiSounds.rank(context, index)
                         }
                     )
                 }

@@ -160,7 +160,7 @@ Para um APK de release assinado, cadastre os segredos `STORE_PASSWORD` e `KEY_PA
 - **OneClient**, de Polyfrost (GPL-3.0): apenas os valores de cor do tema OneClient (opcional) foram usados como inspiração; nenhum código ou arte foi copiado.
 - **Cryogenic Launcher** (RussoViller) não foi usado: o repositório dele não publica código-fonte e a identidade visual é protegida por licença própria.
 - **Arte do ícone:** a flor foi feita a partir da imagem enviada pelo dono do projeto e recolorida. Se essa imagem veio de um banco de imagens ou de outro autor, confira a licença antes de publicar o app.
-- **Sons de página e de ranking:** gravações do **Brawl Stars** (Supercell), colocadas a pedido do dono do projeto (`ZalithLauncher/src/main/res/raw/plag_rank.mp3`, `plag_page_in.mp3` e `plag_page_out.mp3`). Os direitos são dos donos; antes de publicar o app, confira se pode distribuir esses arquivos. Dá para desligar em Ajustes (Sons de página e de ranking) ou apagar os arquivos.
+- **Sons de página e de ranking:** gravações do **Brawl Stars** (Supercell), colocadas a pedido do dono do projeto (`ZalithLauncher/src/main/res/raw/plag_rank_fx.mp3` (só o som, sem a voz), `plag_page_in.mp3` e `plag_page_out.mp3`; o nome do rank em inglês é falado pela voz do próprio celular). Os direitos são dos donos; antes de publicar o app, confira se pode distribuir esses arquivos. Dá para desligar em Ajustes (Sons de página e de ranking) ou apagar os arquivos.
 - **Tokito Launcher:** criado por **Claude, pedznb**.
 
 Este projeto como um todo é distribuído sob **GPL-3.0**. Ao distribuir o APK, disponibilize também o código-fonte correspondente.

@@ -7,29 +7,46 @@ package com.movtery.zalithlauncher.ui.components
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
+import java.util.Locale
 
 /**
  * The sounds of the launcher that are real recordings, put here at the request of the owner of the project:
  * the sound of the rank (for the prestige cards) and two sounds for the change of page.
  * They come from Brawl Stars (Supercell): the rights belong to their owners (see the credits in the README).
  * They follow the switch "Sons de página e de ranking" of the settings.
+ *
+ * Each rank has its own sound: it is the same recording, but with a different pitch (higher for the higher ranks),
+ * more layers for the top ranks, and the name of the rank spoken in English by the voice of the phone
+ * (the recording has no voice anymore, only the sound).
  */
 object PlagUiSounds {
     private const val RANK = 0
     private const val PAGE_IN = 1
     private const val PAGE_OUT = 2
 
-    private val raw = intArrayOf(R.raw.plag_rank, R.raw.plag_page_in, R.raw.plag_page_out)
+    /** The names of the ranks, in the order of [PlagTiers], as they are spoken (English) */
+    private val spoken = arrayOf("Beginner", "Copper", "Iron", "Gold", "Diamond", "Netherite", "Ultra", "Avaritia", "Addicted")
+
+    private val raw = intArrayOf(R.raw.plag_rank_fx, R.raw.plag_page_in, R.raw.plag_page_out)
     private val ids = IntArray(raw.size)
     private var pool: SoundPool? = null
+
+    private val main = Handler(Looper.getMainLooper())
+    private var voice: TextToSpeech? = null
+    @Volatile private var voiceReady = false
+    private val pending = ArrayList<Runnable>()
 
     @Synchronized
     private fun ensure(context: Context): SoundPool {
         pool?.let { return it }
         val created = SoundPool.Builder()
-            .setMaxStreams(3)
+            .setMaxStreams(6)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)
@@ -48,16 +65,85 @@ object PlagUiSounds {
         runCatching { ensure(context) }
     }
 
-    private fun play(context: Context, index: Int, volume: Float) {
-        if (!AllSettings.plagUiSounds.getValue()) return
+    /** Starts the voice of the phone (only when the rank screen opens, to not keep it running for nothing) */
+    fun preloadVoice(context: Context) {
+        if (voice != null) return
         runCatching {
-            //play() answers 0 and plays nothing while the sound is still loading
-            ensure(context).play(ids[index], volume, volume, 1, 0, 1f)
+            var created: TextToSpeech? = null
+            created = TextToSpeech(context.applicationContext) { status ->
+                val engine = created
+                if (status == TextToSpeech.SUCCESS && engine != null) {
+                    val result = engine.setLanguage(Locale.US)
+                    voiceReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+                    runCatching {
+                        engine.setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_GAME)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build()
+                        )
+                    }
+                }
+            }
+            voice = created
         }
     }
 
-    /** The sound of the rank: for the prestige cards */
-    fun rank(context: Context) = play(context, RANK, 1f)
+    /** Frees the voice of the phone (when the rank screen closes) */
+    fun releaseVoice() {
+        stopPending()
+        runCatching { voice?.stop(); voice?.shutdown() }
+        voice = null
+        voiceReady = false
+    }
+
+    private fun stopPending() {
+        pending.forEach { main.removeCallbacks(it) }
+        pending.clear()
+    }
+
+    private fun later(delayMs: Long, block: () -> Unit) {
+        val r = Runnable { block() }
+        pending.add(r)
+        main.postDelayed(r, delayMs)
+    }
+
+    private fun play(context: Context, index: Int, volume: Float, rate: Float = 1f) {
+        if (!AllSettings.plagUiSounds.getValue()) return
+        runCatching {
+            //play() answers 0 and plays nothing while the sound is still loading
+            ensure(context).play(ids[index], volume, volume, 1, 0, rate.coerceIn(0.5f, 2f))
+        }
+    }
+
+    /**
+     * The sound of the rank [tier] (index of [PlagTiers]): the same sting for all, but each one with its own pitch,
+     * more layers for the higher ranks, and then the name of the rank in English.
+     */
+    fun rank(context: Context, tier: Int) {
+        if (!AllSettings.plagUiSounds.getValue()) return
+        val level = tier.coerceIn(0, spoken.lastIndex)
+        stopPending()
+        runCatching { voice?.stop() }
+        val rate = 0.80f + 0.07f * level
+        play(context, RANK, 1f, rate)
+        //the top ranks get more layers (a fifth above, then an octave above) a little after the first hit
+        if (level >= 3) later(70L) { play(context, RANK, 0.55f, rate * 1.5f) }
+        if (level >= 6) later(140L) { play(context, RANK, 0.45f, rate * 2f) }
+        //the name of the rank, after the sting (like the recording did): the higher the rank, the higher the voice
+        later(850L) { speak(level) }
+    }
+
+    private fun speak(level: Int) {
+        val engine = voice ?: return
+        if (!voiceReady) return
+        runCatching {
+            engine.setPitch(0.85f + 0.04f * level)
+            engine.setSpeechRate(0.9f)
+            val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }
+            engine.speak(spoken[level], TextToSpeech.QUEUE_FLUSH, params, "plag-rank-$level")
+        }
+    }
 
     /** A page that opens */
     fun pageIn(context: Context) = play(context, PAGE_IN, 0.7f)
