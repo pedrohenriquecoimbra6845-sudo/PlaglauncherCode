@@ -308,7 +308,6 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
         //the card in use and the one that was touched move; the others stay still (the smoke of nine cards at once would be heavy)
         var pickedTier by remember { mutableIntStateOf(-1) }
         val tierClock = rememberDrawClock()
-        val tierScope = rememberCoroutineScope()
         PlagTiers.indices.chunked(2).forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { index ->
@@ -322,7 +321,7 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
                         modifier = Modifier.weight(1f),
                         onClick = {
                             pickedTier = index
-                            tierScope.launch { playPlagCardSound(index) }
+                            PlagUiSounds.rank(context)
                         }
                     )
                 }
@@ -558,9 +557,15 @@ private fun PlayerPane(account: Account?, mine: Boolean, modifier: Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             cards.forEach { card ->
-                Chip((if (card == equipped) "★ " else "") + card.label, selected = tab == card.key) { tab = card.key }
+                Chip((if (card == equipped) "★ " else "") + card.label, selected = tab == card.key) {
+                    tab = card.key
+                    PlagUiSounds.pageIn(context)
+                }
             }
-            Chip("Patamar", selected = tab == "rank") { tab = "rank" }
+            Chip("Patamar", selected = tab == "rank") {
+                tab = "rank"
+                PlagUiSounds.pageIn(context)
+            }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (tab == "rank") {

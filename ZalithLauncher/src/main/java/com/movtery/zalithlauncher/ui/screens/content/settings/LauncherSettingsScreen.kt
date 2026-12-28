@@ -626,11 +626,18 @@ fun LauncherSettingsScreen(
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Bottom,
+                                            position = CardPosition.Middle,
                                             unit = AllSettings.plagIntroSound,
                                             title = stringResource(R.string.plag_intro_sound_title),
                                             summary = stringResource(R.string.plag_intro_sound_summary),
                                             enabled = AllSettings.plagIntroVideo.state
+                                        )
+                                        SwitchSettingsCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            position = CardPosition.Bottom,
+                                            unit = AllSettings.plagUiSounds,
+                                            title = stringResource(R.string.plag_ui_sounds_title),
+                                            summary = stringResource(R.string.plag_ui_sounds_summary)
                                         )
                                     }
                                 }

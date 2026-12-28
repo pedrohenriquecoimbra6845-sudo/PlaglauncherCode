@@ -3976,6 +3976,8 @@
     <string name="plag_intro_summary">Plays the Plag Launcher Studios video when the launcher opens. Tap the screen to skip it. It is left out while the launcher is lightened for a recording or a live.</string>
     <string name="plag_intro_sound_title">Sound of the opening video</string>
     <string name="plag_intro_sound_summary">Turn it off to play the video muted.</string>
+    <string name="plag_ui_sounds_title">Page and rank sounds</string>
+    <string name="plag_ui_sounds_summary">A short sound when the page changes and when a prestige card is touched. The sounds come from Brawl Stars (Supercell); the rights belong to their owners.</string>
     <string name="plag_ms_client_title">Microsoft login: app ID</string>
     <string name="plag_ms_client_summary">The Microsoft login needs the Application (client) ID of an app registered with Microsoft and approved by Mojang. Paste yours here, no new build needed. Step by step in docs/MICROSOFT-LOGIN.md.</string>
     <string name="plag_ms_client_label">Application (client) ID</string>

@@ -112,6 +112,7 @@ import com.movtery.zalithlauncher.utils.festival.Festival
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
+import com.movtery.zalithlauncher.ui.components.PlagUiSounds
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -660,6 +661,18 @@ private fun NavigationUI(
 
     LaunchedEffect(currentKey) {
         screenBackStackModel.mainScreen.currentKey = currentKey
+    }
+
+    //Plag Launcher: the sound of the page that changes (one for the page that opens, one for the page that goes back)
+    val soundContext = LocalContext.current
+    var lastDepth by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { PlagUiSounds.preload(soundContext) }
+    LaunchedEffect(currentKey) {
+        val before = lastDepth
+        lastDepth = backStack.size
+        if (before != null) {
+            if (backStack.size < before) PlagUiSounds.pageOut(soundContext) else PlagUiSounds.pageIn(soundContext)
+        }
     }
 
     if (backStack.isNotEmpty()) {

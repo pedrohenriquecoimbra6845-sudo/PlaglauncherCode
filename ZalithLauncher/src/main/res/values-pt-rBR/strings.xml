@@ -2449,6 +2449,8 @@
     <string name="plag_intro_summary">Toca o vídeo Plag Launcher Studios quando o launcher abre. Toque na tela para pular. Ele não toca enquanto o launcher está leve por causa de gravação ou live.</string>
     <string name="plag_intro_sound_title">Som do vídeo de abertura</string>
     <string name="plag_intro_sound_summary">Desligue para tocar o vídeo sem som.</string>
+    <string name="plag_ui_sounds_title">Sons de página e de ranking</string>
+    <string name="plag_ui_sounds_summary">Um som curto ao trocar de página e ao tocar num cartão de prestígio. Os sons são do Brawl Stars (Supercell); os direitos são dos donos.</string>
     <string name="plag_ms_client_title">Login da Microsoft: ID do app</string>
     <string name="plag_ms_client_summary">O login da Microsoft precisa do ID do aplicativo (Application / client ID) de um app registrado na Microsoft e aprovado pela Mojang. Cole o seu aqui, sem precisar compilar de novo. Passo a passo em docs/MICROSOFT-LOGIN.md.</string>
     <string name="plag_ms_client_label">ID do aplicativo (client ID)</string>

@@ -49,12 +49,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.movtery.zalithlauncher.tokito.Brand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -193,10 +193,29 @@ private fun RustPanel(open: Boolean, width: Dp) {
         ) {
             CartoonText(text = "Rust em Ano Novo", fontSize = 22.sp, color = Gold, outlineWidth = 9f)
             Text(
-                text = "Plag Launcher ${Brand.versionLabel} • Ano Novo 2027",
+                text = "Minecraft Rust no Plag Launcher • meta da r0.2.7",
                 color = Color.White.copy(alpha = 0.75f),
                 fontSize = 11.sp
             )
+            RustCard(
+                title = "Minecraft Rust: baixar",
+                body = "Clientes de Minecraft reescritos em Rust, sem Java, já existem. Para Android há o Torch Client: celular de 64 bits, Android 9 ou mais novo, entra em servidores 26.2, 26.1 e 1.21.11. Por enquanto o botão abre a página oficial dele no F-Droid. Baixar aqui dentro do Plag é a meta da r0.2.7.",
+                badge = "r0.2.7",
+                badgeOk = true
+            )
+            val uriHandler = LocalUriHandler.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFFFE066), Color(0xFFE09A1A))))
+                    .border(3.dp, Color(0xFF140A28), RoundedCornerShape(12.dp))
+                    .clickable { uriHandler.openUri("https://f-droid.org/en/packages/com.torchclient.game/") }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CartoonText(text = "BAIXAR (F-DROID)", fontSize = 14.sp, outlineWidth = 6f)
+            }
             RustCard(
                 title = "Rust do Plag dentro do APK",
                 body = if (linked == true) {
@@ -219,11 +238,6 @@ private fun RustPanel(open: Boolean, width: Dp) {
             RustCard(
                 title = "FPS e threads hoje",
                 body = "A bolinha de FPS do jogo lê o contador nativo do jogo a cada 50 ms. Os trabalhadores de chunks ficam em 8. Nenhum ganho de FPS do Rust foi medido num celular até agora."
-            )
-            RustCard(
-                title = "Próximo passo possível",
-                body = "Ligar o plag-core ao APK (cargo-ndk e uma camada JNI) só vale a pena se um teste no celular mostrar ganho de FPS.",
-                accent = Color(0xFF7DF0FF)
             )
             Text(
                 text = "Arraste a aba para a direita (ou toque fora do painel) para fechar.",

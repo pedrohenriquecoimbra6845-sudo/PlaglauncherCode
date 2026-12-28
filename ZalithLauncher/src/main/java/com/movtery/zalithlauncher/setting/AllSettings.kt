@@ -823,6 +823,9 @@ object AllSettings : SettingsRegistry() {
      */
     val plagIntroSound = boolSetting("plagIntroSound", true)
 
+    /** Plag Launcher: the sounds of the change of page and of the prestige cards (recordings put at the request of the owner) */
+    val plagUiSounds = boolSetting("plagUiSounds", true)
+
     /**
      * Plag Launcher: the ID (Application / client ID) of the app registered with Microsoft that the player pasted for the
      * Microsoft login. Empty = use the one that was built into this version (see MicrosoftClientId).
