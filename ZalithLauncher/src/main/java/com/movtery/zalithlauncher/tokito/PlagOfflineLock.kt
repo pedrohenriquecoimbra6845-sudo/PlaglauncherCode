@@ -9,9 +9,9 @@ import java.util.Locale
 /**
  * Plag Launcher: the password of an offline account (the classic kind, not TokiAuth).
  *
- * It protects a nickname that was already used: when someone adds an offline account with that nickname, opens it in
- * the list or launches the game with it, the password is asked (once each time the launcher starts). The password is
- * never saved, only a salted PBKDF2 hash (the same store of [TokiAuthPasswords], with the nickname under "offline:").
+ * It protects a nickname that was already used: when someone adds an offline account with that nickname, or opens it in
+ * the list, the password is asked (once each time the launcher starts). It is never asked when the game is launched
+ * with the account in use. The password is never saved, only a salted PBKDF2 hash (the same store of [TokiAuthPasswords], with the nickname under "offline:").
  *
  * Honest limit: an offline account has no login on any server, so this protects the nickname inside the launcher (on
  * this device, and on other devices only through the online server of the Plag, when it is on). Someone who modifies

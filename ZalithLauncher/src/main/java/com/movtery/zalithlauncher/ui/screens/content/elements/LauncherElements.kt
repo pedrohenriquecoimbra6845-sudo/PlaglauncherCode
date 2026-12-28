@@ -67,17 +67,14 @@ import coil3.request.crossfade
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.account.Account
-import com.movtery.zalithlauncher.game.account.AccountType
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.accountErrorText
 import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.isTokiAuthAccount
 import com.movtery.zalithlauncher.tokito.TokiAuthLicense
-import com.movtery.zalithlauncher.tokito.PlagOfflineLock
 import com.movtery.zalithlauncher.tokito.TokiAuthPasswords
 import com.movtery.zalithlauncher.ui.components.TokiAuthLicenseDialog
-import com.movtery.zalithlauncher.ui.components.OfflineUnlockDialog
 import com.movtery.zalithlauncher.ui.components.TokiAuthUnlockDialog
 import com.movtery.zalithlauncher.game.account.microsoftLogin
 import com.movtery.zalithlauncher.game.plugin.ApkPlugin
@@ -321,28 +318,15 @@ fun LaunchGameOperation(
             )
         }
         is LaunchGameOperation.TokiAuthLocked -> {
-            if (operation.account.isTokiAuthAccount()) {
-                TokiAuthUnlockDialog(
-                    userName = operation.account.username,
-                    onUnlocked = {
-                        launchGameViewModel.updateOperation(LaunchGameOperation.TryLaunch(operation.version, operation.quickPlay))
-                    },
-                    onCancel = {
-                        launchGameViewModel.updateOperation(LaunchGameOperation.None)
-                    }
-                )
-            } else {
-                //Plag Launcher: an offline account with a password
-                OfflineUnlockDialog(
-                    userName = operation.account.username,
-                    onUnlocked = {
-                        launchGameViewModel.updateOperation(LaunchGameOperation.TryLaunch(operation.version, operation.quickPlay))
-                    },
-                    onCancel = {
-                        launchGameViewModel.updateOperation(LaunchGameOperation.None)
-                    }
-                )
-            }
+            TokiAuthUnlockDialog(
+                userName = operation.account.username,
+                onUnlocked = {
+                    launchGameViewModel.updateOperation(LaunchGameOperation.TryLaunch(operation.version, operation.quickPlay))
+                },
+                onCancel = {
+                    launchGameViewModel.updateOperation(LaunchGameOperation.None)
+                }
+            )
         }
         is LaunchGameOperation.TryLaunch -> {
             LaunchedEffect(Unit) {
@@ -373,12 +357,6 @@ fun LaunchGameOperation(
 
                 //Tokito Launcher: a TokiAuth account with a password asks for it before the game opens
                 if (launchAccount.isTokiAuthAccount() && TokiAuthPasswords.needsUnlock(launchAccount.username)) {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.TokiAuthLocked(launchAccount, version, quickPlay))
-                    return@LaunchedEffect
-                }
-
-                //Plag Launcher: an offline account with a password asks for it before the game opens
-                if (launchAccount.accountType == AccountType.LOCAL.tag && PlagOfflineLock.needsUnlock(launchAccount.username)) {
                     launchGameViewModel.updateOperation(LaunchGameOperation.TokiAuthLocked(launchAccount, version, quickPlay))
                     return@LaunchedEffect
                 }
