@@ -112,6 +112,7 @@ fun MicrosoftLoginOverlay() {
     var loading by remember { mutableStateOf(true) }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
+    PlagOverlayOpenSound()
     Dialog(
         onDismissRequest = { TokitoMicrosoftLogin.close() },
         properties = DialogProperties(usePlatformDefaultWidth = false)

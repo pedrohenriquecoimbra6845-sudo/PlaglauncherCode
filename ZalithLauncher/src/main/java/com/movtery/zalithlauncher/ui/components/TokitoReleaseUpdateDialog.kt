@@ -40,6 +40,7 @@ fun TokitoReleaseUpdateDialog(
     val downloadAsset = release.assets.firstOrNull { it.fileName.endsWith(".apk", ignoreCase = true) }
         ?: release.assets.firstOrNull()
 
+    PlagOverlayOpenSound()
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier.fillMaxWidth(),

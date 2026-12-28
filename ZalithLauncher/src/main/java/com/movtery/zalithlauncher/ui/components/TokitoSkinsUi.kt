@@ -219,6 +219,7 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
     val local = current?.isLocalAccount() == true
 
     //r0.2.5: a wide window with two sides: the skin and the shortcuts on one side, the options on the other
+    PlagOverlayOpenSound()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier = Modifier

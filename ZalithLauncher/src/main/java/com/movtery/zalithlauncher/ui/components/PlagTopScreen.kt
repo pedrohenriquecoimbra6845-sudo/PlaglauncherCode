@@ -144,6 +144,7 @@ fun PlagTopDialog(onDismiss: () -> Unit) {
     }
     //the player that was touched in the list: its stats appear on the left and its cards on the right
     var selected by remember { mutableStateOf<Account?>(null) }
+    PlagOverlayOpenSound()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier

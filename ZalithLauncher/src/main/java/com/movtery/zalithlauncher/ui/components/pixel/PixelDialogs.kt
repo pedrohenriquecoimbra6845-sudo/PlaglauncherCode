@@ -19,6 +19,7 @@
 
 package com.movtery.zalithlauncher.ui.components.pixel
 
+import com.movtery.zalithlauncher.ui.components.PlagOverlayOpenSound
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -163,6 +164,7 @@ private fun NeonDialogShell(
     backPress: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    PlagOverlayOpenSound()
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = backPress, usePlatformDefaultWidth = false)
@@ -356,6 +358,7 @@ fun PixelAwareDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit
 ) {
+    PlagOverlayOpenSound()
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         PixelTheme(content)
     }

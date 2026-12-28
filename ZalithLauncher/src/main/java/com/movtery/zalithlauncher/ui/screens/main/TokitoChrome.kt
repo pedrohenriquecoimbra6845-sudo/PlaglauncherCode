@@ -40,12 +40,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -74,11 +77,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.tokito.Brand
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.tokito.TokitoPerf
 import com.movtery.zalithlauncher.tokito.TokitoSummer
-import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.PlagDockClock
@@ -265,15 +266,11 @@ internal fun TokitoBottomDock(
     taskRunning: Boolean,
     isTasksExpanded: Boolean,
     modifier: Modifier = Modifier,
-    onScreenBack: () -> Unit,
     onHome: () -> Unit,
-    toVersionsScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
-    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val style = AllSettings.launcherStyle.state
-    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
     Row(
         modifier = modifier
@@ -292,26 +289,6 @@ internal fun TokitoBottomDock(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AnimatedVisibility(visible = !inLauncherScreen) {
-            IconButton(
-                modifier = Modifier.plagButtonSurface(CircleShape),
-                onClick = {
-                    if (!inLauncherScreen) {
-                        //only allowed to go back when not on the home screen
-                        backDispatcher?.onBackPressed() ?: run {
-                            onScreenBack()
-                        }
-                    }
-                }
-            ) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.generic_back)
-                )
-            }
-        }
-
         //the launcher: icon, name and version, in its own block with background and border (it is not merged with the bar)
         val brandShape = RoundedCornerShape(PlagCorners.of(12.dp))
         Row(
@@ -391,7 +368,32 @@ internal fun TokitoBottomDock(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        //FPS and clock are independent and centered in the available bottom area.
+        //centered: the Summer and Rest buttons (separate, not joined) and then the FPS and the clock
+        //Summer mode (cooling): the sun, lit while the mode is on
+        TokitoPill(onClick = { TokitoSummer.toggle() }) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_plag_sun),
+                contentDescription = stringResource(R.string.plag_summer_button),
+                tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        //Rest mode ("Descanso"): the screen goes dark so the phone cools down
+        TokitoPill(onClick = { TokitoPerf.resting = true }) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_plag_moon),
+                contentDescription = stringResource(R.string.rest_mode_button)
+            )
+            Text(
+                text = stringResource(R.string.plag_dock_rest),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
         PlagDockFps()
         Spacer(modifier = Modifier.width(16.dp))
         PlagDockClock()
@@ -425,50 +427,6 @@ internal fun TokitoBottomDock(
             }
         }
 
-        //Summer mode (cooling): the sun, lit while the mode is on
-        TokitoPill(onClick = { TokitoSummer.toggle() }) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_plag_sun),
-                contentDescription = stringResource(R.string.plag_summer_button),
-                tint = if (TokitoSummer.on()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-        }
-
-        //Rest mode ("Descanso"): the screen goes dark so the phone cools down
-        TokitoPill(onClick = { TokitoPerf.resting = true }) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_plag_moon),
-                contentDescription = stringResource(R.string.rest_mode_button)
-            )
-            Text(
-                text = stringResource(R.string.plag_dock_rest),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1
-            )
-        }
-
-        //version selector (the Minecraft version that is selected)
-        TokitoPill(onClick = toVersionsScreen) {
-            VersionIconImage(
-                version = version,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                modifier = Modifier.widthIn(max = 110.dp),
-                text = version?.getVersionName() ?: stringResource(R.string.versions_manage_no_versions),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
-                contentDescription = null
-            )
-        }
-
         IconButton(
             onClick = {
                 if (!inMultiplayerScreen) toMultiplayerScreen()
@@ -478,6 +436,43 @@ internal fun TokitoBottomDock(
                 painter = painterResource(R.drawable.ic_group_filled),
                 contentDescription = stringResource(R.string.terracotta),
                 tint = if (inMultiplayerScreen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+/**
+ * The back arrow, always at the top left corner of the screen (on every screen). On the home screen there is nothing to go
+ * back to, so it stays there, dim and without action.
+ */
+@Composable
+internal fun TokitoBackButton(
+    inLauncherScreen: Boolean,
+    onScreenBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart)
+            .padding(start = 8.dp, top = 8.dp)
+    ) {
+        IconButton(
+            modifier = Modifier
+                .size(40.dp)
+                .alpha(if (inLauncherScreen) 0.35f else 1f)
+                .plagButtonSurface(CircleShape),
+            enabled = !inLauncherScreen,
+            onClick = {
+                //only allowed to go back when not on the home screen
+                backDispatcher?.onBackPressed() ?: onScreenBack()
+            }
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                painter = painterResource(R.drawable.ic_arrow_back),
+                contentDescription = stringResource(R.string.generic_back)
             )
         }
     }

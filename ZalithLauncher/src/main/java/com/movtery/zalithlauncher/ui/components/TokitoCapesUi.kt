@@ -115,6 +115,7 @@ fun SkinSiteWindow(title: String, url: String, onDismiss: () -> Unit) {
         }
     }
 
+    PlagOverlayOpenSound()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier = Modifier

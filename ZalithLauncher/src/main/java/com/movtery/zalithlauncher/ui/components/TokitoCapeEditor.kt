@@ -288,6 +288,7 @@ fun CapeEditorDialog(
         }
     }
 
+    PlagOverlayOpenSound()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier = Modifier

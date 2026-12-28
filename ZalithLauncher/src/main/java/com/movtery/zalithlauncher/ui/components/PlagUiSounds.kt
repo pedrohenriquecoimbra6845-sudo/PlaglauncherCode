@@ -154,3 +154,10 @@ object PlagUiSounds {
     /** A page that closes (back) */
     fun pageOut(context: Context) = play(context, PAGE_OUT, 0.7f)
 }
+
+/** The sound of a page that opens, for an overlay (dialog) that opens: put it once inside the composable that opens the window */
+@androidx.compose.runtime.Composable
+fun PlagOverlayOpenSound() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { PlagUiSounds.pageIn(context) }
+}

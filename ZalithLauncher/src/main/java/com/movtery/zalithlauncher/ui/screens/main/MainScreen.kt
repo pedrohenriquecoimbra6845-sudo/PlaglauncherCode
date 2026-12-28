@@ -353,19 +353,8 @@ fun MainScreen(
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,
                 isTasksExpanded = isTaskMenuExpanded,
-                onScreenBack = {
-                    screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
-                },
                 onHome = {
                     if (!inLauncherScreen) toMainScreen()
-                },
-                toVersionsScreen = {
-                    val removes: List<KClass<*>> =
-                        screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = removes,
-                        screenKey = NormalNavKey.VersionsManager
-                    )
                 },
                 toMultiplayerScreen = {
                     screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -389,6 +378,13 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize().zIndex(40f)
             )
         }
+
+        //Plag Launcher: the back arrow, always at the top left corner
+        TokitoBackButton(
+            inLauncherScreen = inLauncherScreen,
+            onScreenBack = { screenBackStackModel.mainScreen.backStack.removeFirstOrNull() },
+            modifier = Modifier.zIndex(35f)
+        )
 
         //Plag Launcher: the island of the music floats over the whole launcher while a song is loaded
         TokitoMusicIsland(topPadding = 6.dp)
