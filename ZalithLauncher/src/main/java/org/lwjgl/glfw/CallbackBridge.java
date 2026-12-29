@@ -158,6 +158,17 @@ public class CallbackBridge {
     // Use a weak reference here to avoid possibly statically referencing a Context.
     private static @Nullable WeakReference<DirectGamepadEnableHandler> sDirectGamepadEnableHandler;
 
+    /**
+     * Route input to SDL only when the game actually owns an SDL render window.
+     * SDL may be initialized only for controller/HID support (for example MC 26.2
+     * with Controlify); in that case Minecraft still consumes input through GLFW.
+     * Forwarding touch/mouse input to both bridges can duplicate or desynchronize
+     * camera movement.
+     */
+    private static boolean isSdlInputActive() {
+        return SdlBridge.getSdlEnabled() && SdlBridge.isSdlRenderActive();
+    }
+
     public static void putMouseEventWithCoords(int button, float x, float y) {
         sendCursorPos(x, y);
         putMouseEvent(button);
@@ -179,7 +190,7 @@ public class CallbackBridge {
         deltaX = 0f;
         deltaY = 0f;
         nativeSendCursorPos(mouseX, mouseY);
-        if (!SdlBridge.getSdlEnabled()) return;
+        if (!isSdlInputActive()) return;
         SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, false);
     }
 
@@ -189,7 +200,7 @@ public class CallbackBridge {
         mouseX += x;
         mouseY += y;
         nativeSendCursorPos(mouseX, mouseY);
-        if (!SdlBridge.getSdlEnabled()) return;
+        if (!isSdlInputActive()) return;
         SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, true);
     }
 
@@ -201,7 +212,7 @@ public class CallbackBridge {
             nativeSendCharMods(keychar, modifiers);
             nativeSendChar(keychar);
         }
-        if (!SdlBridge.getSdlEnabled()) return;
+        if (!isSdlInputActive()) return;
         int androidKeycode = EfficientAndroidLWJGLKeycode.getSdlAndroidKeycode(keycode);
         if (androidKeycode == KeyEvent.KEYCODE_UNKNOWN) return;
         try {
@@ -226,7 +237,7 @@ public class CallbackBridge {
     public static void sendChar(char keychar, int modifiers){
         nativeSendCharMods(keychar, modifiers);
         nativeSendChar(keychar);
-        if (!SdlBridge.getSdlEnabled()) return;
+        if (!isSdlInputActive()) return;
         //输入法字符只能以 SDL 文本输入形式进入游戏，不能合成按键事件触发绑定
         if (isTextEventChar(keychar, modifiers) && SDLActivity.isSDLTextInputActive()) {
             SDLActivity.onNativeTextInput(String.valueOf(keychar));
@@ -258,7 +269,7 @@ public class CallbackBridge {
         // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
         nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
         // SDL 输入双路（按键状态累积后一次性上报，SDL 需要 MotionEvent.getButtonState()）
-        if (!SdlBridge.getSdlEnabled()) return;
+        if (!isSdlInputActive()) return;
         int aKey = -1;
         switch (button) {
             case LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT:
@@ -296,7 +307,7 @@ public class CallbackBridge {
     public static void sendScroll(double xoffset, double yoffset) {
         nativeSendScroll(xoffset, yoffset);
         // SDL 输入双路
-        if (!SdlBridge.getSdlEnabled()) return;
+        if (!isSdlInputActive()) return;
         SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, (float) xoffset, (float) yoffset, false);
     }
 
@@ -313,7 +324,7 @@ public class CallbackBridge {
 
     public static void resetInputState() {
         nativeResetInputState();
-        if (SdlBridge.getSdlEnabled() && sMouseButtonState != 0) {
+        if (isSdlInputActive() && sMouseButtonState != 0) {
             SDLActivity.onNativeMouse(0, MotionEvent.ACTION_UP, mouseX, mouseY, false);
         }
         deltaX = 0f;
