@@ -268,6 +268,13 @@ fun MainScreen(
                 .fillMaxSize()
                 .then(if (floatingPanels) Modifier.padding(8.dp) else Modifier)
         ) {
+            if (PlagEdition.rust) {
+                //second home screen: Minecraft Rust Edition (its own rail and tabs)
+                PlagRustEditionScreen(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    openLink = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) }
+                )
+            } else {
             TokitoSideRail(
                 modifier = Modifier.fillMaxWidth(),
                 selected = selectedDestination,
@@ -331,6 +338,8 @@ fun MainScreen(
                         changeTasksExpandedState()
                     }
                 }
+            }
+
             }
 
             if (floatingPanels) {

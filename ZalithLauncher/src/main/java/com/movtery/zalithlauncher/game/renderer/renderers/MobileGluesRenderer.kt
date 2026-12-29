@@ -263,14 +263,11 @@ object MobileGluesRenderer : ConfigurableRenderer {
     }
 
     private fun withMaliSafeDefaults(fields: Map<String, ConfigScalar>): Map<String, ConfigScalar> =
+        // Plag: only the shader cache is made bigger. The other switches (ANGLE, compute shader, timer query, DSA, FSR)
+        // stay as the player set them: forcing them off took away options that can make the game faster.
         fields.toMutableMap().apply {
-            put("enableANGLE", ConfigScalar.IntValue(0))
-            put("enableNoError", ConfigScalar.IntValue(0))
-            put("enableExtComputeShader", ConfigScalar.BooleanValue(false))
-            put("enableExtTimerQuery", ConfigScalar.BooleanValue(false))
-            put("enableExtDirectStateAccess", ConfigScalar.BooleanValue(false))
-            put("maxGlslCacheSize", ConfigScalar.IntValue(128))
-            put("fsr1Setting", ConfigScalar.IntValue(0))
+            val cache = (fields["maxGlslCacheSize"] as? ConfigScalar.IntValue)?.value ?: 0
+            if (cache < 128) put("maxGlslCacheSize", ConfigScalar.IntValue(128))
         }
 
     /**

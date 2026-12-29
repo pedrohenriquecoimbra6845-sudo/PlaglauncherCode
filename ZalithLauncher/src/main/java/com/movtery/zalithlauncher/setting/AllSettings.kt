@@ -1383,6 +1383,18 @@ object AllSettings : SettingsRegistry() {
     val perfAdpf = boolSetting("perfAdpf", true)
 
     /**
+     * Plag Launcher: pins the Minecraft render thread to the fastest cores of the phone. OFF by default: a pinned thread cannot move
+     * when those cores are busy or throttled by heat, which makes the FPS swing (the scheduler of Android does this better by itself).
+     */
+    val perfRenderAffinity = boolSetting("perfRenderAffinity", false)
+
+    /** Plag Launcher: the launcher opens in the Rust Edition screen instead of the Java Edition one */
+    val plagRustStartHere = boolSetting("plagRustStartHere", false)
+
+    /** Plag Launcher: the tab "Arraste: Rust em Ano Novo" on the right side of the Java Edition home */
+    val plagRustSideTab = boolSetting("plagRustSideTab", true)
+
+    /**
      * Plag Launcher r0.2.4 (Performance): "FPS Estável". There is no FPS limit: it learns the band of 10 FPS where the phone plays
      * (for example 120 to 130) and, when the FPS falls under the floor of the band, reinforces the priority of the game threads and
      * the ADPF hint at once (see FpsStabilizer). Off by default.

@@ -68,6 +68,7 @@ private val Gold = Color(0xFFFFD54A)
  */
 @Composable
 fun PlagRustSideTab(modifier: Modifier = Modifier) {
+    if (!com.movtery.zalithlauncher.setting.AllSettings.plagRustSideTab.state) return
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -80,6 +81,12 @@ fun PlagRustSideTab(modifier: Modifier = Modifier) {
 
         fun settle(target: Float) {
             settling?.cancel()
+            //released far enough: the tab opens the Rust Edition screen (a second home screen) and goes back to the side
+            if (target > 0f) {
+                com.movtery.zalithlauncher.ui.screens.main.PlagEdition.rust = true
+                out = 0f
+                return
+            }
             settling = scope.launch {
                 animate(initialValue = out, targetValue = target, animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { value, _ ->
                     out = value
@@ -240,7 +247,7 @@ private fun RustPanel(open: Boolean, width: Dp) {
                 body = "A bolinha de FPS do jogo lê o contador nativo do jogo a cada 50 ms. Os trabalhadores de chunks ficam em 8. Nenhum ganho de FPS do Rust foi medido num celular até agora."
             )
             Text(
-                text = "Arraste a aba para a direita (ou toque fora do painel) para fechar.",
+                text = "Solte a aba para abrir a tela Minecraft Rust Edition.",
                 color = Color.White.copy(alpha = 0.55f),
                 fontSize = 10.sp
             )
@@ -288,5 +295,48 @@ private fun RustCard(
             }
         }
         Text(text = body, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+    }
+}
+
+/** The honest facts about Rust in this version, for the Rust Edition screen (read from the real state, nothing is invented) */
+@Composable
+fun RustFacts() {
+    //is the Rust library of the Plag really inside the app? Ask the system, do not guess
+    val linked by produceState<Boolean?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) { runCatching { System.loadLibrary("plag_core") }.isSuccess }
+    }
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0xE60B1038))
+            .border(1.5.dp, Gold.copy(alpha = 0.6f), shape)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        RustCard(
+            title = "Rust do Plag dentro do APK",
+            body = if (linked == true) {
+                "A biblioteca plag_core foi encontrada e carregou."
+            } else {
+                "A biblioteca plag_core não está no APK. O Rust do Plag (pasta rust/plag-core) está escrito no repositório, mas ainda não é compilado junto com o app."
+            },
+            badge = when (linked) {
+                null -> "..."
+                true -> "SIM"
+                false -> "AINDA NÃO"
+            },
+            badgeOk = linked == true
+        )
+        RustCard(
+            title = "Rust que já roda no app",
+            body = "PetLib: biblioteca em Rust, herdada do Zalith, usada no personagem 3D. É compilada com cargo-ndk e vai dentro do APK.",
+            accent = Color(0xFF59D96B)
+        )
+        RustCard(
+            title = "FPS e threads hoje",
+            body = "A bolinha de FPS do jogo lê o contador nativo do jogo a cada 50 ms. Nenhum ganho de FPS do Rust foi medido num celular até agora."
+        )
     }
 }

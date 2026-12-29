@@ -167,3 +167,7 @@ Para um APK de release assinado, cadastre os segredos `STORE_PASSWORD` e `KEY_PA
 Este projeto como um todo é distribuído sob **GPL-3.0**. Ao distribuir o APK, disponibilize também o código-fonte correspondente.
 
 Nota: o código Kotlin e os símbolos JNI continuam no pacote `com.movtery.zalithlauncher` de propósito; mudar isso exigiria alterar também o código nativo.
+
+## Minecraft Rust Edition (imagem)
+
+`ZalithLauncher/src/main/res/drawable-nodpi/plag_logo_rust_edition.png` é a imagem "Minecraft Rust Edition" enviada pelo dono do projeto (o fundo cinza foi tornado transparente). "Minecraft" e o logotipo pertencem à Mojang Studios / Microsoft; este projeto não é afiliado a eles. Antes de publicar o app, confira se pode distribuir a imagem ou apague o arquivo (a tela mostra só o texto).

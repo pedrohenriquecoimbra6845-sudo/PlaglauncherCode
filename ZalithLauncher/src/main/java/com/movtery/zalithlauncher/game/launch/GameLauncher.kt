@@ -254,8 +254,13 @@ class GameLauncher(
 
         // Plag: afinidade MAX inspirada na implementação do Cryogenic Launcher.
         // Não há configuração de usuário: a política é aplicada automaticamente em toda inicialização.
-        val cpuAffinity = runCatching { com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.maxPlan() }
-            .getOrElse { com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.Plan.empty("erro: ${it.message}") }
+        // Plag: desligada por padrão. Fixar a render thread em poucos núcleos trava a thread quando eles estão ocupados ou
+        // esquentam, e o FPS oscila; o escalonador do Android distribui melhor sozinho.
+        val cpuAffinity = runCatching {
+            if (com.movtery.zalithlauncher.setting.AllSettings.perfRenderAffinity.getValue())
+                com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.maxPlan()
+            else com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.Plan.empty("desligada (o Android escolhe os núcleos)")
+        }.getOrElse { com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.Plan.empty("erro: ${it.message}") }
         if (cpuAffinity.active) {
             envMap.putAll(cpuAffinity.env())
             appendInfo("CPU affinity MAX: ${cpuAffinity.description}")

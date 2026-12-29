@@ -130,6 +130,10 @@ internal fun TokitoSideRail(
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
     }
     Row(modifier = modifier, verticalAlignment = Alignment.Top) {
+    //the name of the edition at the top left corner (after the back arrow); touching it changes the edition
+    androidx.compose.foundation.layout.Spacer(Modifier.width(50.dp))
+    PlagEditionBrand()
+    androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
     Column(
         modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
