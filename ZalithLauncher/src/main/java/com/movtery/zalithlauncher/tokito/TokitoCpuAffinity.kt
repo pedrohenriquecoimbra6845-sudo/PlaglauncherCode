@@ -27,12 +27,10 @@ object TokitoCpuAffinity {
 
         fun env(): Map<String, String> {
             if (!active) return emptyMap()
-            return buildMap {
-                put("PLAG_AFFINITY_GAME", gameCores.joinToString(","))
-                if (renderCores.isNotEmpty()) {
-                    put("PLAG_AFFINITY_RENDER", renderCores.joinToString(","))
-                }
-            }
+            // Only the Minecraft render thread is pinned. All JVM workers remain
+            // under Android's normal scheduler and can use LITTLE + big cores.
+            return if (renderCores.isEmpty()) emptyMap()
+            else mapOf("PLAG_AFFINITY_RENDER" to renderCores.joinToString(","))
         }
 
         companion object {
@@ -80,12 +78,12 @@ object TokitoCpuAffinity {
 
         // Só reserva o cluster mais rápido se ainda sobrarem ao menos dois núcleos para workers.
         val fastestCores = scores.filterValues { it == fastest }.keys.sorted()
-        val render = if (performance.size - fastestCores.size >= 2) fastestCores else emptyList()
-        val description = if (render.isEmpty()) {
-            "jogo nos núcleos de maior capacidade: ${performance.joinToString(",")}"
-        } else {
-            "renderização em ${render.joinToString(",")}; demais threads em ${(performance - render.toSet()).joinToString(",")}"
-        }
+        // Keep the render thread on the fastest cluster, but do not restrict the
+        // JVM launcher thread or worker threads. They must remain free to use every
+        // CPU allowed by Android, otherwise chunk/GC/compiler workers can overload
+        // the few big cores and cause frame-time spikes and thermal throttling.
+        val render = fastestCores
+        val description = "somente render thread nos núcleos mais rápidos: ${render.joinToString(",")}; workers livres para todos os núcleos"
         return Plan(performance, render, description)
     }
 }

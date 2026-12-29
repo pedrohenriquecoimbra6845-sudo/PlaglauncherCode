@@ -120,8 +120,6 @@ static void abort_waiter_setup() {
     }
 }
 
-void plag_affinity_apply_launch(void);
-
 static jint launchJVM(int margc, char** margv) {
    void* libjli = dlopen("libjli.so", RTLD_LAZY | RTLD_GLOBAL);
    struct sigaction clean_sa;
@@ -186,8 +184,6 @@ JNIEXPORT jint JNICALL Java_com_oracle_dalvik_VMLauncher_launchJVM(JNIEnv *env, 
     char **argv = convert_to_char_array(env, argsArray);
     LOG_TO_D("Done processing args");
 
-    // Plag: fixa afinidade MAX antes de criar a JVM; novas threads herdam a máscara.
-    plag_affinity_apply_launch();
     res = launchJVM(argc, argv);
 
     LOG_TO_D("Going to free args");
