@@ -135,9 +135,10 @@ class TokitoAdpf(private val context: Context) {
                 val tid = dir.name.toIntOrNull() ?: return@forEach
                 val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("")
                 //"Client thread" is the render thread of the old versions of the game (1.8.9)
-                if (name == "Render thread" || name == "Client thread" || name == "Server thread") {
-                    result.add(tid)
-                } else if (withUiThreads && (tid == android.os.Process.myPid() || name == "RenderThread")) {
+                // ADPF should follow the thread that presents Minecraft frames.
+                // Including server/Android UI threads can boost unrelated work and
+                // create extra CPU contention during chunk generation and combat.
+                if (name == "Render thread" || name == "Client thread") {
                     result.add(tid)
                 }
             }

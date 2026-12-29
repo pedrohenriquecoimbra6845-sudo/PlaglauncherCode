@@ -53,16 +53,8 @@ object TokitoThreadBoost {
      * creating worse frame-time spikes even when the average FPS looks higher.
      */
     private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
-    // Give the integrated/dedicated client-side server a small scheduling nudge for world and chunk work.
-    // Render remains higher; chunk workers stay at normal priority so they are not starved.
-    private const val SERVER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT - 1
-    // Keep chunk builders at normal priority instead of putting them behind
-    // the server and other game workers. This avoids delaying chunk completion
-    // on devices with limited CPU headroom, without promoting them to display priority.
-    private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
-    // AntiStutter levels 2 and 3: the loaders of chunks and particles run behind the render thread
-    private const val LOADER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 1
-    private const val LOADER_PRIORITY_MAX = Process.THREAD_PRIORITY_DEFAULT + 1
+    // Do not reprioritize chunk, IO, world, particle or server workers. A
+    // delayed worker can leave the player moving through chunks that are not ready.
     // Recheck periodically so newly-created chunk workers are picked up without
     // continuously polling /proc during gameplay.
     private const val SCAN_EVERY_MS = 1_250L
@@ -109,37 +101,14 @@ object TokitoThreadBoost {
         }
     }
 
-    /** The threads that load things: chunk builders, the workers of the world and the loaders of files */
-    private fun isLoader(name: String): Boolean =
-        name.startsWith("Worker-Main") ||
-            name.startsWith("Chunk Batcher") ||
-            name.startsWith("IO-Worker") ||
-            name.startsWith("Download-") ||
-            name.contains("Chunk Build", ignoreCase = true) ||
-            name.contains("Chunk Render", ignoreCase = true) ||
-            name.contains("Chunk Worker", ignoreCase = true) ||
-            name.contains("Chunk-Worker", ignoreCase = true) ||
-            name.contains("Chunk Builder", ignoreCase = true)
-
     /**
-     * What a thread should have. [level] is the AntiStutter level (0 to 3, see [AntiStutter]) and [strong] is the strong
-     * optimization profile. A level 2 and 3 loader runs a few steps behind the render thread (the nice value of a normal
-     * thread is 0): it still stays in the foreground group of Android, so it is never moved to the slow cores.
+     * Only give the actual Minecraft render/client thread a normal display
+     * scheduling hint. Every worker remains at its Android-assigned priority.
      */
-    private fun priorityFor(tid: Int, name: String, level: Int, strong: Boolean): Int? = when {
-        tid == Process.myPid() -> if (level >= AntiStutter.LEVEL_CAMERA) Process.THREAD_PRIORITY_DISPLAY else null
-        name == "RenderThread" -> if (level >= AntiStutter.LEVEL_MAX) Process.THREAD_PRIORITY_DISPLAY else null
-        name == "Render thread" || name == "Client thread" ->
-            if (level >= AntiStutter.LEVEL_CAMERA || strong) RENDER_PRIORITY else null
-        name == "Server thread" -> if (strong) SERVER_PRIORITY else null
-        isLoader(name) -> when {
-            level >= AntiStutter.LEVEL_MAX -> LOADER_PRIORITY_MAX
-            level >= AntiStutter.LEVEL_LOADERS -> LOADER_PRIORITY
-            strong -> WORKER_PRIORITY
-            else -> null
-        }
-        else -> null
-    }
+    private fun priorityFor(tid: Int, name: String, level: Int, strong: Boolean): Int? =
+        if ((name == "Render thread" || name == "Client thread") &&
+            (level >= AntiStutter.LEVEL_CAMERA || strong)
+        ) RENDER_PRIORITY else null
 
     private fun scan() = synchronized(lock) {
         val level = AntiStutter.level()

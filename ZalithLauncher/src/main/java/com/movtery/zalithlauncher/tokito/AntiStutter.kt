@@ -52,12 +52,9 @@ private const val TAG = "AntiStutter"
  * - 1 smooth camera: the camera receives the exact position of the finger (the original code rounds it to a whole pixel on
  *   every poll, so a slow move "ticks"), and the main thread of the app, which carries the touch events, gets Android's display
  *   priority so a touch is not delayed behind other work.
- * - 2 loaders behind: level 1, and the threads that load things (chunk builders, world workers, particles and file loaders)
- *   run a little behind the render thread, so a chunk or a burst of particles that loads cannot take the CPU away from the
- *   frame that is being drawn. They are never sent to the background group of Android (they would go to the slow cores and the
- *   world would load very late).
- * - 3 maximum: level 2 with the loaders further behind, the fewer background workers of the game (JVM option, next start),
- *   and the ADPF hint session also holds the main thread and the Android render thread.
+ * - 2 and 3 are retained for compatibility with old settings and the diagnostic benchmark,
+ *   but normal gameplay is capped at level 1 until worker scheduling is proven safe on the device.
+ *   Chunk, IO, world and GC workers are left to Android's scheduler.
  *
  * The button "Registrar travadas" of the in-game Performance menu measures the real hitches of this phone with each level
  * while the player moves the camera, and keeps the level that measured best.
@@ -118,8 +115,12 @@ object AntiStutter {
     fun level(): Int {
         //while the recording tests a level, only that level counts (the help of the FPS Estável would spoil the measure)
         if (forced >= 0) return forced.coerceIn(LEVEL_OFF, LEVEL_MAX)
-        //r0.2.5: no option any more. The camera and the chunks always get the strongest help (the saved level is ignored)
-        return LEVEL_MAX
+        // Conservative camera-only mode: never lower chunk/IO worker priority. On
+        // Mali/limited-core phones, delaying chunk workers causes visible freezes
+        // when entering loaded areas or generating chunks.
+        return AllSettings.antiStutterLevel.getValue()
+            .coerceIn(LEVEL_OFF, LEVEL_MAX)
+            .coerceAtMost(LEVEL_CAMERA)
     }
 
     /** The game (process of the game) is running: the camera option and the recording can work */
