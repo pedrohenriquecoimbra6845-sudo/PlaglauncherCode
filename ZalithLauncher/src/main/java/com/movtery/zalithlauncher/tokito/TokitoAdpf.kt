@@ -59,7 +59,9 @@ class TokitoAdpf(private val context: Context) {
                 //the FPS Estável needs a report every quarter of a second to notice a drop at once
                 //also a report every quarter of a second while a finger is on the screen: moving the camera is when the FPS falls
                 delay(if (FpsStabilizer.engaged() || TokitoPerf.touchedRecently(CAMERA_TOUCH_MS)) FAST_INTERVAL_MS else SAMPLE_INTERVAL_MS)
-                val stable = FpsStabilizer.engaged()
+                // During AntiStutter's A/B benchmark, keep the FPS stabilizer from boosting every round;
+                // otherwise the baseline is already boosted and the comparison is invalid.
+                val stable = FpsStabilizer.engaged() && AntiStutter.phase != AntiStutter.Phase.RECORDING
                 val wantMax = AntiStutter.level() >= AntiStutter.LEVEL_MAX
                 if (!(AllSettings.perfAdpf.getValue() || wantMax || stable) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     close()

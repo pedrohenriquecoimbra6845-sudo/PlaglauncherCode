@@ -62,11 +62,11 @@ object TokitoThreadBoost {
     // on devices with limited CPU headroom, without promoting them to display priority.
     private const val WORKER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT
     // AntiStutter levels 2 and 3: the loaders of chunks and particles run behind the render thread
-    private const val LOADER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 2
-    private const val LOADER_PRIORITY_MAX = Process.THREAD_PRIORITY_DEFAULT + 6
+    private const val LOADER_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 1
+    private const val LOADER_PRIORITY_MAX = Process.THREAD_PRIORITY_DEFAULT + 1
     // Recheck periodically so newly-created chunk workers are picked up without
     // continuously polling /proc during gameplay.
-    private const val SCAN_EVERY_MS = 500L
+    private const val SCAN_EVERY_MS = 1_250L
 
     private data class PriorityChange(
         val original: Int,
@@ -94,35 +94,12 @@ object TokitoThreadBoost {
      * the biggest help against the hitch of a chunk that loads: a priority only decides who goes first on a core, the pin keeps
      * the loaders off the core of the render thread altogether.
      */
-    private val pinned = HashMap<Int, Long>()
+    // Do not pin chunk workers to LITTLE cores: on hybrid SoCs this can create a chunk backlog and worsen frame pacing.
 
     /**
      * Cores of the phone that are clearly slower than the strongest one, as a bit mask; 0 when the phone has only one kind of
      * core (or the kernel files cannot be read), and then nothing is pinned. Read once.
      */
-    private val slowMask: Long by lazy { readSlowMask() }
-
-    private fun readSlowMask(): Long = runCatching {
-        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 62)
-        val freqs = LongArray(cores) { index ->
-            runCatching {
-                File("/sys/devices/system/cpu/cpu$index/cpufreq/cpuinfo_max_freq").readText().trim().toLong()
-            }.getOrDefault(0L)
-        }
-        if (freqs.any { it <= 0L }) return@runCatching 0L
-        val top = freqs.max()
-        var mask = 0L
-        var count = 0
-        for (index in 0 until cores) {
-            //a core under 85% of the strongest one is a "weak" core (a 2+6 phone with all cores near 2 GHz has none)
-            if (freqs[index] * 100L < top * 85L) {
-                mask = mask or (1L shl index)
-                count++
-            }
-        }
-        //pinning the loaders to a single core would make the chunks load far too late
-        if (count >= 2) mask else 0L
-    }.getOrDefault(0L)
 
     private fun nameOf(tid: Int): String =
         names[tid] ?: runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("").also { name ->
@@ -188,7 +165,6 @@ object TokitoThreadBoost {
                 val tid = dir.name.toIntOrNull() ?: return@forEach
                 alive.add(tid)
                 val name = nameOf(tid)
-                pinLoader(tid, name, level)
                 val wanted = priorityFor(tid, name, level, strong) ?: return@forEach
                 val previous = changed[tid]
                 if (previous?.applied == wanted) return@forEach
@@ -211,38 +187,14 @@ object TokitoThreadBoost {
             priorityFor(tid, nameOf(tid), level, strong) == null
         }
         names.keys.retainAll(alive)
-        //a thread that ended, or is no longer a loader, gives its cores back
-        pinned.keys.filter { tid -> tid !in alive || !isLoader(nameOf(tid)) || level < AntiStutter.LEVEL_LOADERS }
-            .forEach { tid -> unpin(tid) }
         stale.forEach { tid ->
             val previous = changed.remove(tid) ?: return@forEach
             runCatching { Process.setThreadPriority(tid, previous.original) }
         }
     }
 
-    /** Keeps a loader of chunks on the weaker cores (the level 2 and 3 of the AntiStutter) */
-    private fun pinLoader(tid: Int, name: String, level: Int) {
-        val mask = slowMask
-        if (mask == 0L || level < AntiStutter.LEVEL_LOADERS || !isLoader(name) || tid in pinned) return
-        // "Download-" threads are about the network: leave them alone
-        if (name.startsWith("Download-")) return
-        runCatching {
-            val before = ZLBridge.getThreadCpuMask(tid)
-            if (before == 0L) return
-            //already inside the weak cores (a phone that pins the process by itself): nothing to do
-            if (before and mask.inv() == 0L) return
-            if (ZLBridge.setThreadCpuMask(tid, mask) == 0) pinned[tid] = before
-        }
-    }
-
-    private fun unpin(tid: Int) {
-        val before = pinned.remove(tid) ?: return
-        runCatching { ZLBridge.setThreadCpuMask(tid, before) }
-    }
-
     /** Restore each thread's exact priority from before this helper changed it. */
     fun restore() = synchronized(lock) {
-        pinned.keys.toList().forEach { tid -> unpin(tid) }
         changed.forEach { (tid, change) ->
             try {
                 Process.setThreadPriority(tid, change.original)
