@@ -453,7 +453,8 @@ fun LaunchGameOperation(
                             launchGameViewModel.updateOperation(LaunchGameOperation.None)
                         },
                         onConfirm = {
-                            selectLoginMethod = true
+                            //Plag: the sign-in always opens in the window over the launcher (no choice of browser)
+                            startReloginLogin(false)
                         }
                     )
                 }

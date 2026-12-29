@@ -434,37 +434,18 @@ private fun MicrosoftLoginOperation(
             )
         }
         is MicrosoftLoginOperation.SelectBrowser -> {
-            MicrosoftLoginMethodDialog(
-                onDismissRequest = {
-                    actions.onIntent(
-                        AccountManageIntent.UpdateMicrosoftLoginOp(
-                            MicrosoftLoginOperation.None
-                        )
+            //Plag: no choice of browser; the sign-in opens in a window over the launcher, so the launcher is not left
+            LaunchedEffect(Unit) {
+                actions.onIntent(
+                    AccountManageIntent.PerformMicrosoftLogin(
+                        useSystemBrowser = false,
+                        toWeb = actions.navigateToWeb,
+                        toSystemBrowser = actions.openLink,
+                        backToMain = actions.backToMainScreen,
+                        checkIfInWebScreen = actions.checkIfInWebScreen
                     )
-                },
-                onSystemBrowser = {
-                    actions.onIntent(
-                        AccountManageIntent.PerformMicrosoftLogin(
-                            useSystemBrowser = true,
-                            toWeb = actions.navigateToWeb,
-                            toSystemBrowser = actions.openLink,
-                            backToMain = actions.backToMainScreen,
-                            checkIfInWebScreen = actions.checkIfInWebScreen
-                        )
-                    )
-                },
-                onInternalBrowser = {
-                    actions.onIntent(
-                        AccountManageIntent.PerformMicrosoftLogin(
-                            useSystemBrowser = false,
-                            toWeb = actions.navigateToWeb,
-                            toSystemBrowser = actions.openLink,
-                            backToMain = actions.backToMainScreen,
-                            checkIfInWebScreen = actions.checkIfInWebScreen
-                        )
-                    )
-                }
-            )
+                )
+            }
         }
     }
 }

@@ -117,6 +117,8 @@ fun MicrosoftLoginOverlay() {
         onDismissRequest = { TokitoMicrosoftLogin.close() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        //back goes to the previous page of the sign-in; when there is none, the window closes
+        androidx.activity.compose.BackHandler(enabled = webView?.canGoBack() == true) { webView?.goBack() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -148,6 +150,11 @@ fun MicrosoftLoginOverlay() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    //the page can also be opened in the browser of the phone while this window stays (the sign-in waits here)
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    androidx.compose.material3.TextButton(onClick = { runCatching { uriHandler.openUri(address) } }) {
+                        Text("Abrir no navegador", style = MaterialTheme.typography.labelSmall)
+                    }
                     IconButton(onClick = { TokitoMicrosoftLogin.close() }) {
                         Icon(painter = painterResource(R.drawable.ic_close), contentDescription = null)
                     }
@@ -163,7 +170,22 @@ fun MicrosoftLoginOverlay() {
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.javaScriptCanOpenWindowsAutomatically = false
+                            settings.setSupportMultipleWindows(false)
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            //Microsoft sign-in passes cookies between login.live.com and microsoftonline.com
+                            runCatching {
+                                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            }
                             webViewClient = object : WebViewClient() {
+                                //only web pages open inside; any other scheme (an app link) is ignored instead of showing an error page
+                                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                                    val scheme = request.url.scheme?.lowercase()
+                                    return scheme != "http" && scheme != "https"
+                                }
+
                                 override fun onPageStarted(view: WebView, pageUrl: String?, favicon: Bitmap?) {
                                     loading = true
                                 }
