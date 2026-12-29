@@ -22,6 +22,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import com.movtery.zalithlauncher.ui.screens.game.elements.LogState.CLOSE
 import com.movtery.zalithlauncher.ui.screens.game.elements.LogState.SHOW
+import com.movtery.zalithlauncher.ui.screens.game.elements.LogState.SHOW_BEFORE_LOADING
 
 /**
  * 控制日志的显示状态
