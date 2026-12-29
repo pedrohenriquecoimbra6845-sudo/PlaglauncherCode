@@ -20,7 +20,6 @@
 package com.movtery.zalithlauncher.tokito
 
 import android.os.Process
-import com.movtery.zalithlauncher.bridge.ZLBridge
 import com.movtery.zalithlauncher.game.launch.OptimizationProfile
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -80,26 +79,13 @@ object TokitoThreadBoost {
     private val changed = HashMap<Int, PriorityChange>()
 
     /**
-     * TID -> name of the thread. A game has 100 or more threads and the scan runs twice a second, so reading the name of every
-     * thread each time was a few hundred small file reads per second (with the MobileGlues Fix on, that weighed on the FPS).
-     * A name is kept once it is a real one; the names are read again every 10 seconds (a thread can be renamed) and the names of
-     * threads that ended are dropped.
+     * Cache thread names to avoid repeatedly reading /proc for every thread on every scan.
+     * Names are refreshed periodically to catch renamed threads; ended thread IDs are removed.
      */
     private val names = HashMap<Int, String>()
     private var scans = 0
 
-    /**
-     * TID -> cores that the thread could use before this helper pinned it (bit mask). The threads that load chunks are kept on
-     * the weaker cores of the phone ([slowMask]) while the stronger ones stay free for the thread that draws the frames. This is
-     * the biggest help against the hitch of a chunk that loads: a priority only decides who goes first on a core, the pin keeps
-     * the loaders off the core of the render thread altogether.
-     */
-    // Do not pin chunk workers to LITTLE cores: on hybrid SoCs this can create a chunk backlog and worsen frame pacing.
-
-    /**
-     * Cores of the phone that are clearly slower than the strongest one, as a bit mask; 0 when the phone has only one kind of
-     * core (or the kernel files cannot be read), and then nothing is pinned. Read once.
-     */
+    // Chunk workers are deliberately not pinned to LITTLE cores: doing so can create a backlog on hybrid SoCs.
 
     private fun nameOf(tid: Int): String =
         names[tid] ?: runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("").also { name ->
