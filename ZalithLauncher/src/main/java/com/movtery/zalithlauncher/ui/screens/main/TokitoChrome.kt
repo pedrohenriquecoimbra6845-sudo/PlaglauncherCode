@@ -129,7 +129,7 @@ internal fun TokitoSideRail(
     } else {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
     }
-    //the rail is always in the exact middle of the screen: the name of the edition (left corner) does not push it
+    //Keep the navigation rail centered independently of the edition label and available width.
     val brandOn = com.movtery.zalithlauncher.tokito.PlagRelease.openNow()
     Box(modifier = modifier) {
     //the name of the edition at the top left corner (after the back arrow); touching it changes the edition
@@ -143,7 +143,7 @@ internal fun TokitoSideRail(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
-            .padding(horizontal = if (brandOn) 165.dp else 0.dp),
+            .padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {

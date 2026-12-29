@@ -109,7 +109,7 @@ fun CardState.VersionCardContent(cardId: String) {
                     currentVersion?.let(onOpenSettings)
                 }
             }
-            .padding(12.dp)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         when {
             sizeClass.width >= CardSizeClass.MEDIUM &&

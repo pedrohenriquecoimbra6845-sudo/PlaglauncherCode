@@ -64,7 +64,7 @@ object HomeCards {
 
     private val versionCardType = CardType(
         typeId = VERSION_CARD_TYPE_ID,
-        defaultSpan = IntOffset(10, 6),
+        defaultSpan = IntOffset(10, 7),
         limits = CardLimits(
             minWidth = 10,
             minHeight = 4,
