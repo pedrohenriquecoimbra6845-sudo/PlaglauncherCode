@@ -52,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.movtery.cardgrid.state.rememberCardGridState
@@ -200,8 +201,8 @@ fun LauncherScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 1.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     PlagNewYearBanner(active = isVisible)
                     //Plag OverFix: the new board (everything scrolls up and down together). The notice of the license below it stays still.
@@ -239,7 +240,7 @@ fun LauncherScreen(
                     Text(
                         modifier = Modifier.fillMaxWidth(),
                         text = stringResource(R.string.home_footer_notice),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
