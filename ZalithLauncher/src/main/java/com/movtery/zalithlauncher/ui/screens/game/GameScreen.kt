@@ -856,8 +856,19 @@ fun GameScreen(
         )
 
         //Plag Launcher: the game menu is one overlay (logo + FPS on top, the tabs in a row)
+        val menuShown = viewModel.gameMenuState == MenuState.SHOW
+        val classicMenu = AllSettings.plagMenuStyle.state == 0
+        var fullMenu by remember { mutableStateOf(false) }
+        LaunchedEffect(menuShown) { if (!menuShown) fullMenu = false }
+        PlagQuickMenu(
+            visible = menuShown && !classicMenu && !fullMenu,
+            fps = viewModel.gameFps,
+            onClose = { viewModel.gameMenuState = MenuState.HIDE },
+            onFullMenu = { fullMenu = true }
+        )
+        PlagStyleChip(visible = menuShown && (classicMenu || fullMenu))
         TokitoGameMenu(
-            visible = viewModel.gameMenuState == MenuState.SHOW,
+            visible = menuShown && (classicMenu || fullMenu),
             tabIndex = viewModel.controlMenuTabIndex,
             onTabChange = { viewModel.controlMenuTabIndex = it },
             onClose = { viewModel.gameMenuState = MenuState.HIDE },

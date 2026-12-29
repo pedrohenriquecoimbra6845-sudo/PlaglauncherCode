@@ -67,6 +67,12 @@ object AllSettings : SettingsRegistry() {
     /**
      * 为渲染器插件叠加 SFPEW 兼容层
      */
+    //Plag Launcher: style of the in game menu (0 classic), accent color, side and seconds to close by itself
+    val plagMenuStyle = intSetting("plagMenuStyle", 0, 0..4)
+    val plagMenuAccent = intSetting("plagMenuAccent", 0, 0..4)
+    val plagMenuRight = intSetting("plagMenuRight", 0, 0..1)
+    val plagMenuAutoClose = intSetting("plagMenuAutoClose", 0, 0..10)
+
     val sfpewPluginLayer = boolSetting("sfpewPluginLayer", false)
 
     /**
