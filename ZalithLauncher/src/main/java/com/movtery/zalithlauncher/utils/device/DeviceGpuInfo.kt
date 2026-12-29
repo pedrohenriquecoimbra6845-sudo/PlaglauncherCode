@@ -24,6 +24,8 @@ object DeviceGpuInfo {
     )
     @Volatile private var cached: Info? = null
 
+    fun isMaliDetected(): Boolean = cached?.isMali == true
+
     fun detect(context: Context): Info {
         cached?.let { return it }
         val result = runCatching { queryEglRenderer() }.getOrNull()?.let { (renderer, vendor) ->

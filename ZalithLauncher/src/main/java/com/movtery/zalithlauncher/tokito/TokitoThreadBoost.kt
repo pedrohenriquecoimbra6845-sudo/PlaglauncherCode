@@ -19,144 +19,26 @@
 
 package com.movtery.zalithlauncher.tokito
 
-import android.os.Process
-import com.movtery.zalithlauncher.game.launch.OptimizationProfile
-import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
-import java.io.File
-
-private const val TAG = "TokitoThreadBoost"
 
 /**
- * Plag Launcher: "light and fluid chunks", done with the priority of the threads of the game (no JVM argument).
+ * Scheduling-neutral mode for mobile gameplay.
  *
- * When a chunk loads, many worker threads of the game (the ones that build the chunks and generate the world) wake up at
- * the same time and take CPU time from the thread that draws the frames, so the FPS falls for a moment. Here the thread that
- * draws the game ("Render thread", "Client thread" in old versions) and the one of the single player world ("Server thread")
- * get a higher priority, and the workers get a slightly lower one. The workers are never sent to the background group of
- * Android (that would move them to the slow cores and the chunks would take forever): they only go a few steps behind.
- *
- * It is a hint to the scheduler of Android, not a promise: on a phone with free cores it changes little, and on a weak
- * phone the chunks may appear a little later. It runs while the game runs, when the strong optimization is on or the
- * AntiStutter level is 1 or more (the level also decides how far behind the loaders of chunks and particles run), and it puts
- * everything back when it is turned off.
+ * The former implementation periodically walked /proc and raised the Minecraft
+ * render thread to DISPLAY priority. On Android this competes with the system
+ * compositor and can make chunk/server work arrive in bursts. Leave all game
+ * threads at their Android/JVM defaults; the OS scheduler has the full topology.
  */
 object TokitoThreadBoost {
-    /**
-     * Keep the render thread at Android's normal display priority, not URGENT_DISPLAY.
-     * URGENT_DISPLAY can starve chunk workers and other game threads on small-core devices,
-     * creating worse frame-time spikes even when the average FPS looks higher.
-     */
-    private const val RENDER_PRIORITY = Process.THREAD_PRIORITY_DISPLAY
-    // Do not reprioritize chunk, IO, world, particle or server workers. A
-    // delayed worker can leave the player moving through chunks that are not ready.
-    // Recheck periodically so newly-created chunk workers are picked up without
-    // continuously polling /proc during gameplay.
-    private const val SCAN_EVERY_MS = 1_250L
+    fun setForeground(value: Boolean) = Unit
 
-    private data class PriorityChange(
-        val original: Int,
-        val applied: Int
-    )
-
-    private val lock = Any()
-    @Volatile
-    private var foreground = true
-    /** TID -> exact priority before this helper changed it. */
-    private val changed = HashMap<Int, PriorityChange>()
-
-    /**
-     * Cache thread names to avoid repeatedly reading /proc for every thread on every scan.
-     * Names are refreshed periodically to catch renamed threads; ended thread IDs are removed.
-     */
-    private val names = HashMap<Int, String>()
-    private var scans = 0
-
-    // Chunk workers are deliberately not pinned to LITTLE cores: doing so can create a backlog on hybrid SoCs.
-
-    private fun nameOf(tid: Int): String =
-        names[tid] ?: runCatching { File("/proc/self/task/$tid/comm").readText().trim() }.getOrDefault("").also { name ->
-            //a thread that has not been named yet ("Thread-5") is read again at the next scan
-            if (name.isNotEmpty() && !name.startsWith("Thread-")) names[tid] = name
-        }
-
-    fun setForeground(value: Boolean) {
-        foreground = value
-        if (!value) restore()
+    fun launchIn(scope: CoroutineScope): Job = scope.launch {
+        // Keep the existing lifecycle contract without scanning /proc or changing priorities.
+        awaitCancellation()
     }
 
-    fun launchIn(scope: CoroutineScope): Job = scope.launch(Dispatchers.Default) {
-        try {
-            while (isActive) {
-                if (foreground && (AntiStutter.level() >= AntiStutter.LEVEL_CAMERA || OptimizationProfile.lightChunks())) scan() else restore()
-                delay(SCAN_EVERY_MS)
-            }
-        } finally {
-            restore()
-        }
-    }
-
-    /**
-     * Only give the actual Minecraft render/client thread a normal display
-     * scheduling hint. Every worker remains at its Android-assigned priority.
-     */
-    private fun priorityFor(tid: Int, name: String, level: Int, strong: Boolean): Int? =
-        if ((name == "Render thread" || name == "Client thread") &&
-            (level >= AntiStutter.LEVEL_CAMERA || strong)
-        ) RENDER_PRIORITY else null
-
-    private fun scan() = synchronized(lock) {
-        val level = AntiStutter.level()
-        val strong = OptimizationProfile.lightChunks()
-        val alive = HashSet<Int>()
-        if (++scans % 20 == 0) names.clear()
-        runCatching {
-            File("/proc/self/task").listFiles()?.forEach { dir ->
-                val tid = dir.name.toIntOrNull() ?: return@forEach
-                alive.add(tid)
-                val name = nameOf(tid)
-                val wanted = priorityFor(tid, name, level, strong) ?: return@forEach
-                val previous = changed[tid]
-                if (previous?.applied == wanted) return@forEach
-
-                try {
-                    // Preserve the real starting value; never record a failed change.
-                    val original = previous?.original ?: Process.getThreadPriority(tid)
-                    Process.setThreadPriority(tid, wanted)
-                    changed[tid] = PriorityChange(original, wanted)
-                } catch (e: Exception) {
-                    if (previous == null) changed.remove(tid)
-                    Logger.warning(TAG, "Thread \"$name\" ($tid): priority $wanted was refused", e)
-                }
-            }
-        }
-        // Restore threads that are still alive but no longer match a managed game role.
-        // This also prevents a reused/renamed thread from keeping an old priority.
-        val stale = changed.keys.filter { tid ->
-            if (tid !in alive) return@filter true
-            priorityFor(tid, nameOf(tid), level, strong) == null
-        }
-        names.keys.retainAll(alive)
-        stale.forEach { tid ->
-            val previous = changed.remove(tid) ?: return@forEach
-            runCatching { Process.setThreadPriority(tid, previous.original) }
-        }
-    }
-
-    /** Restore each thread's exact priority from before this helper changed it. */
-    fun restore() = synchronized(lock) {
-        changed.forEach { (tid, change) ->
-            try {
-                Process.setThreadPriority(tid, change.original)
-            } catch (_: Exception) {
-                // The thread has ended.
-            }
-        }
-        changed.clear()
-    }
+    fun restore() = Unit
 }

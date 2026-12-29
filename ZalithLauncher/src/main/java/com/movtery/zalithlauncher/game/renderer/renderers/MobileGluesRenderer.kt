@@ -27,6 +27,7 @@ import com.movtery.zalithlauncher.game.renderer.config.rendererConfigSpec
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.utils.device.DeviceGpuInfo
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -252,9 +253,25 @@ object MobileGluesRenderer : ConfigurableRenderer {
 
     override fun getConfiguredEnv(config: ResolvedRendererConfig): Map<String, String> {
         val mgDir = File(PathManager.DIR_FILES_PRIVATE, "mobileglues")
-        writeMobileGluesConfig(mgDir, withFix(config.jsonFields))
+        // Mali-G68 profile: keep risky/driver-dependent paths off and enlarge the
+        // on-disk GLSL cache so returning to the same world recompiles fewer shaders.
+        // This does not force ANGLE, compute shaders, timer queries, DSA or FSR.
+        val gpuFields = if (DeviceGpuInfo.isMaliDetected()) withMaliSafeDefaults(config.jsonFields)
+            else config.jsonFields
+        writeMobileGluesConfig(mgDir, withFix(gpuFields))
         return config.environment + ("MG_DIR_PATH" to mgDir.absolutePath)
     }
+
+    private fun withMaliSafeDefaults(fields: Map<String, ConfigScalar>): Map<String, ConfigScalar> =
+        fields.toMutableMap().apply {
+            put("enableANGLE", ConfigScalar.IntValue(0))
+            put("enableNoError", ConfigScalar.IntValue(0))
+            put("enableExtComputeShader", ConfigScalar.BooleanValue(false))
+            put("enableExtTimerQuery", ConfigScalar.BooleanValue(false))
+            put("enableExtDirectStateAccess", ConfigScalar.BooleanValue(false))
+            put("maxGlslCacheSize", ConfigScalar.IntValue(128))
+            put("fsr1Setting", ConfigScalar.IntValue(0))
+        }
 
     /**
      * Plag "MobileGlues Fix". Sodium draws every chunk of a pass with one multi-draw call, and MobileGlues has several ways
