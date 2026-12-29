@@ -672,11 +672,35 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         TokitoThreadBoost.setForeground(true)
         FpsStabilizer.setForeground(true)
         TokitoStats.setForeground(true)
+        // Android can change the active display mode while another app, a permission
+        // sheet or the notification shade is on top. Restore the game's uncapped
+        // native FPS state and request the preferred display mode again on resume.
+        restoreGameDisplayAfterFocus()
         //the microphone permission may have been given while the game was paused
         voiceBridge?.update()
         withHandler { onResume() }
         CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_FOCUSED, 1)
         CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_HOVERED, 1)
+    }
+
+    /**
+     * Restores display policy after Android focus transitions. This requests the
+     * panel's selected/highest refresh mode only; it never sets a game FPS ceiling.
+     * Repeating after short delays handles Android applying a mode change
+     * asynchronously after returning from another Activity.
+     */
+    private fun restoreGameDisplayAfterFocus() {
+        fun restoreIfFocused() {
+            if (!hasWindowFocus()) return
+            // Clear any stale launcher/native cap left by an interrupted lifecycle.
+            ZLBridge.setFpsLimit(0)
+            fpsGovernor?.restart()
+            applyMaxRefreshRatePolicy()
+            clearSurfaceFrameRate()
+        }
+        restoreIfFocused()
+        window.decorView.postDelayed({ restoreIfFocused() }, 250L)
+        window.decorView.postDelayed({ restoreIfFocused() }, 750L)
     }
 
     override fun onPause() {
@@ -705,6 +729,14 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) {
             CallbackBridge.resetInputState()
+            // Do not let the always-on FPS monitor interpret Android overlays or
+            // another Activity as a real in-game performance collapse.
+            FpsStabilizer.setForeground(false)
+            TokitoThreadBoost.setForeground(false)
+        } else {
+            FpsStabilizer.setForeground(true)
+            TokitoThreadBoost.setForeground(true)
+            restoreGameDisplayAfterFocus()
         }
         CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_FOCUSED, if (hasFocus) 1 else 0)
     }
