@@ -24,8 +24,8 @@ val launcherUrl = project.findProperty("url_home") as? String ?: error("The \"ur
 val launcherBrand = project.findProperty("launcher_brand") as? String ?: "tokito"
 
 // Plag Launcher release version. Keep in sync with the published GitHub Release.
-val launcherVersionCode = 207
-//"r0.2.6-New-Year" is shown as "r0.2.6 New Year" (Brand.versionLabel); the hyphens keep the name of the APK and the JVM arguments free of spaces
+val launcherVersionCode = 208
+//"r0.2.7-2027" is shown as "r0.2.7 2027" (Brand.versionLabel); the hyphens keep the name of the APK and the JVM arguments free of spaces
 val launcherVersionName = "r0.2.7-2027"
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
