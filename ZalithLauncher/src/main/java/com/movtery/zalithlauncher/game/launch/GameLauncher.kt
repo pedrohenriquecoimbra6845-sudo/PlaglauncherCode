@@ -252,6 +252,17 @@ class GameLauncher(
         }
         envMap["ZALITH_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
 
+        // Plag: afinidade MAX inspirada na implementação do Cryogenic Launcher.
+        // Não há configuração de usuário: a política é aplicada automaticamente em toda inicialização.
+        val cpuAffinity = runCatching { com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.maxPlan() }
+            .getOrElse { com.movtery.zalithlauncher.tokito.TokitoCpuAffinity.Plan.empty("erro: ${it.message}") }
+        if (cpuAffinity.active) {
+            envMap.putAll(cpuAffinity.env())
+            appendInfo("CPU affinity MAX: ${cpuAffinity.description}")
+        } else {
+            appendInfo("CPU affinity MAX indisponível: ${cpuAffinity.description}")
+        }
+
         //lwjgl3ify 实例：注入 XDG 数据目录兜底，避免其向不存在的 ~/.local/share
         //写桌面快捷方式时抛出异常杀死 RFB 主线程，导致游戏静默退出
         if (File(version.getGameDir(), "config/lwjgl3ify.cfg").isFile()) {

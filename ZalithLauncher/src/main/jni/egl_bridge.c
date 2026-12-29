@@ -228,7 +228,11 @@ static JNIEnv *get_attached_env_for_renderer(JavaVM *jvm) {
     return jvm_env;
 }
 
+void plag_affinity_mark_render_thread(void);
+
 EXTERNAL_API int pojavInit() {
+    // Plag: identifica a thread GLFW/renderização para a política MAX do Cryogenic.
+    plag_affinity_mark_render_thread();
     pojav_environ->glfwThreadVmEnv = get_attached_env_for_renderer(pojav_environ->runtimeJavaVMPtr);
     if (pojav_environ->glfwThreadVmEnv == NULL) {
         printf("Failed to attach Java-side JNIEnv to GLFW thread\n");
