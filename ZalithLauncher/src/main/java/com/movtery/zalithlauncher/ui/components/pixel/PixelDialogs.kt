@@ -20,6 +20,19 @@
 package com.movtery.zalithlauncher.ui.components.pixel
 
 import com.movtery.zalithlauncher.ui.components.PlagOverlayOpenSound
+import android.os.Build
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -134,6 +147,47 @@ fun PixelTheme(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Plag Launcher: the window of an overlay covers the whole screen, also behind the bars and the notch. Without this the
+ * window of a dialog skips the side of the notch (landscape): the dim stops short of the wall and the window does not
+ * stay in the middle of the screen. [full] = the window also takes the whole size (dialogs that are not wrap-content).
+ */
+@Composable
+fun PlagDialogWindow(full: Boolean) {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        if (full) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (Build.VERSION.SDK_INT >= 28) {
+            val mode = if (Build.VERSION.SDK_INT >= 30) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            val attrs = window.attributes
+            if (attrs.layoutInDisplayCutoutMode != mode) {
+                attrs.layoutInDisplayCutoutMode = mode
+                window.attributes = attrs
+            }
+        }
+    }
+}
+
+/**
+ * Keeps the content of a window away from the bars, the notch and the keyboard. The same room on both sides, so what is
+ * inside stays in the middle of the screen.
+ */
+@Composable
+fun Modifier.plagSafeInsets(): Modifier {
+    val insets = WindowInsets.safeDrawing
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val side = with(density) { maxOf(insets.getLeft(density, direction), insets.getRight(density, direction)).toDp() }
+    return this
+        .windowInsetsPadding(insets.only(WindowInsetsSides.Vertical))
+        .padding(horizontal = side)
+}
+
 /** Room that the glow of a window needs around it */
 private val GlowRoom = 8.dp
 
@@ -167,24 +221,30 @@ private fun NeonDialogShell(
     PlagOverlayOpenSound()
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = backPress, usePlatformDefaultWidth = false)
+        properties = DialogProperties(dismissOnBackPress = backPress, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        PlagDialogWindow(full = true)
         PixelTheme {
+          Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(dismissOnOutside) {
+                    if (dismissOnOutside) detectTapGestures { onDismiss() }
+                }
+          ) {
+            //the glow of the corners belongs to Neon and PlagPunk; the other layouts only dim what is behind
+            val style = AllSettings.launcherStyle.state
+            if (style == LauncherStyle.NEON || style == LauncherStyle.PLAGPUNK) {
+                NeonBackdrop(modifier = Modifier.matchParentSize())
+            }
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(dismissOnOutside) {
-                        if (dismissOnOutside) detectTapGestures { onDismiss() }
-                    }
+                    .plagSafeInsets()
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val availableHeight = maxHeight
-                //the glow of the corners belongs to Neon and PlagPunk; the other layouts only dim what is behind
-                val style = AllSettings.launcherStyle.state
-                if (style == LauncherStyle.NEON || style == LauncherStyle.PLAGPUNK) {
-                    NeonBackdrop(modifier = Modifier.matchParentSize())
-                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     DialogPanel(
                         modifier = Modifier
@@ -227,6 +287,7 @@ private fun NeonDialogShell(
                     }
                 }
             }
+          }
         }
     }
 }
@@ -359,7 +420,18 @@ fun PixelAwareDialog(
     content: @Composable () -> Unit
 ) {
     PlagOverlayOpenSound()
-    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-        PixelTheme(content)
+    //the window covers the whole screen (also behind the notch), so the dim reaches the walls and the window is centered
+    val wholeScreen = DialogProperties(
+        dismissOnBackPress = properties.dismissOnBackPress,
+        dismissOnClickOutside = properties.dismissOnClickOutside,
+        securePolicy = properties.securePolicy,
+        usePlatformDefaultWidth = properties.usePlatformDefaultWidth,
+        decorFitsSystemWindows = false
+    )
+    Dialog(onDismissRequest = onDismissRequest, properties = wholeScreen) {
+        PlagDialogWindow(full = false)
+        PixelTheme {
+            Box(modifier = Modifier.plagSafeInsets()) { content() }
+        }
     }
 }

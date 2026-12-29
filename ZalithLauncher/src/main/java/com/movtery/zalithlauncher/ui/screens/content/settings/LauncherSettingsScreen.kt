@@ -260,16 +260,16 @@ fun LauncherSettingsScreen(
                 }
             }
 
-            if (overlayOpen) androidx.compose.material3.AlertDialog(
+            if (overlayOpen) com.movtery.zalithlauncher.ui.components.pixel.PixelTheme { androidx.compose.material3.AlertDialog(
                 modifier = Modifier.widthIn(min = 320.dp, max = 1040.dp),
-                properties = DialogProperties(usePlatformDefaultWidth = false),
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
                 onDismissRequest = { overlayOpen = false },
                 shape = MaterialTheme.shapes.extraLarge,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 textContentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 8.dp,
-                title = { Text(selectedSection, style = MaterialTheme.typography.titleLarge) },
+                title = { com.movtery.zalithlauncher.ui.components.pixel.PlagDialogWindow(full = false); Text(selectedSection, style = MaterialTheme.typography.titleLarge) },
                 text = {
                     Box(Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 760.dp)) {
                         AnimatedColumn(
@@ -841,7 +841,7 @@ fun LauncherSettingsScreen(
                 confirmButton = {
                     Button(onClick = { overlayOpen = false }) { Text("Fechar") }
                 }
-            )
+            ) }
 
         }
     }

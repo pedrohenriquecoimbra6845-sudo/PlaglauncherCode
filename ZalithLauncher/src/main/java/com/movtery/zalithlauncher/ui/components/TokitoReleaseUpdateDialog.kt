@@ -3,6 +3,7 @@
  */
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,8 +41,7 @@ fun TokitoReleaseUpdateDialog(
     val downloadAsset = release.assets.firstOrNull { it.fileName.endsWith(".apk", ignoreCase = true) }
         ?: release.assets.firstOrNull()
 
-    PlagOverlayOpenSound()
-    Dialog(onDismissRequest = onDismiss) {
+    PixelAwareDialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),

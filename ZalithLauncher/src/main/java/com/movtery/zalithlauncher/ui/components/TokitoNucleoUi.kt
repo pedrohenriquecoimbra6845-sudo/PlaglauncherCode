@@ -47,9 +47,11 @@ fun TokitoPlagModsDialog(versions: List<Version>, onDismiss: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val selected = targets.firstOrNull { it.version.getVersionName() == selectedName }
 
+    com.movtery.zalithlauncher.ui.components.pixel.PixelTheme {
     AlertDialog(
+        properties = androidx.compose.ui.window.DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.tokito_main_item_nucleo), fontWeight = FontWeight.Bold) },
+        title = { com.movtery.zalithlauncher.ui.components.pixel.PlagDialogWindow(full = false); Text(stringResource(R.string.tokito_main_item_nucleo), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.plagmods_intro), style = MaterialTheme.typography.bodySmall)
@@ -106,6 +108,7 @@ fun TokitoPlagModsDialog(versions: List<Version>, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.generic_close)) } }
     )
+    }
 }
 
 private fun plagModsTarget(version: Version): PlagModsTarget? = runCatching {

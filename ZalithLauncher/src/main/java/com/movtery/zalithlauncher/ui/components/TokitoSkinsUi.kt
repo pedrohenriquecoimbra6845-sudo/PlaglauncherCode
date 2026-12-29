@@ -19,6 +19,7 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog
 import com.movtery.zalithlauncher.ui.theme.PlagCorners
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -219,8 +220,7 @@ fun TokitoSkinsDialog(onDismiss: () -> Unit, forAccount: Account? = null) {
     val local = current?.isLocalAccount() == true
 
     //r0.2.5: a wide window with two sides: the skin and the shortcuts on one side, the options on the other
-    PlagOverlayOpenSound()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    PixelAwareDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

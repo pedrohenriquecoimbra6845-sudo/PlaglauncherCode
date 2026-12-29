@@ -6,6 +6,7 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog
 import android.annotation.SuppressLint
 import android.graphics.BitmapFactory
 import android.webkit.WebResourceRequest
@@ -115,8 +116,7 @@ fun SkinSiteWindow(title: String, url: String, onDismiss: () -> Unit) {
         }
     }
 
-    PlagOverlayOpenSound()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    PixelAwareDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

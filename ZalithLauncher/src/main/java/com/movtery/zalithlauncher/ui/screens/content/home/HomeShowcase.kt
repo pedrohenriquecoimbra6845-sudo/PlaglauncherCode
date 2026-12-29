@@ -6,7 +6,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
-import com.movtery.zalithlauncher.ui.components.PlagOverlayOpenSound
+import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -475,8 +475,7 @@ private fun SocialDialog(onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
     val shape = CutCornerShape(topStart = 22.dp, bottomEnd = 22.dp)
-    PlagOverlayOpenSound()
-    Dialog(onDismissRequest = onDismiss) {
+    PixelAwareDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)

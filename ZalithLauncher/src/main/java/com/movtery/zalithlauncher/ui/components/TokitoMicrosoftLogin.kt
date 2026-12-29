@@ -6,6 +6,7 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.components.pixel.PixelAwareDialog
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.WebView
@@ -112,8 +113,7 @@ fun MicrosoftLoginOverlay() {
     var loading by remember { mutableStateOf(true) }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
-    PlagOverlayOpenSound()
-    Dialog(
+    PixelAwareDialog(
         onDismissRequest = { TokitoMicrosoftLogin.close() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
