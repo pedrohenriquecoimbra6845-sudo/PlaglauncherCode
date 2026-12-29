@@ -96,6 +96,8 @@ fun PlagNewYearGlowLayer(modifier: Modifier = Modifier) {
 /** Settings card of the New Year layout: the countdown until it is released, the switch and the color of the glow */
 @Composable
 fun PlagNewYearLayoutCard(modifier: Modifier = Modifier) {
+    //the New Year layout is only for the administrator: nobody else even sees the card
+    if (!com.movtery.zalithlauncher.tokito.PlagRelease.adminNow()) return
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {

@@ -129,15 +129,21 @@ internal fun TokitoSideRail(
     } else {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
     }
-    Row(modifier = modifier, verticalAlignment = Alignment.Top) {
+    //the rail is always in the exact middle of the screen: the name of the edition (left corner) does not push it
+    val brandOn = com.movtery.zalithlauncher.tokito.PlagRelease.openNow()
+    Box(modifier = modifier) {
     //the name of the edition at the top left corner (after the back arrow); touching it changes the edition
-    if (com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) {
-        androidx.compose.foundation.layout.Spacer(Modifier.width(50.dp))
-        PlagEditionBrand()
-        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+    if (brandOn) {
+        Row(modifier = Modifier.align(Alignment.TopStart)) {
+            androidx.compose.foundation.layout.Spacer(Modifier.width(50.dp))
+            PlagEditionBrand()
+        }
     }
     Column(
-        modifier = Modifier.weight(1f),
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .padding(horizontal = if (brandOn) 165.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
@@ -262,11 +268,14 @@ internal fun TokitoBottomDock(
     changeExpandedState: () -> Unit,
 ) {
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
-    Row(
-        modifier = modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+    //three fixed places: the launcher at the left, the buttons in the exact middle of the screen, the rest at the right.
+    //Nothing that changes (the title, the tasks bar, the digits of the FPS) moves the middle.
+    Box(modifier = modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+      Row(
+        modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.34f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+      ) {
         //first square: the launcher
         Row(
             modifier = Modifier
@@ -340,11 +349,12 @@ internal fun TokitoBottomDock(
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+      }
 
         //middle square: only the icons of Summer and Rest, then the FPS and the clock
         Row(
             modifier = Modifier
+                .align(Alignment.Center)
                 .dockSquare()
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -368,14 +378,18 @@ internal fun TokitoBottomDock(
                 )
             }
             Spacer(modifier = Modifier.width(6.dp))
-            PlagDockFps()
-            Spacer(modifier = Modifier.width(14.dp))
-            PlagDockClock()
+            //fixed widths: the digits that change do not move the buttons
+            Box(modifier = Modifier.width(66.dp), contentAlignment = Alignment.Center) { PlagDockFps() }
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(modifier = Modifier.width(46.dp), contentAlignment = Alignment.Center) { PlagDockClock() }
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
+      Row(
+        modifier = Modifier.align(Alignment.CenterEnd),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
         AnimatedVisibility(
             visible = !(isTasksExpanded || taskRunning),
             enter = slideInVertically(
@@ -417,6 +431,7 @@ internal fun TokitoBottomDock(
                 )
             }
         }
+      }
     }
 }
 

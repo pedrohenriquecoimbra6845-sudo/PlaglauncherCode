@@ -33,6 +33,13 @@ object PlagRelease {
     /** The news are visible: the countdown ended, or the administrator is the current account */
     fun open(): Boolean = released() || isAdmin()
 
+    /** Only the administrator is playing (it recomposes when the current account changes) */
+    @Composable
+    fun adminNow(): Boolean {
+        val account by AccountsManager.currentAccountFlow.collectAsState()
+        return PlagRoles.isAdmin(account?.username)
+    }
+
     /** Same as [open], and it recomposes when the current account changes */
     @Composable
     fun openNow(): Boolean {
