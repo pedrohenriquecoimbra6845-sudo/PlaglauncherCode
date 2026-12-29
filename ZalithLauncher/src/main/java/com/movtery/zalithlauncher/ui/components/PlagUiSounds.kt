@@ -11,11 +11,10 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.AllSettings
 
 /**
- * The sounds of the launcher that are real recordings, put here at the request of the owner of the project:
- * two sounds for the change of page. The owner says they come from Brawl Stars (Supercell): the rights belong to
- * their owners (see the credits in the README). They follow the switch "Sons de página e de ranking" of the settings.
- *
- * The ranks have no sound: the owner asked to take it out.
+ * The two sounds of the launcher that are real recordings, put here at the request of the owner of the project:
+ * a page that opens and a page that closes (they also play when an overlay window opens).
+ * They come from Brawl Stars (Supercell): the rights belong to their owners (see the credits in the README).
+ * They follow the switch "Sons de página" of the settings. The rank cards have no sound.
  */
 object PlagUiSounds {
     private const val PAGE_IN = 0
@@ -47,15 +46,6 @@ object PlagUiSounds {
     fun preload(context: Context) {
         runCatching { ensure(context) }
     }
-
-    /** The ranks have no sound and no voice now; kept so the rank screens do not change */
-    @Suppress("UNUSED_PARAMETER")
-    fun preloadVoice(context: Context) = Unit
-
-    fun releaseVoice() = Unit
-
-    @Suppress("UNUSED_PARAMETER")
-    fun rank(context: Context, tier: Int) = Unit
 
     private fun play(context: Context, index: Int, volume: Float) {
         if (!AllSettings.plagUiSounds.getValue()) return

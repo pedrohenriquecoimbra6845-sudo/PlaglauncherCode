@@ -116,11 +116,6 @@ fun PlagTopDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     //the first version kept one color and one photo for everybody: they go to the account in use (once)
     remember(current?.uniqueUUID) { PlagCardPrefs.migrate(PlagCardPrefs.open(context), current?.uniqueUUID) }
-    //the voice of the phone (it says the name of the rank in English) only runs while this window is open
-    DisposableEffect(Unit) {
-        PlagUiSounds.preloadVoice(context)
-        onDispose { PlagUiSounds.releaseVoice() }
-    }
     //the first time: asks if the player wants to be in the Top online (nothing is sent before the answer)
     var askTop by remember { mutableStateOf(!AllSettings.plagTopOnlineAsked.getValue()) }
     if (askTop) {
@@ -395,7 +390,6 @@ private fun TopRanking(modifier: Modifier, onSelect: (Account) -> Unit, onDismis
                         modifier = Modifier.weight(1f),
                         onClick = {
                             pickedTier = index
-                            PlagUiSounds.rank(context, index)
                         }
                     )
                 }

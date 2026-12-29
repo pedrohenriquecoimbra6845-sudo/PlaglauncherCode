@@ -52,7 +52,8 @@ enum class LogState(val value: Boolean) {
 }
 
 fun mutableStateOfLog(): MutableState<LogState> {
-    // r0.1.9: keep the live game log visible by default; the player can close it
-    // from the log panel at any time. SHOW_BEFORE_LOADING remains available to callers.
-    return mutableStateOf(SHOW)
+    // Plag: the log no longer opens by itself when the game starts. It only shows (until the game renders)
+    // if the player turned on "Automatically show logs" in the settings; the log panel in the game still opens it by hand.
+    val automatic = runCatching { com.movtery.zalithlauncher.setting.AllSettings.showLogAutomatic.getValue() }.getOrDefault(false)
+    return mutableStateOf(if (automatic) SHOW_BEFORE_LOADING else CLOSE)
 }
