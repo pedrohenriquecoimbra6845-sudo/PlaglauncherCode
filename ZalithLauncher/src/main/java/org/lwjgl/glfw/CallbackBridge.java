@@ -189,9 +189,11 @@ public class CallbackBridge {
         mouseY = y;
         deltaX = 0f;
         deltaY = 0f;
-        nativeSendCursorPos(mouseX, mouseY);
-        if (!isSdlInputActive()) return;
-        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, false);
+        if (isSdlInputActive()) {
+            SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, false);
+        } else {
+            nativeSendCursorPos(mouseX, mouseY);
+        }
     }
 
     public static void sendCursorDelta(float x, float y) {
@@ -199,26 +201,31 @@ public class CallbackBridge {
         deltaY = y;
         mouseX += x;
         mouseY += y;
-        nativeSendCursorPos(mouseX, mouseY);
-        if (!isSdlInputActive()) return;
-        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, true);
+        if (isSdlInputActive()) {
+            SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, true);
+        } else {
+            nativeSendCursorPos(mouseX, mouseY);
+        }
     }
 
     public static void sendKeycode(int keycode, char keychar, int scancode, int modifiers, boolean isDown) {
-        if (keycode > LwjglGlfwKeycode.GLFW_KEY_UNKNOWN && keycode <= LwjglGlfwKeycode.GLFW_KEY_LAST) {
-            nativeSendKey(keycode, scancode, isDown ? 1 : 0, modifiers);
+        if (!isSdlInputActive()) {
+            if (keycode > LwjglGlfwKeycode.GLFW_KEY_UNKNOWN && keycode <= LwjglGlfwKeycode.GLFW_KEY_LAST) {
+                nativeSendKey(keycode, scancode, isDown ? 1 : 0, modifiers);
+            }
+            if (isDown && !Character.isISOControl(keychar)) {
+                nativeSendCharMods(keychar, modifiers);
+                nativeSendChar(keychar);
+            }
+            return;
         }
-        if (isDown && !Character.isISOControl(keychar)) {
-            nativeSendCharMods(keychar, modifiers);
-            nativeSendChar(keychar);
-        }
-        if (!isSdlInputActive()) return;
+
         int androidKeycode = EfficientAndroidLWJGLKeycode.getSdlAndroidKeycode(keycode);
         if (androidKeycode == KeyEvent.KEYCODE_UNKNOWN) return;
         try {
             if (isDown) {
                 SDLActivity.onNativeKeyDown(androidKeycode);
-                // 游戏只在 SDL_EVENT_TEXT_INPUT 里插入字符，仅 KEYDOWN 不会有任何输入
+                // SDL text input is separate from key events.
                 if (isTextEventChar(keychar, modifiers) && SDLActivity.isSDLTextInputActive()) {
                     SDLActivity.onNativeTextInput(String.valueOf(keychar));
                 }
@@ -235,12 +242,14 @@ public class CallbackBridge {
     }
 
     public static void sendChar(char keychar, int modifiers){
-        nativeSendCharMods(keychar, modifiers);
-        nativeSendChar(keychar);
-        if (!isSdlInputActive()) return;
-        //输入法字符只能以 SDL 文本输入形式进入游戏，不能合成按键事件触发绑定
-        if (isTextEventChar(keychar, modifiers) && SDLActivity.isSDLTextInputActive()) {
-            SDLActivity.onNativeTextInput(String.valueOf(keychar));
+        if (isSdlInputActive()) {
+            // IME text must enter SDL as text, not as a synthetic key binding.
+            if (isTextEventChar(keychar, modifiers) && SDLActivity.isSDLTextInputActive()) {
+                SDLActivity.onNativeTextInput(String.valueOf(keychar));
+            }
+        } else {
+            nativeSendCharMods(keychar, modifiers);
+            nativeSendChar(keychar);
         }
     }
 
@@ -266,10 +275,11 @@ public class CallbackBridge {
     }
 
     public static void sendMouseKeycode(int button, int modifiers, boolean isDown) {
-        // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
-        nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
-        // SDL 输入双路（按键状态累积后一次性上报，SDL 需要 MotionEvent.getButtonState()）
-        if (!isSdlInputActive()) return;
+        if (!isSdlInputActive()) {
+            nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
+            return;
+        }
+
         int aKey = -1;
         switch (button) {
             case LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT:
@@ -281,7 +291,6 @@ public class CallbackBridge {
             case LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_MIDDLE:
                 aKey = MotionEvent.BUTTON_TERTIARY;
                 break;
-            // Yes, back and forward are flipped, for some reason it's just flipped on SDL, don't ask
             case LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_5:
                 aKey = MotionEvent.BUTTON_BACK;
                 break;
@@ -295,7 +304,9 @@ public class CallbackBridge {
             } else {
                 sMouseButtonState &= ~aKey;
             }
-            SDLActivity.onNativeMouse(sMouseButtonState, isDown ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, mouseX, mouseY, false);
+            SDLActivity.onNativeMouse(sMouseButtonState,
+                    isDown ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP,
+                    mouseX, mouseY, false);
         }
     }
 
@@ -305,10 +316,11 @@ public class CallbackBridge {
     }
     
     public static void sendScroll(double xoffset, double yoffset) {
-        nativeSendScroll(xoffset, yoffset);
-        // SDL 输入双路
-        if (!isSdlInputActive()) return;
-        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, (float) xoffset, (float) yoffset, false);
+        if (isSdlInputActive()) {
+            SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, (float) xoffset, (float) yoffset, false);
+        } else {
+            nativeSendScroll(xoffset, yoffset);
+        }
     }
 
     public static void sendUpdateWindowSize(int w, int h) {
