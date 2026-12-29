@@ -161,6 +161,32 @@ internal fun TokitoSideRail(
                 TokitoDestination.entries.forEach { destination ->
                     TokitoRailEntry(destination, selected, onSelect)
                 }
+                if (com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) {
+                    val rustShape = com.movtery.zalithlauncher.ui.theme.launcherButtonShape(MaterialTheme.shapes.small)
+                    Row(
+                        modifier = Modifier.clip(rustShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.42f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f), rustShape)
+                            .clickable { com.movtery.zalithlauncher.ui.screens.main.PlagEdition.rust = true }
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(17.dp),
+                            painter = painterResource(R.drawable.ic_sports_esports_filled),
+                            contentDescription = "Rust Edition",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Rust Edition",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
             Text(
                 text = "Ocultar",

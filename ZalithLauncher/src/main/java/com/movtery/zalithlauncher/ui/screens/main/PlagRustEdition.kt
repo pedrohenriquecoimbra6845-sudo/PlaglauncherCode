@@ -134,7 +134,8 @@ fun PlagRustEditionScreen(modifier: Modifier = Modifier, openLink: (String) -> U
                     .weight(1f)
                     .widthIn(max = 720.dp)
                     .clip(panelShape)
-                    .tokitoPanel(shape = panelShape, tint = MaterialTheme.colorScheme.surfaceContainerLow)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f), panelShape)
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 6.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -163,8 +164,8 @@ private fun RustRailEntry(label: String, icon: Int, active: Boolean, onClick: ()
     Row(
         modifier = Modifier
             .clip(shape)
-            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent)
-            .plagButtonSurface(shape = shape, selected = active)
+            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.42f))
+            .border(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -181,7 +182,8 @@ private fun RustPanelBox(modifier: Modifier = Modifier, content: @Composable () 
     Box(
         modifier = modifier
             .clip(shape)
-            .tokitoPanel(shape = shape, tint = MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f), shape)
             .padding(12.dp)
     ) { content() }
 }
