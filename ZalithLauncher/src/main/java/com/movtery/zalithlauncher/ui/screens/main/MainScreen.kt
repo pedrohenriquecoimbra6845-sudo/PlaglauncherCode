@@ -263,6 +263,8 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
+        //New Year layout: the glow that rises behind the screens (nothing is drawn before 2027 or while it is off)
+        com.movtery.zalithlauncher.ui.components.PlagNewYearGlowLayer()
         Column(
             modifier = Modifier
                 .fillMaxSize()

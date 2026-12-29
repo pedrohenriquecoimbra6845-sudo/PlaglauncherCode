@@ -648,11 +648,12 @@ fun LauncherSettingsScreen(
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
-                                            position = CardPosition.Bottom,
+                                            position = CardPosition.Middle,
                                             unit = AllSettings.plagNickLockOnline,
                                             title = stringResource(R.string.plag_nick_lock_title),
                                             summary = stringResource(R.string.plag_nick_lock_summary)
                                         )
+                                        com.movtery.zalithlauncher.ui.components.PlagNewYearLayoutCard(Modifier.fillMaxWidth())
                                     }
                                 }
                                 "Gráficos" -> {

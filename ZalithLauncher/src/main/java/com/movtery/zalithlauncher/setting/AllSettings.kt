@@ -1394,6 +1394,10 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: the tab "Arraste: Rust em Ano Novo" on the right side of the Java Edition home */
     val plagRustSideTab = boolSetting("plagRustSideTab", true)
 
+    /** Plag Launcher: the New Year layout (released only when the countdown to 2027 ends) and the hue of its glow (0..360) */
+    val plagNyLayout = boolSetting("plagNyLayout", false)
+    val plagNyHue = intSetting("plagNyHue", 45, 0..360)
+
     /**
      * Plag Launcher r0.2.4 (Performance): "FPS Estável". There is no FPS limit: it learns the band of 10 FPS where the phone plays
      * (for example 120 to 130) and, when the FPS falls under the floor of the band, reinforces the priority of the game threads and

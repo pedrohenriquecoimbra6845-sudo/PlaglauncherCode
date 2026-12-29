@@ -166,6 +166,9 @@ fun Modifier.plagButtonSurface(
         com.movtery.zalithlauncher.setting.LauncherButtonBackground.SOLID -> customColor
         else -> Color.Transparent
     }
+    //New Year layout: glowing edge on the button (the color depends on where the button is, so some have other gradients)
+    val newYear = com.movtery.zalithlauncher.tokito.PlagNewYearLayout.enabled()
+    val newYearKey = if (newYear) androidx.compose.runtime.currentCompositeKeyHash else 0
     return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val stroke = strokeWidth.toPx()
@@ -208,6 +211,48 @@ fun Modifier.plagButtonSurface(
                         style = Stroke(width = stroke)
                     )
                 }
+            }
+            if (newYear) drawNewYearGlow(outline, stroke, newYearKey)
+        }
+    }
+}
+
+/** The glowing gradient edge of a button of the New Year layout and, for very few buttons, a small firework */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNewYearGlow(
+    outline: androidx.compose.ui.graphics.Outline,
+    stroke: Float,
+    keyHash: Int
+) {
+    val layout = com.movtery.zalithlauncher.tokito.PlagNewYearLayout
+    val t = layout.timeMs / 1000f
+    val (a, b) = layout.palette(keyHash)
+    val w = size.width.coerceAtLeast(1f)
+    val shift = (t * 0.35f) % 1f
+    val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+        colors = listOf(a, b, a),
+        start = androidx.compose.ui.geometry.Offset(-w + shift * 2f * w, 0f),
+        end = androidx.compose.ui.geometry.Offset(shift * 2f * w, size.height)
+    )
+    drawOutline(outline = outline, brush = brush, alpha = 0.22f, style = Stroke(width = stroke * 4f))
+    drawOutline(outline = outline, brush = brush, alpha = 0.95f, style = Stroke(width = stroke * 1.2f))
+    if (layout.hasFireworks(keyHash)) {
+        val period = 2.4f + Math.floorMod(keyHash, 5) * 0.3f
+        val f = ((t + Math.floorMod(keyHash, 7) * 0.37f) % period) / period
+        if (f < 0.8f) {
+            val p = f / 0.8f
+            val center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f)
+            val reach = size.minDimension * 0.9f * (0.25f + 0.75f * p)
+            for (k in 0 until 14) {
+                val angle = k * 2f * Math.PI.toFloat() / 14f
+                drawCircle(
+                    color = if (k % 2 == 0) a else b,
+                    radius = 2.4f * (1f - p) + 0.7f,
+                    center = androidx.compose.ui.geometry.Offset(
+                        center.x + kotlin.math.cos(angle) * reach * 1.6f,
+                        center.y + kotlin.math.sin(angle) * reach
+                    ),
+                    alpha = (1f - p)
+                )
             }
         }
     }
