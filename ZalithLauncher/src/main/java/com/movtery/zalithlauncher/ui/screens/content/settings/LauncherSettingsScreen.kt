@@ -653,6 +653,7 @@ fun LauncherSettingsScreen(
                                             title = stringResource(R.string.plag_nick_lock_title),
                                             summary = stringResource(R.string.plag_nick_lock_summary)
                                         )
+                                        //the card shows the countdown to everybody; the switch stays locked until it ends (admin: open)
                                         com.movtery.zalithlauncher.ui.components.PlagNewYearLayoutCard(Modifier.fillMaxWidth())
                                     }
                                 }

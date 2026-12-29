@@ -66,6 +66,10 @@ import org.json.JSONObject
 object PlagEdition {
     /** true while the Rust Edition screen is open (starts there only if the player chose it in Ajustes) */
     var rust by mutableStateOf(runCatching { AllSettings.plagRustStartHere.getValue() }.getOrDefault(false))
+
+    /** The Rust Edition screen is on screen (it also needs the news to be released) */
+    @androidx.compose.runtime.Composable
+    fun showing(): Boolean = rust && com.movtery.zalithlauncher.tokito.PlagRelease.openNow()
 }
 
 private const val TORCH_PAGE = "https://f-droid.org/en/packages/com.torchclient.game/"
@@ -79,6 +83,8 @@ private const val HORIZON_API = "https://api.github.com/repos/Vasysik/horizon-an
  */
 @Composable
 fun PlagEditionBrand(modifier: Modifier = Modifier) {
+    //a news of the r0.2.7: only after the countdown (or for the administrator)
+    if (!com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) return
     Box(
         modifier = modifier
             .height(38.dp)

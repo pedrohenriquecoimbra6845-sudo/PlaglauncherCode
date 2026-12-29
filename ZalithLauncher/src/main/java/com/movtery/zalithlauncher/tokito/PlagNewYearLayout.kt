@@ -26,7 +26,7 @@ object PlagNewYearLayout {
         }.timeInMillis
     }
 
-    fun unlocked(now: Long = System.currentTimeMillis()): Boolean = now >= unlockAt
+    fun unlocked(now: Long = System.currentTimeMillis()): Boolean = now >= unlockAt || PlagRelease.isAdmin()
 
     /** The layout is on: released by the date AND chosen by the player */
     fun enabled(): Boolean = AllSettings.plagNyLayout.state && unlocked()

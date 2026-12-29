@@ -69,6 +69,7 @@ private val Gold = Color(0xFFFFD54A)
 @Composable
 fun PlagRustSideTab(modifier: Modifier = Modifier) {
     if (!com.movtery.zalithlauncher.setting.AllSettings.plagRustSideTab.state) return
+    if (!com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) return
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
