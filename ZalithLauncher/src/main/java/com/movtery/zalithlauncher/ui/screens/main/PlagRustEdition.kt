@@ -266,6 +266,7 @@ private fun RustHome(openLink: (String) -> Unit, onDownload: () -> Unit) {
             RustPanelBox(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 15.sp)
+                    RustPlayButton(onNeedDownload = onDownload)
                     Text(
                         "Cliente de Minecraft escrito em Rust, sem Java. No Android o Torch Client é o que existe: celular de 64 bits, Android 9 ou mais novo. O botão leva ao Baixar, que baixa o APK do F-Droid aqui dentro e abre o instalador.",
                         fontSize = 12.sp
@@ -328,6 +329,7 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Minecraft Rust Edition (Torch Client)", fontWeight = FontWeight.Black, fontSize = 14.sp)
             Text("Versão no F-Droid: " + (versions?.torch?.firstOrNull()?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."), fontSize = 12.sp)
+            RustPlayButton(onNeedDownload = null)
             Text("Android 9+, 64 bits. O APK vem direto do F-Droid, assinado por ele; o Android confere a assinatura ao instalar.", fontSize = 12.sp)
             val torch = versions?.torch?.firstOrNull()
             RustApkDownload("Baixar e instalar", torch?.downloadUrl, "torch-client-" + (torch?.title ?: "f-droid"))

@@ -248,6 +248,8 @@
         </provider>
     </application>
     <queries>
+        <!-- Plag Launcher (Rust Edition, administrator): to see if Minecraft Rust Edition (Torch Client) is installed and open it -->
+        <package android:name="com.torchclient.game"/>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
         <package android:name="com.discord"/>
         <package android:name="tv.twitch.android.app"/>

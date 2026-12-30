@@ -170,3 +170,53 @@ private fun installApk(context: Context, file: File): String? {
         "Não consegui abrir o instalador: ${e.message ?: "erro"}"
     }
 }
+
+private const val TORCH_PACKAGE = "com.torchclient.game"
+
+/** The version of Torch Client that is installed on the phone, or null when it is not installed */
+private fun installedTorchVersion(context: Context): String? = try {
+    context.packageManager.getPackageInfo(TORCH_PACKAGE, 0).versionName ?: "?"
+} catch (_: Exception) {
+    null
+}
+
+/**
+ * "Jogar" of the Rust Edition: opens Minecraft Rust Edition (Torch Client) from the launcher with one touch. When it is not
+ * installed yet, the same button takes the player to the download. It is checked again every time the launcher comes back to
+ * the front (after the Android installer closes).
+ */
+@Composable
+internal fun RustPlayButton(onNeedDownload: (() -> Unit)?) {
+    val context = LocalContext.current
+    var version by remember { mutableStateOf(installedTorchVersion(context)) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) version = installedTorchVersion(context)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    var note by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (version != null) {
+            Text("Minecraft Rust Edition instalado (versão $version).", fontSize = 12.sp)
+            RustActionButton("Jogar Minecraft Rust Edition") {
+                val intent = context.packageManager.getLaunchIntentForPackage(TORCH_PACKAGE)
+                if (intent == null) {
+                    note = "Não consegui abrir o Torch Client."
+                } else {
+                    try {
+                        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (e: Exception) {
+                        note = "Não consegui abrir o Torch Client: ${e.message ?: "erro"}"
+                    }
+                }
+            }
+        } else if (onNeedDownload != null) {
+            Text("Minecraft Rust Edition ainda não está instalado neste celular.", fontSize = 12.sp)
+            RustActionButton("Baixar e instalar para jogar", onNeedDownload)
+        }
+        note?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
