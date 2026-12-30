@@ -232,11 +232,13 @@ internal fun LoadingSkinWalker(
     modifier: Modifier = Modifier,
     turn: () -> Float = { 0f },
     stride: Float = 1f,
-    wave: Boolean = false
+    wave: Boolean = false,
+    /** The cape (the picture of the cape file, 64x32 or bigger): it is seen when the model turns its back */
+    cape: ImageBitmap? = null
 ) {
     val parts = remember(skin) { buildParts(skin.slim, skin.legacy) }
     Canvas(modifier = modifier) {
-        drawSkinModel(skin, parts, clock.longValue, turn(), stride, wave)
+        drawSkinModel(skin, parts, clock.longValue, turn(), stride, wave, cape)
     }
 }
 
@@ -246,7 +248,8 @@ private fun DrawScope.drawSkinModel(
     timeMs: Long,
     bodyTurn: Float,
     stride: Float,
-    wave: Boolean
+    wave: Boolean,
+    cape: ImageBitmap? = null
 ) {
     //the model is 32 units tall (35 with the bounce) and about 17 wide when it looks at the viewer
     //(a raised arm needs more room at the side)
@@ -269,6 +272,39 @@ private fun DrawScope.drawSkinModel(
     )
     for (part in sorted) {
         drawPart(skin, part, bodyTurn, headTurn, unit, centerX, ground, lift, swing, raised)
+    }
+    //the cape hangs behind the body: it only shows when the model turns its back to the viewer
+    if (cape != null) drawCape(cape, bodyTurn, unit, centerX, ground, lift, seconds)
+}
+
+/** The outer face of the cape (10x16 pixels at 1,1 of the cape file), as wide as the model's back times |cos| */
+private fun DrawScope.drawCape(
+    cape: ImageBitmap,
+    bodyTurn: Float,
+    unit: Float,
+    centerX: Float,
+    ground: Float,
+    lift: Float,
+    seconds: Float
+) {
+    val cosT = cos(bodyTurn)
+    if (cosT >= -0.05f) return
+    val s = (cape.width / 64).coerceAtLeast(1)
+    val width = 10f * abs(cosT) * unit
+    val top = ground - 24f * unit - lift
+    val dstW = width.roundToInt()
+    val dstH = (16f * unit).roundToInt()
+    if (dstW < 1 || dstH < 1) return
+    val sway = sin(seconds * 2.2f) * 1.2f
+    withTransform({ rotate(degrees = sway, pivot = Offset(centerX, top)) }) {
+        drawImage(
+            image = cape,
+            srcOffset = IntOffset(1 * s, 1 * s),
+            srcSize = IntSize(10 * s, 16 * s),
+            dstOffset = IntOffset((centerX - width / 2f).roundToInt(), top.roundToInt()),
+            dstSize = IntSize(dstW, dstH),
+            filterQuality = FilterQuality.None
+        )
     }
 }
 
