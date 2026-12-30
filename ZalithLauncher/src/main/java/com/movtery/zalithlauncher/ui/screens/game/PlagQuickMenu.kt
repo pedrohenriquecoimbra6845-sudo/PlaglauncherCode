@@ -153,6 +153,10 @@ private fun applyScreen(window: Window?, fastest: Float) {
     }
 }
 
+private fun brightness(window: Window?, value: Float) {
+    runCatching { window?.let { it.attributes = it.attributes.apply { screenBrightness = value } } }
+}
+
 /**
  * The old full menu is not the main menu any more: it stays only as the page with all the settings of the launcher.
  * When the setting still says "classic", it is changed here, so the new menu is the one that opens.
@@ -202,11 +206,15 @@ fun PlagQuickMenu(visible: Boolean, fps: Int, onClose: () -> Unit, onFullMenu: (
 
     val free = AllSettings.perfSpeedCap.state
     val max = AllSettings.perfMaxFpsMode.state
-    val meter = AllSettings.statsRam.state
+    val ram = AllSettings.statsRam.state
+    val battery = AllSettings.statsBattery.state
+    val cpu = AllSettings.statsCpu.state
+    val gpu = AllSettings.statsGpu.state
+    val temp = AllSettings.statsTemp.state
     val recording = AntiStutter.phase == AntiStutter.Phase.RECORDING
 
     val toggleMeter = {
-        val next = !meter
+        val next = !ram
         AllSettings.statsRam.save(next)
         AllSettings.statsBattery.save(next)
         AllSettings.statsCpu.save(next)
@@ -231,9 +239,7 @@ fun PlagQuickMenu(visible: Boolean, fps: Int, onClose: () -> Unit, onFullMenu: (
     val cool = {
         PlagMenuPrefs.cooling = !PlagMenuPrefs.cooling
         //leaving the coolers gives the brightness of the phone back
-        if (!PlagMenuPrefs.cooling) {
-            runCatching { window?.let { it.attributes = it.attributes.apply { screenBrightness = -1f } } }
-        }
+        if (!PlagMenuPrefs.cooling) brightness(window, -1f)
         applyScreen(window, fastest)
     }
     val mute = {
@@ -247,22 +253,41 @@ fun PlagQuickMenu(visible: Boolean, fps: Int, onClose: () -> Unit, onFullMenu: (
         }
         Unit
     }
+    fun volume(direction: Int) {
+        runCatching { audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0) }
+        touches++
+    }
 
+    //three in a line; the first two lines are seen, the others come up when the finger drags the side
     val left = listOf(
         Switch("FPS LIVRE*", R.drawable.ic_sports_esports_filled, free) { AllSettings.perfSpeedCap.save(!free) },
-        Switch("MEDIDOR", R.drawable.ic_dashboard_outlined, meter, toggleMeter),
+        Switch("MEDIDOR", R.drawable.ic_dashboard_outlined, ram, toggleMeter),
         Switch("TRAVAR HZ", R.drawable.ic_refresh, PlagMenuPrefs.lockHz, lockHz),
         Switch("MÁXIMO*", R.drawable.ic_java, max) { AllSettings.perfMaxFpsMode.save(!max) },
         Switch("TRAVADAS", R.drawable.ic_star_filled, recording, record),
-        Switch("GIRO", R.drawable.ic_arrow_back, locked, turn)
+        Switch("GIRO", R.drawable.ic_arrow_back, locked, turn),
+        Switch("RAM", R.drawable.ic_dashboard_outlined, ram) { AllSettings.statsRam.save(!ram) },
+        Switch("BATERIA", R.drawable.ic_plag_sun, battery) { AllSettings.statsBattery.save(!battery) },
+        Switch("CPU", R.drawable.ic_java, cpu) { AllSettings.statsCpu.save(!cpu) },
+        Switch("GPU", R.drawable.ic_sports_esports_filled, gpu) { AllSettings.statsGpu.save(!gpu) },
+        Switch("TEMP", R.drawable.ic_star_filled, temp) { AllSettings.statsTemp.save(!temp) },
+        Switch("COOLERS", R.drawable.ic_refresh, PlagMenuPrefs.cooling, cool)
     )
     val right = listOf(
-        Switch("AJUSTES", R.drawable.ic_settings_filled, settings) { settings = true },
+        Switch("AJUSTES", R.drawable.ic_settings_filled, false) { settings = true },
         Switch("LAUNCHER", R.drawable.ic_setting_launcher, false, onFullMenu),
-        Switch("MUDO", R.drawable.ic_close, muted, mute),
-        Switch("BOLINHA", R.drawable.ic_photo_library_outlined, false) { settings = true },
+        Switch("MUDO", R.drawable.ic_plag_moon, muted, mute),
+        Switch("BOLINHA", R.drawable.ic_photo_library_outlined, PlagMenuPrefs.ball != 0) {
+            PlagMenuPrefs.saveBall((PlagMenuPrefs.ball + 1) % Balls.size)
+        },
         Switch("COOLERS", R.drawable.ic_plag_sun, PlagMenuPrefs.cooling, cool),
-        Switch("FECHAR", R.drawable.ic_close, false, onClose)
+        Switch("FECHAR", R.drawable.ic_close, false, onClose),
+        Switch("SOM -", R.drawable.ic_arrow_back, false) { volume(AudioManager.ADJUST_LOWER) },
+        Switch("SOM +", R.drawable.ic_sports_esports_filled, false) { volume(AudioManager.ADJUST_RAISE) },
+        Switch("BRILHO MÁX", R.drawable.ic_plag_sun, false) { brightness(window, 1f) },
+        Switch("BRILHO AUTO", R.drawable.ic_refresh, false) { brightness(window, -1f) },
+        Switch("FECHA 3s", R.drawable.ic_close, closeAfter == 3) { AllSettings.plagMenuAutoClose.save(3) },
+        Switch("NÃO FECHAR", R.drawable.ic_star_filled, closeAfter == 0) { AllSettings.plagMenuAutoClose.save(0) }
     )
 
     Box(
@@ -346,11 +371,24 @@ private fun Wing(tone: Tone, mirrored: Boolean, level: Float, name: String, valu
             Modifier
                 .align(if (mirrored) Alignment.CenterStart else Alignment.CenterEnd)
                 .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            switches.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { Round(it, tone) } }
+            val scroll = rememberScrollState()
+            //a little of the third line shows, so it is seen that there is more below
+            Column(
+                Modifier.height(142.dp).verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                switches.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { Round(it, tone) } }
+                }
             }
+            Text(
+                if (scroll.value < scroll.maxValue) "▼ arraste" else "▲ arraste",
+                color = tone.a,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         Column(
             Modifier
@@ -566,7 +604,7 @@ private fun Sliders(tone: Tone, modifier: Modifier = Modifier) {
             value = light,
             onValueChange = { next ->
                 light = next
-                runCatching { window?.let { it.attributes = it.attributes.apply { screenBrightness = next.coerceIn(0.05f, 1f) } } }
+                brightness(window, next.coerceIn(0.05f, 1f))
             },
             colors = colors,
             modifier = Modifier.weight(1f).height(28.dp)
