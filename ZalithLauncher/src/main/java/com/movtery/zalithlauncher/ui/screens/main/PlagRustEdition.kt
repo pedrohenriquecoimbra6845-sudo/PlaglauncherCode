@@ -7,6 +7,7 @@ package com.movtery.zalithlauncher.ui.screens.main
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -100,10 +101,12 @@ fun PlagEditionBrand(modifier: Modifier = Modifier) {
                 contentScale = ContentScale.FillHeight
             )
         } else {
-            Column(modifier = Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.Center) {
-                Text("MINECRAFT", fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
-                Text("JAVA EDITION", fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = MaterialTheme.colorScheme.primary)
-            }
+            Image(
+                painter = painterResource(R.drawable.plag_java_edition_logo),
+                contentDescription = "Minecraft Java Edition",
+                modifier = Modifier.fillMaxHeight().width(92.dp),
+                contentScale = ContentScale.Fit
+            )
         }
     }
 }
