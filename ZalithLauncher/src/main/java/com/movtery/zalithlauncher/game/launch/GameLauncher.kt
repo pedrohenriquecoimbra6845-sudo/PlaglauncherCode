@@ -307,6 +307,8 @@ class GameLauncher(
 
     override fun tuneJvmArgs(args: MutableList<String>, launchArgs: List<String>) {
         //Plag Launcher: shorter pauses of the garbage collector (less drops of the FPS for a moment)
+        //Off by default: the JVM runs with its own defaults (what worked before). Turn on with the setting perfGcTuning.
+        if (!com.movtery.zalithlauncher.setting.AllSettings.perfGcTuning.getValue()) return
         args.addAll(
             GcTuning.options(
                 current = args,

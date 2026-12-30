@@ -1380,7 +1380,11 @@ object AllSettings : SettingsRegistry() {
     /**
      * Plag Launcher (Performance): sends the frame work of the game to the Android scheduler (ADPF, Android 12+)
      */
-    val perfAdpf = boolSetting("perfAdpf", true)
+    //Plag: ADPF is OFF by default again (new key, so an old saved "on" does not stay): nobody measured it on a phone
+    val perfAdpf = boolSetting("perfAdpfV2", false)
+
+    /** Plag: shorter-pause tuning of the Java garbage collector (G1, 50 ms target). OFF by default: with a small heap it makes the collector run more often */
+    val perfGcTuning = boolSetting("perfGcTuning", false)
 
     /**
      * Plag Launcher: pins the Minecraft render thread to the fastest cores of the phone. OFF by default: a pinned thread cannot move
