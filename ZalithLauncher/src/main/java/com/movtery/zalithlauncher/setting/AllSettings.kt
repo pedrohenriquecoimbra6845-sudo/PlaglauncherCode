@@ -1398,6 +1398,9 @@ object AllSettings : SettingsRegistry() {
     /** Plag Launcher: the tab "Arraste: Rust em Ano Novo" on the right side of the Java Edition home */
     val plagRustSideTab = boolSetting("plagRustSideTab", true)
 
+    /** Plag Launcher: the game version chosen in the Rust Edition download tab ("26.3" or "26.4", the newest) */
+    val plagRustVersion = stringSetting("plagRustVersion", "26.4")
+
     /** Plag Launcher: the New Year layout (released only when the countdown to 2027 ends) and the hue of its glow (0..360) */
     val plagNyLayout = boolSetting("plagNyLayout", false)
     val plagNyHue = intSetting("plagNyHue", 45, 0..360)

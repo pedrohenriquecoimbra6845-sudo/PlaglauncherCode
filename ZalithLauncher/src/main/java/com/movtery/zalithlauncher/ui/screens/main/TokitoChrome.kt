@@ -161,7 +161,7 @@ internal fun TokitoSideRail(
                 TokitoDestination.entries.forEach { destination ->
                     TokitoRailEntry(destination, selected, onSelect)
                 }
-                if (com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) {
+                if (com.movtery.zalithlauncher.tokito.PlagRelease.adminNow()) {
                     val rustShape = com.movtery.zalithlauncher.ui.theme.launcherButtonShape(MaterialTheme.shapes.small)
                     Row(
                         modifier = Modifier.clip(rustShape)
@@ -443,6 +443,18 @@ internal fun TokitoBottomDock(
             }
         }
 
+        //edition buttons (administrator only: the Rust Edition is not released): go to the Java or the Rust home
+        if (com.movtery.zalithlauncher.tokito.PlagRelease.adminNow()) {
+            Row(
+                modifier = Modifier.dockSquare().padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DockEditionChip("Java", !PlagEdition.rust) { PlagEdition.returnToJava() }
+                DockEditionChip("Rust", PlagEdition.rust) { PlagEdition.rust = true }
+            }
+        }
+
         //last square: multiplayer
         Box(modifier = Modifier.dockSquare()) {
             IconButton(
@@ -458,6 +470,29 @@ internal fun TokitoBottomDock(
             }
         }
       }
+    }
+}
+
+/** One of the two edition buttons of the dock (Java / Rust): the edition that is open is filled */
+@Composable
+private fun DockEditionChip(label: String, active: Boolean, onClick: () -> Unit) {
+    val chipShape = RoundedCornerShape(PlagCorners.of(8.dp))
+    Box(
+        modifier = Modifier
+            .clip(chipShape)
+            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else Color.Transparent)
+            .border(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), chipShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
