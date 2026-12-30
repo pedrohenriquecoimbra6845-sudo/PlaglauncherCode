@@ -71,6 +71,11 @@ object PlagEdition {
     /** The Rust Edition screen is on screen (it also needs the news to be released) */
     @androidx.compose.runtime.Composable
     fun showing(): Boolean = rust && com.movtery.zalithlauncher.tokito.PlagRelease.openNow()
+
+    /** Centralized, state-only transition back to the original Java home. */
+    fun returnToJava() {
+        rust = false
+    }
 }
 
 private const val TORCH_PAGE = "https://f-droid.org/en/packages/com.torchclient.game/"
@@ -122,8 +127,8 @@ private enum class RustTab(val label: String, val icon: Int) {
 fun PlagRustEditionScreen(modifier: Modifier = Modifier, openLink: (String) -> Unit) {
     var tab by remember { mutableStateOf(RustTab.HOME) }
     //the system back button leaves the Rust Edition (back to Java Edition)
-    BackHandler(enabled = PlagEdition.rust) {
-        if (tab != RustTab.HOME) tab = RustTab.HOME else PlagEdition.rust = false
+    BackHandler(enabled = PlagEdition.showing()) {
+        if (tab != RustTab.HOME) tab = RustTab.HOME else PlagEdition.returnToJava()
     }
     val panelShape = RoundedCornerShape(AllSettings.launcherStyle.state.panelCornerDp.dp)
     Column(modifier = modifier) {
@@ -143,7 +148,7 @@ fun PlagRustEditionScreen(modifier: Modifier = Modifier, openLink: (String) -> U
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RustTab.entries.forEach { RustRailEntry(it.label, it.icon, tab == it) { tab = it } }
-                RustRailEntry("Java Edition", R.drawable.ic_java, false) { PlagEdition.rust = false }
+                RustRailEntry("Java Edition", R.drawable.ic_java, false) { PlagEdition.returnToJava() }
             }
         }
         Spacer(Modifier.height(6.dp))
