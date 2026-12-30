@@ -134,7 +134,6 @@ fun PlagRustEditionScreen(modifier: Modifier = Modifier, openLink: (String) -> U
             Spacer(Modifier.width(8.dp))
             Row(
                 modifier = Modifier
-                    .weight(1f)
                     .widthIn(max = 720.dp)
                     .clip(panelShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f))
