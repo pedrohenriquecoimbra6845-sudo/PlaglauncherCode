@@ -33,6 +33,7 @@ fun plagDialogShape(): CornerBasedShape = when (AllSettings.launcherStyle.state)
     LauncherStyle.LIQUID_GLASS -> RoundedCornerShape(PlagCorners.of(24.dp))
     LauncherStyle.TRANSPARENT -> RoundedCornerShape(PlagCorners.of(18.dp))
     LauncherStyle.NEON -> RoundedCornerShape(PlagCorners.of(14.dp))
+    LauncherStyle.NEWYEAR -> RoundedCornerShape(PlagCorners.of(18.dp))
 }
 
 /**
@@ -79,5 +80,6 @@ fun plagDialogBorder(): BorderStroke {
         LauncherStyle.LIQUID_GLASS -> BorderStroke(1.2.dp, Color.White.copy(alpha = 0.35f))
         LauncherStyle.TRANSPARENT -> BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
         LauncherStyle.PLAGPUNK -> BorderStroke(1.6.dp, Brush.horizontalGradient(listOf(cs.tertiary, cs.primary, cs.secondary)))
+        LauncherStyle.NEWYEAR -> BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(cs.primary, cs.secondary, cs.tertiary)))
     }
 }

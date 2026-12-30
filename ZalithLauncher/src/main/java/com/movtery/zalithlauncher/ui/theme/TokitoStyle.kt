@@ -143,7 +143,9 @@ enum class LauncherStyle(
     TRANSPARENT(R.string.tokito_style_transparent, 12, 10, LauncherWallpaper.SAKURA),
     NEON(R.string.tokito_style_neon, 8, 6, LauncherWallpaper.NEON),
     MINECRAFT(R.string.tokito_style_minecraft, 0, 0, LauncherWallpaper.BLOCKS),
-    PLAGPUNK(R.string.tokito_style_plagpunk, 8, 6, LauncherWallpaper.NEON);
+    PLAGPUNK(R.string.tokito_style_plagpunk, 8, 6, LauncherWallpaper.NEON),
+    /** Plag Launcher r0.2.7: the New Year layout (gold and magenta light that rises). Only listed when it is released. */
+    NEWYEAR(R.string.tokito_style_newyear, 12, 10, LauncherWallpaper.NEON);
 
     /** Styles whose side menu and top bar float as separate panels (every style now; the flat Tokito and Zalith layouts were removed) */
     val isFloating: Boolean
@@ -359,6 +361,7 @@ internal fun LauncherStyle.shapes(): Shapes = when (this) {
     LauncherStyle.NEON -> NeonShapes
     LauncherStyle.MINECRAFT -> BlockShapes
     LauncherStyle.PLAGPUNK -> PlagPunkShapes
+    LauncherStyle.NEWYEAR -> GlassShapes
 }
 
 /**
@@ -376,6 +379,7 @@ internal fun LauncherStyle.ownPalette(
     LauncherStyle.NEON -> if (darkTheme) neonDark else null
     LauncherStyle.MINECRAFT -> if (darkTheme) minecraftDark else null
     LauncherStyle.PLAGPUNK -> if (darkTheme) plagPunkDark else null
+    LauncherStyle.NEWYEAR -> if (darkTheme) newYearDark else null
     LauncherStyle.LIQUID_GLASS -> when (mode) {
         GlassMode.MONO -> glassMono
         GlassMode.NORMAL -> null
@@ -531,6 +535,7 @@ internal fun Modifier.tokitoPanelFor(
         glassBlur > 0 &&
         style != LauncherStyle.NEON &&
         style != LauncherStyle.PLAGPUNK &&
+        style != LauncherStyle.NEWYEAR &&
         style != LauncherStyle.MINECRAFT &&
         AllSettings.backgroundBlurType.state == BackgroundBlur.Foreground
 
@@ -619,6 +624,17 @@ internal fun Modifier.tokitoPanelFor(
                     borderScale = borderScale
                 )
         }
+
+        //New Year: a dark navy panel with a gold-to-magenta edge and a soft halo (the rising glow is drawn by the layer behind)
+        LauncherStyle.NEWYEAR -> panel
+            .background(if (backgroundShown) fill else tint.copy(alpha = 0.94f))
+            .border(6.dp * borderScale, colors.primary.copy(alpha = 0.07f), shape)
+            .border(3.dp * borderScale, colors.secondary.copy(alpha = 0.12f), shape)
+            .border(
+                width = 1.4.dp * borderScale,
+                brush = Brush.linearGradient(listOf(colors.primary, colors.secondary, colors.tertiary)),
+                shape = shape
+            )
 
         LauncherStyle.MINECRAFT -> {
             val light = Color.White.copy(alpha = 0.22f)
@@ -766,6 +782,12 @@ fun Modifier.tokitoButtonFrame(shape: Shape): Modifier {
             )
         }
 
+        LauncherStyle.NEWYEAR -> border(
+            width = 1.5.dp,
+            brush = Brush.linearGradient(listOf(colors.primary, colors.secondary, colors.tertiary)),
+            shape = shape
+        )
+
         LauncherStyle.MINECRAFT -> border(
             width = 2.dp,
             color = Color.Black.copy(alpha = 0.85f),
@@ -811,7 +833,7 @@ suspend fun applyLauncherStylePreset(
             else -> setBackgroundLook(opacity = 40, blur = 18, type = BackgroundBlur.Foreground)
         }
         LauncherStyle.TRANSPARENT -> setBackgroundLook(opacity = 25, blur = 0, type = BackgroundBlur.Background)
-        LauncherStyle.NEON, LauncherStyle.PLAGPUNK -> setBackgroundLook(opacity = 80, blur = 0, type = BackgroundBlur.Background)
+        LauncherStyle.NEON, LauncherStyle.PLAGPUNK, LauncherStyle.NEWYEAR -> setBackgroundLook(opacity = 80, blur = 0, type = BackgroundBlur.Background)
         LauncherStyle.MINECRAFT -> setBackgroundLook(opacity = 88, blur = 0, type = BackgroundBlur.Background)
     }
 

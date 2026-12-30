@@ -68,6 +68,37 @@ fun PlagNewYearGlowLayer(modifier: Modifier = Modifier) {
                 endY = size.height
             )
         )
+        //fireworks in the sky of the screen: a few bursts at places that change every time
+        val burstPeriod = 3.6f
+        for (n in 0 until 3) {
+            val local = t + n * 1.2f
+            val round = (local / burstPeriod).toInt()
+            val f = (local % burstPeriod) / burstPeriod
+            if (f < 0.75f) {
+                val p = f / 0.75f
+                val seed = (round * 3 + n) * 0.7548777f
+                val cx = (0.12f + ((seed * 5.1f) % 1f) * 0.76f) * size.width
+                val cy = (0.10f + ((seed * 2.3f) % 1f) * 0.38f) * size.height
+                val reach = size.minDimension * 0.22f * (0.2f + 0.8f * p)
+                val palette = PlagNewYearLayout.palette(round * 7 + n * 5)
+                val rays = 18
+                for (k in 0 until rays) {
+                    val angle = k * 2f * PI.toFloat() / rays
+                    val fall = p * p * size.minDimension * 0.06f
+                    val c = if (k % 2 == 0) palette.first else palette.second
+                    val center = Offset(cx + cos(angle) * reach, cy + sin(angle) * reach + fall)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(c.copy(alpha = (1f - p) * 0.9f), Color.Transparent),
+                            center = center,
+                            radius = 9f
+                        ),
+                        radius = 9f,
+                        center = center
+                    )
+                }
+            }
+        }
         //sparks of light that rise and fade
         val count = 26
         for (i in 0 until count) {
@@ -93,11 +124,14 @@ fun PlagNewYearGlowLayer(modifier: Modifier = Modifier) {
     }
 }
 
-/** Settings card of the New Year layout: the countdown until it is released, the switch and the color of the glow */
+/**
+ * Settings card of the New Year layout. The layout itself is chosen in the list of Layouts ("Ano Novo"); this card shows the
+ * countdown and, while that layout is chosen, the color of the glow. Nobody sees it before the release (except the administrator).
+ */
 @Composable
 fun PlagNewYearLayoutCard(modifier: Modifier = Modifier) {
-    //the New Year layout is only for the administrator: nobody else even sees the card
-    if (!com.movtery.zalithlauncher.tokito.PlagRelease.adminNow()) return
+    //released (countdown ended) or the administrator
+    if (!com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) return
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -108,7 +142,7 @@ fun PlagNewYearLayoutCard(modifier: Modifier = Modifier) {
     val unlocked = PlagNewYearLayout.unlocked(now)
     val left = (PlagNewYearLayout.unlockAt - now).coerceAtLeast(0L) / 1000L
     val summary = if (unlocked) {
-        "Brilho que sobe pela tela, bordas brilhantes nos botões (alguns com outras cores em degradê) e fogos em pouquíssimos botões."
+        "Escolha o Layout \"Ano Novo\" na lista de Layouts: brilho que sobe pela tela, bordas brilhantes nos botões (alguns com luz que sobe, em outras cores), fogos no céu e em pouquíssimos botões."
     } else {
         "Bloqueado até 01/01/2027 às 00:00 (hora do celular). Faltam %dd %02dh %02dmin %02ds.".format(
             left / 86400, (left % 86400) / 3600, (left % 3600) / 60, left % 60
@@ -126,13 +160,8 @@ fun PlagNewYearLayoutCard(modifier: Modifier = Modifier) {
                 Text("Layout de Ano Novo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(
-                checked = AllSettings.plagNyLayout.state && unlocked,
-                enabled = unlocked,
-                onCheckedChange = { AllSettings.plagNyLayout.save(it) }
-            )
         }
-        if (unlocked) {
+        if (unlocked && AllSettings.launcherStyle.state == com.movtery.zalithlauncher.ui.theme.LauncherStyle.NEWYEAR) {
             Text("Cor do brilho", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 intArrayOf(45, 0, 330, 280, 210, 170, 120).forEach { hue ->

@@ -234,7 +234,7 @@ private fun NeonDialogShell(
           ) {
             //the glow of the corners belongs to Neon and PlagPunk; the other layouts only dim what is behind
             val style = AllSettings.launcherStyle.state
-            if (style == LauncherStyle.NEON || style == LauncherStyle.PLAGPUNK) {
+            if (style == LauncherStyle.NEON || style == LauncherStyle.PLAGPUNK || style == LauncherStyle.NEWYEAR) {
                 NeonBackdrop(modifier = Modifier.matchParentSize())
             }
             BoxWithConstraints(

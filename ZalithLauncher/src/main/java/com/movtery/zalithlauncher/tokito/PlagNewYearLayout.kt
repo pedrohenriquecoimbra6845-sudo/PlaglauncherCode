@@ -26,12 +26,12 @@ object PlagNewYearLayout {
         }.timeInMillis
     }
 
-    /** For now the New Year layout is only for the administrator (account "pedznbpk"); the date does not release it for the others */
-    @Suppress("UNUSED_PARAMETER")
-    fun unlocked(now: Long = System.currentTimeMillis()): Boolean = PlagRelease.isAdmin()
+    /** Released: the countdown ended (for everybody) or the administrator (account "pedznbpk") is playing */
+    fun unlocked(now: Long = System.currentTimeMillis()): Boolean = PlagRelease.released(now) || PlagRelease.isAdmin()
 
-    /** The layout is on: released by the date AND chosen by the player */
-    fun enabled(): Boolean = AllSettings.plagNyLayout.state && unlocked()
+    /** The layout is on: it is one of the layouts of the list ("Ano Novo"), it is released AND the player chose it */
+    fun enabled(): Boolean =
+        AllSettings.launcherStyle.state == com.movtery.zalithlauncher.ui.theme.LauncherStyle.NEWYEAR && unlocked()
 
     /** Clock of the animations (ms), moved by the glow layer while the layout is on; the buttons read it only when they draw */
     var timeMs by mutableLongStateOf(0L)
@@ -49,6 +49,9 @@ object PlagNewYearLayout {
         4 -> Color(0xFF3DF0FF) to Color(0xFF7CFF6B)
         else -> glow() to glow2()
     }
+
+    /** About two buttons in five have a light that rises inside them (the others only have the glowing edge) */
+    fun risesUp(keyHash: Int): Boolean = Math.floorMod(keyHash * 13 + 3, 5) < 2
 
     /** Only very few buttons throw fireworks (about one in nineteen) */
     fun hasFireworks(keyHash: Int): Boolean = Math.floorMod(keyHash * 31 + 7, 19) == 0

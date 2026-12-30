@@ -233,6 +233,33 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNewYearGlow(
         start = androidx.compose.ui.geometry.Offset(-w + shift * 2f * w, 0f),
         end = androidx.compose.ui.geometry.Offset(shift * 2f * w, size.height)
     )
+    //some buttons (not all): a band of light that rises from the bottom of the button to the top, in the colors of the button
+    if (layout.risesUp(keyHash)) {
+        val cycle = 1.7f + Math.floorMod(keyHash, 4) * 0.35f
+        val f = ((t + Math.floorMod(keyHash, 9) * 0.23f) % cycle) / cycle
+        val bandH = size.height * 0.95f
+        val centerY = size.height + bandH / 2f - f * (size.height + bandH)
+        val clip = androidx.compose.ui.graphics.Path()
+        when (outline) {
+            is androidx.compose.ui.graphics.Outline.Rectangle -> clip.addRect(outline.rect)
+            is androidx.compose.ui.graphics.Outline.Rounded -> clip.addRoundRect(outline.roundRect)
+            is androidx.compose.ui.graphics.Outline.Generic -> clip.addPath(outline.path)
+        }
+        androidx.compose.ui.graphics.drawscope.clipPath(clip) {
+            drawRect(
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(
+                        androidx.compose.ui.graphics.Color.Transparent,
+                        b.copy(alpha = 0.55f),
+                        a.copy(alpha = 0.35f),
+                        androidx.compose.ui.graphics.Color.Transparent
+                    ),
+                    startY = centerY - bandH / 2f,
+                    endY = centerY + bandH / 2f
+                )
+            )
+        }
+    }
     drawOutline(outline = outline, brush = brush, alpha = 0.22f, style = Stroke(width = stroke * 4f))
     drawOutline(outline = outline, brush = brush, alpha = 0.95f, style = Stroke(width = stroke * 1.2f))
     if (layout.hasFireworks(keyHash)) {

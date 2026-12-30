@@ -155,7 +155,9 @@ fun TokitoStyleSettings(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    LauncherStyle.entries.forEach { style ->
+                    //the New Year layout is listed only when it is released (the countdown ended, or the administrator)
+                    val newYearOpen = com.movtery.zalithlauncher.tokito.PlagRelease.openNow()
+                    LauncherStyle.entries.filter { it != LauncherStyle.NEWYEAR || newYearOpen }.forEach { style ->
                         StylePreviewTile(
                             style = style,
                             mode = currentMode,

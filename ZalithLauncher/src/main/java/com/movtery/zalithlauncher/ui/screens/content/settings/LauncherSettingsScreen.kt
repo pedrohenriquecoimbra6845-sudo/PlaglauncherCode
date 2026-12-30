@@ -648,12 +648,12 @@ fun LauncherSettingsScreen(
                                         )
                                         SwitchSettingsCard(
                                             modifier = Modifier.fillMaxWidth(),
-                                            position = if (com.movtery.zalithlauncher.tokito.PlagRelease.adminNow()) CardPosition.Middle else CardPosition.Bottom,
+                                            position = if (com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) CardPosition.Middle else CardPosition.Bottom,
                                             unit = AllSettings.plagNickLockOnline,
                                             title = stringResource(R.string.plag_nick_lock_title),
                                             summary = stringResource(R.string.plag_nick_lock_summary)
                                         )
-                                        //only the administrator sees this card
+                                        //the New Year layout card: after the release (countdown ended) or for the administrator
                                         com.movtery.zalithlauncher.ui.components.PlagNewYearLayoutCard(Modifier.fillMaxWidth())
                                     }
                                 }
