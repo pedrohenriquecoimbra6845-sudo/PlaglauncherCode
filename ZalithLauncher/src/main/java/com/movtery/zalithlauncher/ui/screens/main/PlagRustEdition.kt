@@ -4,6 +4,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,7 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,11 +94,25 @@ private const val HORIZON_API = "https://api.github.com/repos/Vasysik/horizon-an
 fun PlagEditionBrand(modifier: Modifier = Modifier) {
     //a news of the r0.2.7: only after the countdown (or for the administrator)
     if (!com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) return
+    val context = LocalContext.current
+    // Decode the Java logo as a Bitmap directly. Compose painterResource() was crashing
+    // on some Android 16 builds while converting this resource to BitmapDrawable.
+    // Keep the logo optional so a bad resource can never take down the whole launcher.
+    val javaLogo: Bitmap? = remember(context) {
+        runCatching {
+            context.resources.openRawResource(R.drawable.plag_java_edition_logo).use { input ->
+                BitmapFactory.decodeStream(input)
+            }
+        }.getOrNull()
+    }
+
     Box(
         modifier = modifier
             .height(if (PlagEdition.rust) 38.dp else 48.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable { PlagEdition.rust = !PlagEdition.rust },
+            .clickable {
+                if (PlagEdition.rust) PlagEdition.rust = false else PlagEdition.rust = true
+            },
         contentAlignment = Alignment.CenterStart
     ) {
         if (PlagEdition.rust) {
@@ -104,13 +122,33 @@ fun PlagEditionBrand(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxHeight(),
                 contentScale = ContentScale.FillHeight
             )
-        } else {
+        } else if (javaLogo != null) {
             Image(
-                painter = painterResource(R.drawable.plag_java_edition_logo),
+                bitmap = javaLogo.asImageBitmap(),
                 contentDescription = "Minecraft Java Edition",
                 modifier = Modifier.fillMaxHeight().width(192.dp),
                 contentScale = ContentScale.Fit
             )
+        } else {
+            Column(
+                modifier = Modifier.width(192.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "MINECRAFT",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    "JAVA EDITION",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
