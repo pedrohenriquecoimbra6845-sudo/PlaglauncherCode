@@ -30,6 +30,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
@@ -245,7 +246,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNewYearGlow(
             is androidx.compose.ui.graphics.Outline.Rounded -> clip.addRoundRect(outline.roundRect)
             is androidx.compose.ui.graphics.Outline.Generic -> clip.addPath(outline.path)
         }
-        androidx.compose.ui.graphics.drawscope.clipPath(clip) {
+        clipPath(clip) {
             drawRect(
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                     colors = listOf(

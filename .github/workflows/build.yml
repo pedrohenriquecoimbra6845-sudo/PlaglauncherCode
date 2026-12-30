@@ -86,7 +86,20 @@ jobs:
       - name: Build APK for ${{ matrix.arch }}
         run: |
           chmod +x gradlew
-          ./gradlew ZalithLauncher:assemble${{ inputs.variant }} -Darch=${{ matrix.arch }}
+          set -o pipefail
+          ./gradlew ZalithLauncher:assemble${{ inputs.variant }} -Darch=${{ matrix.arch }} 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
+
+      - name: Show the compile errors as annotations
+        if: failure()
+        run: |
+          # the logs of a job are hard to reach from outside; the annotations of a failed build are not
+          grep -a '^e: ' "$RUNNER_TEMP/gradle-build.log" | head -10 | while IFS= read -r line; do
+            msg=$(printf '%s' "$line" | sed -E 's/^e: (file:\/\/)?//' | cut -c1-900)
+            echo "::error::Kotlin: ${msg}"
+          done || true
+          grep -a -B1 -A4 'What went wrong' "$RUNNER_TEMP/gradle-build.log" | head -8 | while IFS= read -r line; do
+            echo "::warning::Gradle: $(printf '%s' "$line" | cut -c1-400)"
+          done || true
 
       - name: Upload Release APK for ${{ matrix.arch }}
         if: inputs.variant == 'Release'

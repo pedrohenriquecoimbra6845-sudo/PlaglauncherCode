@@ -84,6 +84,7 @@ object PlagEdition {
 
 private const val TORCH_PAGE = "https://f-droid.org/en/packages/com.torchclient.game/"
 private const val TORCH_API = "https://f-droid.org/api/v1/packages/com.torchclient.game"
+private const val TORCH_APK_BASE = "https://f-droid.org/repo/com.torchclient.game_"
 private const val HORIZON_PAGE = "https://github.com/Vasysik/horizon-android/releases"
 private const val HORIZON_API = "https://api.github.com/repos/Vasysik/horizon-android/releases?per_page=6"
 
@@ -266,17 +267,17 @@ private fun RustHome(openLink: (String) -> Unit, onDownload: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 15.sp)
                     Text(
-                        "Cliente de Minecraft escrito em Rust, sem Java. No Android o Torch Client é o que existe: celular de 64 bits, Android 9 ou mais novo. O botão abre a página oficial dele no F-Droid; baixar aqui dentro é a meta da r0.2.7.",
+                        "Cliente de Minecraft escrito em Rust, sem Java. No Android o Torch Client é o que existe: celular de 64 bits, Android 9 ou mais novo. O botão leva ao Baixar, que baixa o APK do F-Droid aqui dentro e abre o instalador.",
                         fontSize = 12.sp
                     )
-                    RustActionButton("Baixar (F-Droid)") { openLink(TORCH_PAGE) }
+                    RustActionButton("Baixar aqui", onDownload)
                 }
             }
             RustPanelBox(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Horizon", fontWeight = FontWeight.Black, fontSize = 15.sp)
                     Text("Horizon Android, launcher de Minecraft de Vasysik. Os APKs ficam nas versões do GitHub dele.", fontSize = 12.sp)
-                    RustActionButton("Abrir versões (GitHub)") { openLink(HORIZON_PAGE) }
+                    RustActionButton("Baixar aqui", onDownload)
                 }
             }
             RustActionButton("Rust em Ano Novo: tudo para baixar", onDownload)
@@ -327,8 +328,10 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Minecraft Rust Edition (Torch Client)", fontWeight = FontWeight.Black, fontSize = 14.sp)
             Text("Versão no F-Droid: " + (versions?.torch?.firstOrNull()?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."), fontSize = 12.sp)
-            Text("Android 9+, 64 bits. A página oficial tem o APK assinado.", fontSize = 12.sp)
-            RustActionButton("Baixar (F-Droid)") { openLink(TORCH_PAGE) }
+            Text("Android 9+, 64 bits. O APK vem direto do F-Droid, assinado por ele; o Android confere a assinatura ao instalar.", fontSize = 12.sp)
+            val torch = versions?.torch?.firstOrNull()
+            RustApkDownload("Baixar e instalar", torch?.downloadUrl, "torch-client-" + (torch?.title ?: "f-droid"))
+            RustActionButton("Página no F-Droid") { openLink(TORCH_PAGE) }
         }
     }
     RustPanelBox(Modifier.fillMaxWidth()) {
@@ -336,14 +339,12 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
             Text("Horizon", fontWeight = FontWeight.Black, fontSize = 14.sp)
             val latest = versions?.horizon?.firstOrNull()
             Text("Última versão: " + (latest?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."), fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (latest?.downloadUrl != null) RustActionButton("Baixar APK") { openLink(latest.downloadUrl) }
-                RustActionButton("Todas as versões") { openLink(HORIZON_PAGE) }
-            }
+            RustApkDownload("Baixar e instalar", latest?.downloadUrl, "horizon-" + (latest?.title ?: "github"))
+            RustActionButton("Todas as versões") { openLink(HORIZON_PAGE) }
         }
     }
     Text(
-        "A versão $gameVersion filtra Texturas, Horizon Mods, Shaders e Mundos. O jogo em si (Torch Client e Horizon) tem as versões que o F-Droid e o GitHub publicam. Os botões abrem o navegador: o Plag não baixa nem instala esses apps por conta própria.",
+        "A versão $gameVersion filtra Texturas, Horizon Mods, Shaders e Mundos. O jogo em si (Torch Client e Horizon) tem as versões que o F-Droid e o GitHub publicam. O APK baixa dentro do Plag e abre o instalador do Android (na primeira vez ele pede para permitir instalar apps).",
         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -406,11 +407,15 @@ private fun rememberRustVersions() = produceState<RustVersions?>(initialValue = 
             }
         }.getOrNull()
         val torch = runCatching {
-            val arr = JSONObject(get(TORCH_API) ?: error("no data")).getJSONArray("packages")
+            val root = JSONObject(get(TORCH_API) ?: error("no data"))
+            val arr = root.getJSONArray("packages")
+            val suggested = root.optLong("suggestedVersionCode", -1L)
             (0 until minOf(arr.length(), 6)).map {
                 val o = arr.getJSONObject(it)
-                RustVersion("${o.optString("versionName")} (${o.optLong("versionCode")})", "F-Droid", TORCH_PAGE, null)
-            }
+                val code = o.optLong("versionCode")
+                //the APK of every version of F-Droid is at /repo/<package>_<versionCode>.apk
+                RustVersion("${o.optString("versionName")} ($code)", "F-Droid", TORCH_PAGE, TORCH_APK_BASE + code + ".apk") to code
+            }.sortedByDescending { (_, code) -> code == suggested }.map { (v, _) -> v }
         }.getOrDefault(emptyList())
         val horizon = runCatching {
             val arr = JSONArray(get(HORIZON_API) ?: error("no data"))
