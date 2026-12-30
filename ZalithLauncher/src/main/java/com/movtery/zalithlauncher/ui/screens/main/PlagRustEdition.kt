@@ -79,8 +79,7 @@ private const val HORIZON_PAGE = "https://github.com/Vasysik/horizon-android/rel
 private const val HORIZON_API = "https://api.github.com/repos/Vasysik/horizon-android/releases?per_page=6"
 
 /**
- * The name of the edition at the top left corner. Rust Edition uses the picture that the owner of the project sent; Java
- * Edition is plain text (no logo was supplied). Touching it changes the edition.
+ * The edition logo at the top left. Both edition logos are transparent PNG assets. Touching the logo changes edition.
  */
 @Composable
 fun PlagEditionBrand(modifier: Modifier = Modifier) {
@@ -88,7 +87,7 @@ fun PlagEditionBrand(modifier: Modifier = Modifier) {
     if (!com.movtery.zalithlauncher.tokito.PlagRelease.openNow()) return
     Box(
         modifier = modifier
-            .height(38.dp)
+            .height(if (PlagEdition.rust) 38.dp else 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable { PlagEdition.rust = !PlagEdition.rust },
         contentAlignment = Alignment.CenterStart
@@ -104,7 +103,7 @@ fun PlagEditionBrand(modifier: Modifier = Modifier) {
             Image(
                 painter = painterResource(R.drawable.plag_java_edition_logo),
                 contentDescription = "Minecraft Java Edition",
-                modifier = Modifier.fillMaxHeight().width(92.dp),
+                modifier = Modifier.fillMaxHeight().width(192.dp),
                 contentScale = ContentScale.Fit
             )
         }
