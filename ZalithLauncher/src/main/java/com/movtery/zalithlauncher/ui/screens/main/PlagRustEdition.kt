@@ -282,6 +282,8 @@ private fun RustHome(openLink: (String) -> Unit, onDownload: () -> Unit) {
             RustActionButton("Rust em Ano Novo: tudo para baixar", onDownload)
             RustFacts()
         }
+        //the character in the middle, with auras around it
+        PlagRustCharacter(Modifier.width(210.dp).fillMaxHeight())
         Column(
             modifier = Modifier.width(250.dp).fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
