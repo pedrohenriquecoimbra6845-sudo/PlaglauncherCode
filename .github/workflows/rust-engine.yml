@@ -77,6 +77,24 @@ jobs:
           restore-keys: |
             rust-engine-${{ runner.os }}-
 
+      - name: Use the exact Mojang version file that the engine pins
+        run: |
+          cd horizon
+          # Mojang republished the 26.3 version file after this tag. The engine only
+          # accepts the file it pins, and Mojang keeps every published file by its
+          # SHA-1, so ask for that one instead of the newest.
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('tools/android_prepare.py')
+          s = p.read_text()
+          old = "    lab.download(entry['url'], manifest_path, entry['sha1'])"
+          new = ("    pinned_url = f\"https://piston-meta.mojang.com/v1/packages/{pins['manifest_sha1']}/{version}.json\"\n"
+                 "    lab.download(pinned_url, manifest_path, pins['manifest_sha1'])")
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, new))
+          PY
+          grep -n "pinned_url" tools/android_prepare.py
+
       - name: Prepare the engine inputs from the official Mojang downloads
         run: |
           cd horizon
