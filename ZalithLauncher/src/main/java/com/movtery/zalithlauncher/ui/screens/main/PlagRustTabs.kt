@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
 import java.io.File
 
@@ -88,7 +89,7 @@ internal fun RustAccounts(openAccounts: (FirstLoginMenu) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Entrar", fontWeight = FontWeight.Black, fontSize = 14.sp)
                 Text(
-                    "Os botões abrem a tela de contas do launcher (a mesma da Java Edition) e voltam para cá depois que você escolher.",
+                    "Os botões abrem a tela de contas do launcher (a mesma da Java Edition) e voltam para cá depois que você escolher. A conta vale para o personagem e a capa daqui; o login do servidor dentro do jogo o motor Rust pede por conta própria.",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,9 +129,19 @@ private fun copyText(context: Context, text: String) {
 
 // ---------------------------------------------------------------------------------------------- the config of the game
 
-/** The folder of the game files of the Rust Edition (the same files that Pojarush / Horizon keep in their "game" folder) */
-private fun rustGameDir(context: Context): File =
-    File(context.getExternalFilesDir(null) ?: context.cacheDir, "plag-rust/game").apply { mkdirs() }
+private fun rustBase(context: Context): File = File(context.getExternalFilesDir(null) ?: context.cacheDir, "plag-rust/horizon")
+
+/** The game folder of a version, laid out like Pojarush: `horizon/game` (26.4.1) and `horizon/game-26.3` (26.3) */
+private fun rustGameDir(context: Context, version: String): File =
+    File(rustBase(context), if (version.startsWith("26.3")) "game-26.3" else "game").apply { mkdirs() }
+
+/** One line per game folder for the Versão tab: where it is and whether it has files */
+internal fun rustFolderLines(context: Context): List<String> =
+    listOf("26.4.1" to "game", "26.3" to "game-26.3").map { (version, folder) ->
+        val dir = File(rustBase(context), folder)
+        val count = dir.list()?.size ?: 0
+        "$version: horizon/$folder " + if (count == 0) "(vazia)" else "($count itens)"
+    }
 
 /** One of the settings files of the game ("key:value" in each line); the keys that are not known are kept as they are */
 private class RustConfigFile(private val file: File) {
@@ -156,7 +167,8 @@ private class RustConfigFile(private val file: File) {
 @Composable
 private fun rememberRustConfig(name: String): RustConfigFile {
     val context = LocalContext.current
-    return remember(name) { RustConfigFile(File(rustGameDir(context), name)) }
+    val version = AllSettings.plagRustVersion.state
+    return remember(name, version) { RustConfigFile(File(rustGameDir(context, version), name)) }
 }
 
 @Composable
@@ -196,6 +208,7 @@ private fun SwitchRowPublic(title: String, checked: Boolean, onChange: (Boolean)
 @Composable
 internal fun RustGameConfig() {
     val context = LocalContext.current
+    val version = AllSettings.plagRustVersion.state
     val graphics = rememberRustConfig("horizon-graphics.txt")
     val controller = rememberRustConfig("horizon-controller.txt")
     val extras = rememberRustConfig("horizon-extras.txt")
@@ -246,8 +259,8 @@ internal fun RustGameConfig() {
         }
     }
     Text(
-        "Salvo em: " + File(rustGameDir(context), "horizon-*.txt").path +
-            "\nSão os mesmos arquivos e chaves do app Pojarush/Horizon. O Plag ainda não abre o motor Horizon sozinho: copie estes arquivos para a pasta game do app que roda o jogo.",
+        "Salvo em: " + File(rustGameDir(context, version), "horizon-*.txt").path +
+            "\nSão os mesmos arquivos e chaves do Pojarush/Horizon. O motor que roda dentro do Plag (Torch Client) tem as próprias opções dentro do jogo e não lê estes arquivos; eles valem para um app Horizon.",
         fontSize = 10.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -256,14 +269,19 @@ internal fun RustGameConfig() {
 
 // ------------------------------------------------------------------------------------------------ Horizon Mods (.hmods)
 
-private fun listHmods(dir: File): List<File> =
-    (dir.listFiles { f -> f.isFile && f.name.endsWith(".hmods", ignoreCase = true) } ?: emptyArray()).sortedBy { it.name.lowercase() }
+/** The extensions of Horizon mods: `.hmod` (content and Rust source) and `.hnmod` (native), as the Pojarush page says; `.hmods` is accepted too */
+private val MOD_EXTENSIONS = listOf(".hmod", ".hnmod", ".hmods")
 
-/** A safe file name that ends in .hmods, or null when [raw] is not a .hmods name */
+private fun isModName(name: String) = MOD_EXTENSIONS.any { name.endsWith(it, ignoreCase = true) && name.length > it.length }
+
+private fun listHmods(dir: File): List<File> =
+    (dir.listFiles { f -> f.isFile && isModName(f.name) } ?: emptyArray()).sortedBy { it.name.lowercase() }
+
+/** A safe file name of a Horizon mod, or null when [raw] is not a mod name */
 private fun cleanHmodsName(raw: String): String? {
     val base = raw.substringAfterLast('/').substringBefore('?').trim()
     val clean = base.replace(Regex("[^A-Za-z0-9._-]"), "_")
-    return if (clean.length > 6 && !clean.startsWith(".") && clean.endsWith(".hmods", ignoreCase = true)) clean else null
+    return if (!clean.startsWith(".") && isModName(clean)) clean else null
 }
 
 private fun importHmods(context: Context, uri: android.net.Uri, dir: File): String {
@@ -272,7 +290,7 @@ private fun importHmods(context: Context, uri: android.net.Uri, dir: File): Stri
             if (c.moveToFirst()) c.getString(0) else null
         }
     }.getOrNull() ?: uri.lastPathSegment ?: ""
-    val name = cleanHmodsName(shown) ?: return "Esse arquivo não é um .hmods (o nome tem que terminar em .hmods)."
+    val name = cleanHmodsName(shown) ?: return "Esse arquivo não é um mod do Horizon (o nome tem que terminar em .hmod ou .hnmod)."
     return try {
         val input = context.contentResolver.openInputStream(uri) ?: return "Não consegui abrir o arquivo."
         input.use { src -> File(dir, name).outputStream().use { out -> src.copyTo(out) } }
@@ -284,8 +302,8 @@ private fun importHmods(context: Context, uri: android.net.Uri, dir: File): Stri
 
 private suspend fun downloadHmods(url: String, dir: File): String = withContext(Dispatchers.IO) {
     val link = url.trim()
-    if (!link.startsWith("https://")) return@withContext "Use um link https:// direto para o arquivo .hmods."
-    val name = cleanHmodsName(link.substringBefore('#')) ?: return@withContext "O link tem que terminar em .hmods."
+    if (!link.startsWith("https://")) return@withContext "Use um link https:// direto para o arquivo .hmod ou .hnmod."
+    val name = cleanHmodsName(link.substringBefore('#')) ?: return@withContext "O link tem que terminar em .hmod ou .hnmod."
     try {
         DOWNLOAD_OKHTTP_CLIENT.newCall(createRequestBuilder(link).build()).execute().use { r ->
             if (!r.isSuccessful) return@use "O site respondeu ${r.code}."
@@ -306,8 +324,9 @@ private suspend fun downloadHmods(url: String, dir: File): String = withContext(
 internal fun RustHmods() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val dir = remember { File(rustGameDir(context), "mods").apply { mkdirs() } }
-    var files by remember { mutableStateOf(listHmods(dir)) }
+    val version = AllSettings.plagRustVersion.state
+    val dir = remember(version) { File(rustGameDir(context, version), "mods").apply { mkdirs() } }
+    var files by remember(dir) { mutableStateOf(listHmods(dir)) }
     var note by remember { mutableStateOf<String?>(null) }
     var link by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -320,12 +339,12 @@ internal fun RustHmods() {
     val shape = RoundedCornerShape(10.dp)
     RustPanelBox(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Horizon Mods (.hmods)", fontWeight = FontWeight.Black, fontSize = 14.sp)
+            Text("Horizon Mods (.hmod)", fontWeight = FontWeight.Black, fontSize = 14.sp)
             Text(
-                "Os mods do Horizon são arquivos .hmods. Escolha um arquivo do celular ou cole o link direto de um .hmods para o Plag baixar.",
+                "Os mods do Horizon são arquivos .hmod (os nativos, .hnmod) e ficam na pasta mods da versão (horizon/game, ou horizon/game-26.3). Escolha um arquivo do celular ou cole o link direto de um mod para o Plag baixar. O motor embutido (Torch Client) ainda não carrega esses mods; eles ficam guardados para o motor Horizon.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            RustActionButton("Escolher arquivo .hmods") { picker.launch(arrayOf("*/*")) }
+            RustActionButton("Escolher arquivo .hmod") { picker.launch(arrayOf("*/*")) }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -361,7 +380,7 @@ internal fun RustHmods() {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Instalados (" + files.size + ")", fontWeight = FontWeight.Black, fontSize = 13.sp)
             if (files.isEmpty()) {
-                Text("Nenhum .hmods ainda.", fontSize = 12.sp)
+                Text("Nenhum mod ainda.", fontSize = 12.sp)
             } else files.forEach { f ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

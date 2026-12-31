@@ -83,6 +83,17 @@ jobs:
           test -f "$ndk/source.properties"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
 
+      - name: Fetch the Rust engine (optional)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # libtorch_client.so is built by the "Rust Engine" workflow (arm64 only) and kept in the release "rust-engine".
+          # Without it the APK is built as before and the Rust Edition says the engine is not in the APK yet.
+          mkdir -p ZalithLauncher/src/main/jniLibs/arm64-v8a
+          gh release download rust-engine --repo "$GITHUB_REPOSITORY" -p libtorch_client.so -D ZalithLauncher/src/main/jniLibs/arm64-v8a --clobber \
+            && ls -la ZalithLauncher/src/main/jniLibs/arm64-v8a || echo "no Rust engine release yet"
+
       - name: Build APK for ${{ matrix.arch }}
         run: |
           chmod +x gradlew
@@ -93,6 +104,9 @@ jobs:
         if: failure()
         run: |
           # the logs of a job are hard to reach from outside; the annotations of a failed build are not
+          grep -a '\.java:[0-9]*: error:' "$RUNNER_TEMP/gradle-build.log" | head -6 | while IFS= read -r line; do
+            echo "::error::Java: $(printf '%s' "$line" | cut -c1-600)"
+          done || true
           grep -a '^e: ' "$RUNNER_TEMP/gradle-build.log" | head -10 | while IFS= read -r line; do
             msg=$(printf '%s' "$line" | sed -E 's/^e: (file:\/\/)?//' | cut -c1-900)
             echo "::error::Kotlin: ${msg}"

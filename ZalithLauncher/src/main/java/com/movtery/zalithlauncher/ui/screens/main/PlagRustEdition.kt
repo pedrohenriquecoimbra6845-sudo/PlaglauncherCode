@@ -85,9 +85,6 @@ object PlagEdition {
     }
 }
 
-private const val ENGINE_PAGE = "https://github.com/starling-client/starling/releases"
-private const val ENGINE_API = "https://api.github.com/repos/starling-client/starling/releases?per_page=6"
-
 /**
  * The edition logo at the top left. Both edition logos are transparent PNG assets. Touching the logo changes edition.
  */
@@ -356,27 +353,24 @@ private fun RustDownload(openLink: (String) -> Unit) {
 
 @Composable
 private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
-    val versions by rememberRustVersions()
-    //the newest release that has the APK for 64-bit phones
-    val latest = versions?.firstOrNull { it.downloadUrl != null }
     RustPanelBox(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 14.sp)
+            RustPlayButton()
             Text(
-                "Versão do jogo: $gameVersion • app: " + (latest?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."),
-                fontSize = 12.sp
-            )
-            RustPlayButton(onNeedDownload = null)
-            RustApkDownload("Baixar Minecraft Rust Edition", latest?.downloadUrl, "minecraft-rust-edition-" + (latest?.title ?: "arm64"))
-            RustActionButton("Todas as versões") { openLink(ENGINE_PAGE) }
-            Text(
-                "O APK baixa aqui dentro, direto do GitHub do projeto (Starling, o motor Rust do Horizon), e abre o instalador do Android. Na primeira vez o Android pede para permitir instalar apps do Plag. O Android confere a assinatura do APK.",
+                "O motor Rust (Torch Client) vem dentro do próprio Plag: o Jogar abre o jogo aqui, sem abrir outro app. " +
+                    "Os arquivos do Minecraft (texturas e sons) o motor baixa sozinho na primeira vez que abre, direto da Mojang.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                "Versões que o motor entende: 26.3, 26.2, 26.1.1 e 1.21.11. A 26.4 ainda não existe nele.",
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            RustActionButton("Código do motor (AGPL-3.0)") { openLink(RUST_ENGINE_SOURCE) }
         }
     }
     Text(
-        "A versão $gameVersion filtra Texturas, Shaders e Mundos. Horizon Mods são arquivos .hmods.",
+        "Versão escolhida: $gameVersion (filtra Texturas, Shaders e Mundos). Horizon Mods (.hmods) são do motor Horizon: o motor embutido ainda não carrega .hmods.",
         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -427,68 +421,30 @@ private fun RustSettings() {
     }
 }
 
-private data class RustVersion(val title: String, val subtitle: String, val link: String?, val downloadUrl: String?)
-
-/** The releases of the Rust engine app on GitHub. Null while loading; an empty list if it fails */
-@Composable
-private fun rememberRustVersions() = produceState<List<RustVersion>?>(initialValue = null) {
-    value = withContext(Dispatchers.IO) {
-        runCatching {
-            val body = DOWNLOAD_OKHTTP_CLIENT.newCall(createRequestBuilder(ENGINE_API).build()).execute().use { r ->
-                if (r.isSuccessful) r.body?.string() else null
-            } ?: error("no data")
-            val arr = JSONArray(body)
-            (0 until arr.length()).map {
-                val o = arr.getJSONObject(it)
-                val assets = o.optJSONArray("assets")
-                var apk: String? = null
-                if (assets != null) for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    //one APK per architecture: the one for 64-bit phones ends in arm64-v8a.apk
-                    if (a.optString("name").endsWith("arm64-v8a.apk", ignoreCase = true)) { apk = a.optString("browser_download_url"); break }
-                }
-                val name = o.optString("name").ifBlank { o.optString("tag_name") }
-                val pre = if (o.optBoolean("prerelease")) " • pré-lançamento" else ""
-                RustVersion(name, o.optString("published_at").take(10) + pre, o.optString("html_url"), apk)
-            }
-        }.getOrDefault(emptyList())
-    }
-}
-
-/** Versão: the game version to choose and the app versions that exist, read from the internet now */
+/** Versão: the game version to choose and what the engine inside Plag understands */
 @Composable
 private fun RustVersionsTab(openLink: (String) -> Unit) {
-    val versions by rememberRustVersions()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         RustVersionPicker()
-        RustVersionGroup("Minecraft Rust Edition", versions, openLink)
-        Text(
-            "Lista lida agora do GitHub. Sem internet ela fica vazia.",
-            fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun RustVersionGroup(title: String, list: List<RustVersion>?, openLink: (String) -> Unit) {
-    RustPanelBox(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, fontWeight = FontWeight.Black, fontSize = 14.sp)
-            when {
-                list == null -> Text("Carregando...", fontSize = 12.sp)
-                list.isEmpty() -> Text("Não consegui ler as versões agora.", fontSize = 12.sp)
-                else -> list.forEach { v ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = v.link != null) { v.link?.let(openLink) },
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(v.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(v.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+        val context = androidx.compose.ui.platform.LocalContext.current
+        RustPanelBox(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Pastas do jogo (como no Pojarush)", fontWeight = FontWeight.Black, fontSize = 14.sp)
+                rustFolderLines(context).forEach { Text(it, fontSize = 12.sp) }
+                Text(
+                    "Em cada pasta ficam saves, resourcepacks, shaderpacks, mods (.hmod, com config/), screenshots, logs e os arquivos horizon-*.txt.",
+                    fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        RustPanelBox(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Motor Rust dentro do Plag", fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text("Torch Client, commit " + RUST_ENGINE_COMMIT.take(8) + ". Entende 26.3, 26.2, 26.1.1 e 1.21.11.", fontSize = 12.sp)
+                RustActionButton("Código-fonte (AGPL-3.0)") { openLink(RUST_ENGINE_SOURCE) }
             }
         }
     }

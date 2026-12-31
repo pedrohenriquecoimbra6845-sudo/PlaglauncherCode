@@ -8,8 +8,6 @@
         android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Plag Launcher (Rust Edition, administrator): installs the APK of Minecraft Rust Edition / Horizon that it downloaded -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -246,12 +244,48 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
+        <!-- Plag Launcher, Rust Edition: the Rust engine (Torch Client, AGPL-3.0-or-later) runs inside Plag, in its own process.
+             Its library (libtorch_client.so) is built by the "Rust Engine" workflow and joins the APK when it exists. -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:process=":rust"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|touchscreen">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="torch_client" />
+        </activity>
+        <activity
+            android:name="com.torchclient.game.FilePicker"
+            android:process=":rust"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|touchscreen" />
+        <service
+            android:name="com.torchclient.game.ConnectionService"
+            android:process=":rust"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="specialUse" />
+        <provider
+            android:name="com.torchclient.game.GameFiles"
+            android:authorities="${packageName}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS"
+            android:process=":documents">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
     <queries>
-        <!-- Plag Launcher (Rust Edition, administrator): to see if Minecraft Rust Edition (Torch Client) is installed and open it -->
-        <package android:name="com.wanderstest3.pojarush"/>
-        <package android:name="io.github.juanluci.starling"/>
-        <package android:name="com.torchclient.game"/>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
         <package android:name="com.discord"/>
         <package android:name="tv.twitch.android.app"/>

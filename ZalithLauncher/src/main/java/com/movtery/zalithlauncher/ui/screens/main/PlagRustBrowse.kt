@@ -76,7 +76,7 @@ internal fun RustVersionPicker(modifier: Modifier = Modifier) {
         Text("Versão:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
         RUST_VERSIONS.forEach { v ->
             RustChip(
-                label = if (v == RUST_VERSIONS.last()) "$v (mais atualizada)" else v,
+                label = if (v == RUST_VERSIONS.last()) "$v (26.4.1, mais atualizada)" else v,
                 selected = chosen == v
             ) { AllSettings.plagRustVersion.save(v) }
         }
