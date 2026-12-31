@@ -31,7 +31,7 @@ internal fun rustEngineProblem(context: Context): String? = when {
     Build.VERSION.SDK_INT < 28 -> "O Minecraft Rust Edition precisa do Android 9 ou mais novo."
     !Build.SUPPORTED_ABIS.contains("arm64-v8a") -> "O Minecraft Rust Edition é só para celulares de 64 bits (arm64)."
     !File(context.applicationInfo.nativeLibraryDir, "libhorizon_android.so").isFile ->
-        "O Minecraft Rust Edition ainda não está dentro deste APK. O GitHub o prepara na aba Actions e ele entra no Build seguinte."Rust Engine\") e entra no Build seguinte."
+        "O Minecraft Rust Edition ainda não está dentro deste APK. O GitHub o prepara na aba Actions e ele entra no Build seguinte."
     else -> null
 }
 
