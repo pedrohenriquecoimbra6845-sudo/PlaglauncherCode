@@ -331,7 +331,6 @@ private fun RustDownload(openLink: (String) -> Unit) {
             RustVersionPicker()
             when (section) {
                 RustSection.GAME -> RustGameDownloads(gameVersion, openLink)
-                RustSection.MODS -> RustHmods()
                 RustSection.WORLDS -> RustWorlds(openLink)
                 else -> RustModrinthList(section, gameVersion, openLink)
             }
@@ -358,19 +357,14 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
             Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 14.sp)
             RustPlayButton()
             Text(
-                "O motor Rust (Horizon Android, licença MIT) vem dentro do próprio Plag: o Jogar abre o jogo aqui, sem abrir outro app. " +
-                    "Dentro dele você entra com Microsoft, Ely.by ou offline, e ele baixa os arquivos do Minecraft (texturas e sons) direto da Mojang na primeira vez.",
+                "O Jogar abre o Minecraft Rust Edition aqui dentro do Plag. Nele você entra com Microsoft, Ely.by ou offline, " +
+                    "e os arquivos do Minecraft (texturas e sons) baixam direto da Mojang na primeira vez. Versão do jogo: 26.3.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(
-                "Esta versão do motor roda o Minecraft 26.3. A 26.4.1 do Pojarush vem de um motor mais novo (Starling), cuja licença não deixa entrar num launcher com planos pagos.",
-                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            RustActionButton("Código do motor (MIT)") { openLink(RUST_ENGINE_SOURCE) }
         }
     }
     Text(
-        "Versão escolhida: $gameVersion (filtra Texturas, Shaders e Mundos). Horizon Mods (.hmods) são do motor Horizon: o motor embutido ainda não carrega .hmods.",
+        "A versão escolhida acima ($gameVersion) filtra Texturas, Mods, Shaders e Mundos.",
         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -411,7 +405,6 @@ private fun RustSettings() {
                 ) { AllSettings.plagRustSideTab.save(it) }
             }
         }
-        RustGameConfig()
         RustPanelBox(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Tema, fontes e sons seguem os Ajustes da Java Edition.", fontSize = 12.sp)
@@ -421,7 +414,7 @@ private fun RustSettings() {
     }
 }
 
-/** Versão: the game version to choose and what the engine inside Plag understands */
+/** Versão: the game version to choose */
 @Composable
 private fun RustVersionsTab(openLink: (String) -> Unit) {
     Column(
@@ -429,22 +422,10 @@ private fun RustVersionsTab(openLink: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         RustVersionPicker()
-        val context = androidx.compose.ui.platform.LocalContext.current
         RustPanelBox(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Pastas do jogo (como no Pojarush)", fontWeight = FontWeight.Black, fontSize = 14.sp)
-                rustFolderLines(context).forEach { Text(it, fontSize = 12.sp) }
-                Text(
-                    "Em cada pasta ficam saves, resourcepacks, shaderpacks, mods (.hmod, com config/), screenshots, logs e os arquivos horizon-*.txt.",
-                    fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        RustPanelBox(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Motor Rust dentro do Plag", fontWeight = FontWeight.Black, fontSize = 14.sp)
-                Text("Horizon Android v0.7.8, commit " + RUST_ENGINE_COMMIT.take(8) + ". Roda o Minecraft 26.3.", fontSize = 12.sp)
-                RustActionButton("Código-fonte (MIT)") { openLink(RUST_ENGINE_SOURCE) }
+                Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text("O jogo que roda dentro do Plag é o 26.3.", fontSize = 12.sp)
             }
         }
     }

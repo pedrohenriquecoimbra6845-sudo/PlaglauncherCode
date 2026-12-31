@@ -207,24 +207,11 @@ private fun RustPanel(open: Boolean, width: Dp) {
                 fontSize = 11.sp
             )
             RustCard(
-                title = "Minecraft Rust: baixar",
-                body = "Clientes de Minecraft reescritos em Rust, sem Java, já existem. Para Android há o Torch Client: celular de 64 bits, Android 9 ou mais novo, entra em servidores 26.2, 26.1 e 1.21.11. Por enquanto o botão abre a página oficial dele no F-Droid. Baixar aqui dentro do Plag é a meta da r0.2.7.",
+                title = "Minecraft Rust Edition",
+                body = "O Minecraft Rust Edition roda dentro do Plag, sem abrir outro app. Entre em Rust Edition, toque em Jogar e entre com Microsoft, Ely.by ou offline. Celular de 64 bits, Android 9 ou mais novo. Roda o Minecraft 26.3.",
                 badge = "r0.2.7",
                 badgeOk = true
             )
-            val uriHandler = LocalUriHandler.current
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFFFFE066), Color(0xFFE09A1A))))
-                    .border(3.dp, Color(0xFF140A28), RoundedCornerShape(12.dp))
-                    .clickable { uriHandler.openUri("https://f-droid.org/en/packages/com.torchclient.game/") }
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CartoonText(text = "BAIXAR (F-DROID)", fontSize = 14.sp, outlineWidth = 6f)
-            }
             RustCard(
                 title = "Rust do Plag dentro do APK",
                 body = if (linked == true) {

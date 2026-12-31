@@ -80,17 +80,33 @@ jobs:
       - name: Prepare the engine inputs from the official Mojang downloads
         run: |
           cd horizon
-          python3 tools/android_prepare.py --java-home "$JAVA_HOME"
+          set -o pipefail
+          python3 tools/android_prepare.py --java-home "$JAVA_HOME" 2>&1 | tee "$RUNNER_TEMP/engine-prepare.log"
 
       - name: Build the public APK (arm64-v8a, release profile)
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/horizon/.local/ci-target
         run: |
           cd horizon
+          set -o pipefail
           python3 tools/android_build.py --abi arm64-v8a --public --profile release \
             --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle)" \
             --ndk-version "$NDK_VERSION" --build-tools-version 35.0.0 \
-            --dev-build "plag.${GITHUB_RUN_NUMBER}" --dev-version-code "$((1000 + GITHUB_RUN_NUMBER))"
+            --dev-build "plag.${GITHUB_RUN_NUMBER}" --dev-version-code "$((1000 + GITHUB_RUN_NUMBER))" 2>&1 | tee "$RUNNER_TEMP/engine-build.log"
+
+      # The job logs cannot be read without signing in, so the end of each log becomes annotations.
+      - name: Show the end of the logs as annotations
+        if: failure()
+        run: |
+          for f in "$RUNNER_TEMP"/engine-prepare.log "$RUNNER_TEMP"/engine-build.log; do
+            [ -f "$f" ] || continue
+            grep -a -i -m 8 "error\|failed\|exception\|traceback\|mismatch" "$f" | while IFS= read -r line; do
+              echo "::error::$(basename "$f") first: $(printf '%s' "$line" | tr -d '\r' | cut -c1-380)"
+            done
+            tail -n 12 "$f" | while IFS= read -r line; do
+              echo "::error::$(basename "$f") end: $(printf '%s' "$line" | tr -d '\r' | cut -c1-380)"
+            done
+          done || true
 
       - name: Take the engine out of the APK
         run: |
