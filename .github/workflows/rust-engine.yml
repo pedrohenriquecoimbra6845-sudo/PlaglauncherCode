@@ -13,6 +13,7 @@ on:
     branches: [plag-r003]
     paths:
       - ".github/workflows/rust-engine.yml"
+      - "rust-engine/**"
 
 permissions:
   contents: write
@@ -37,6 +38,12 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
       HORIZON_TELEMETRY_URL: "off"
     steps:
+      - name: Plag files for the engine
+        uses: actions/checkout@v4
+        with:
+          path: plag
+          sparse-checkout: rust-engine
+
       - name: Horizon Android source (pinned commit)
         run: |
           git init horizon
@@ -76,6 +83,9 @@ jobs:
           key: rust-engine-${{ runner.os }}-${{ hashFiles('.github/workflows/rust-engine.yml') }}
           restore-keys: |
             rust-engine-${{ runner.os }}-
+
+      - name: Make the engine start straight into the game (no launcher screen of its own)
+        run: python3 -I plag/rust-engine/patch_engine.py horizon
 
       - name: Use the exact Mojang version file that the engine pins
         run: |

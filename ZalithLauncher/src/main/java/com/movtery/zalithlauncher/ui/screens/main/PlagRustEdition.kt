@@ -200,7 +200,7 @@ fun PlagRustEditionScreen(
                 RustTab.HOME -> RustHome(openLink, onDownload = { tab = RustTab.DOWNLOAD }, onAccounts = { tab = RustTab.ACCOUNT })
                 RustTab.DOWNLOAD -> RustDownload(openLink)
                 RustTab.ACCOUNT -> RustAccounts(openAccounts)
-                RustTab.SETTINGS -> RustSettings()
+                RustTab.SETTINGS -> RustSettingsScreen()
                 RustTab.VERSIONS -> RustVersionsTab(openLink)
             }
         }
@@ -357,8 +357,8 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
             Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 14.sp)
             RustPlayButton()
             Text(
-                "O Jogar abre o Minecraft Rust Edition aqui dentro do Plag. Nele você entra com Microsoft, Ely.by ou offline, " +
-                    "e os arquivos do Minecraft (texturas e sons) baixam direto da Mojang na primeira vez. Versão do jogo: 26.3.",
+                "Baixar traz os arquivos do Minecraft (texturas e sons) direto da Mojang, só na primeira vez. O Jogar abre o jogo aqui dentro " +
+                    "do Plag com a conta escolhida em Contas (Microsoft, Ely.by ou offline). Versão do jogo: 26.3.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -370,7 +370,7 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onChange(!checked) },
         verticalAlignment = Alignment.CenterVertically,
@@ -381,36 +381,6 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
             Text(summary, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-/** Ajustes of the Rust Edition (the two that are real: where the launcher starts and the tab on the side of the Java home) */
-@Composable
-private fun RustSettings() {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        RustPanelBox(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SwitchRow(
-                    "Abrir direto na Rust Edition",
-                    "Quando ligado, o launcher abre nesta tela em vez da Java Edition.",
-                    AllSettings.plagRustStartHere.state
-                ) { AllSettings.plagRustStartHere.save(it) }
-                SwitchRow(
-                    "Aba \"Arraste: Rust em Ano Novo\"",
-                    "A aba na lateral direita do Início da Java Edition que abre esta tela.",
-                    AllSettings.plagRustSideTab.state
-                ) { AllSettings.plagRustSideTab.save(it) }
-            }
-        }
-        RustPanelBox(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Tema, fontes e sons seguem os Ajustes da Java Edition.", fontSize = 12.sp)
-                RustActionButton("Voltar para a Java Edition") { PlagEdition.rust = false }
-            }
-        }
     }
 }
 

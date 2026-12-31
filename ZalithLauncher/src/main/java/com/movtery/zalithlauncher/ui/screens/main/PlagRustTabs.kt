@@ -89,7 +89,7 @@ internal fun RustAccounts(openAccounts: (FirstLoginMenu) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Entrar", fontWeight = FontWeight.Black, fontSize = 14.sp)
                 Text(
-                    "Os botões abrem a tela de contas do launcher (a mesma da Java Edition) e voltam para cá depois que você escolher. A conta vale para o personagem e a capa daqui; o login do servidor dentro do jogo o motor Rust pede por conta própria.",
+                    "Os botões abrem a tela de contas do launcher (a mesma da Java Edition) e voltam para cá depois que você escolher. A conta escolhida aqui é a que entra no Minecraft Rust Edition quando você toca em Jogar (Microsoft e Ely.by entram logadas; offline entra só com o nome), e vale também para o personagem e a capa.",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

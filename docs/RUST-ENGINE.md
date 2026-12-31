@@ -25,3 +25,18 @@ The Rust Edition's "Jogar" starts a Rust Minecraft client that is **inside Plag'
   `plag-rust/horizon/game` (26.4.1) and `game-26.3`, laid out like Pojarush, for a newer engine.
 
 Source of the engine: https://github.com/Vasysik/horizon-android/tree/v0.7.8
+
+## The game starts straight from Plag (no launcher screen of the engine)
+
+The engine's own launcher screen (login, downloads, settings pages) is not used. The "Rust Engine" workflow patches the pinned
+engine source with `rust-engine/patch_engine.py` before it builds:
+
+- `rust-engine/plag.rs` is added to the engine as `crates/horizon-client/src/android/plag.rs`.
+- `android_main` starts the game directly from `files/plag-launch.json` (offline name, optional session file, optional server) and
+  never builds the original launcher. Without that file the activity stops with a short message.
+- JNI functions `PlagBridge.nativeReady / nativeInstall / nativeProgress` (Java class `dev.horizon.android.PlagBridge`) let Plag's
+  own screen download and prepare the game files from Mojang, with progress, using the engine's own installer code.
+- Plag writes the session file (`name`, `uuid`, `access_token`, `user_type` msa or ely, `xuid`; mode 0600, read once and deleted
+  by the game) from the account chosen in Plag, and the settings by category into `files/android-launcher.json`.
+
+The changes are plain additions to MIT code; the engine's licence and notices stay in the APK.

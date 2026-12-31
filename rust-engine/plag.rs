@@ -1,0 +1,161 @@
+//! Plag Launcher: Minecraft Rust Edition starts straight into the game from what Plag wrote,
+//! and the installation of the game files is driven by Plag's own screen. The engine's own
+//! launcher screen is never shown. This file is added to the engine source by
+//! `rust-engine/patch_engine.py` when the "Rust Engine" workflow builds it.
+use jni::{
+    JNIEnv,
+    objects::{JClass, JString},
+    sys::{jboolean, jstring},
+};
+use serde::Deserialize;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
+use winit::application::ApplicationHandler;
+
+static STAGE: AtomicU8 = AtomicU8::new(0);
+static DONE: AtomicU64 = AtomicU64::new(0);
+static TOTAL: AtomicU64 = AtomicU64::new(0);
+
+/// What Plag leaves in `plag-launch.json` right before it opens the game.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Request {
+    /// Offline player name (used when there is no session).
+    name: String,
+    /// Session file written by Plag for a Microsoft or Ely.by account (the game reads it once and deletes it).
+    session: Option<String>,
+    /// Server to join right away, if any.
+    server: String,
+}
+
+/// The game never opens the engine's launcher: it needs the request written by Plag.
+pub(crate) fn start(home: &Path) -> Option<horizon_client::Result<Box<dyn ApplicationHandler>>> {
+    Some(play(home))
+}
+
+fn play(home: &Path) -> horizon_client::Result<Box<dyn ApplicationHandler>> {
+    let file = home.join("plag-launch.json");
+    let bytes = std::fs::read(&file).map_err(|_| "Abra o Minecraft Rust Edition pelo Plag.")?;
+    let _ = std::fs::remove_file(&file);
+    let request: Request = serde_json::from_slice(&bytes)?;
+    if !horizon_client::official_install::ready(home) {
+        return Err("O Minecraft Rust ainda nao foi baixado. Baixe no Plag e tente de novo.".into());
+    }
+    let config = crate::catalog::Config::load(home);
+    horizon_client::android_runtime::configure_worker_limit(config.worker_limit);
+    horizon_client::android_runtime::configure_cache_budget(config.cache_budget_mib);
+    crate::configure_input_mode(config.input_host);
+    crate::device_runtime::configure(config.device);
+    horizon_client::android_resources::repair_structure_transforms(
+        &home.join("engine-data.zip"),
+        &home
+            .join(".local/horizon-client")
+            .join(horizon_core::VANILLA_VERSION),
+    )?;
+    config.apply_experimental_to_game(home);
+    let game_home = config.game_home(home);
+    std::fs::create_dir_all(&game_home)?;
+    let session_file = request
+        .session
+        .as_deref()
+        .map(PathBuf::from)
+        .filter(|path| path.is_file());
+    let wanted = if request.name.trim().is_empty() {
+        config.name.as_str()
+    } else {
+        request.name.as_str()
+    };
+    let name = crate::catalog::truncate_player_name(wanted);
+    horizon_client::android_runtime::clear_gamepads();
+    let launch = crate::game_launch::LaunchRequest {
+        resources: home
+            .join(".local/horizon-client")
+            .join(horizon_core::VANILLA_VERSION),
+        game_home,
+        session_file,
+        offline_name: if name.is_empty() { "Player".into() } else { name },
+        server: request.server,
+        control_socket: None,
+        extra_arguments: Vec::new(),
+        open_gl: config.renderer == crate::catalog::RendererMode::OpenGl,
+        gpu_batching: config.renderer == crate::catalog::RendererMode::Vulkan,
+    };
+    crate::document_store::set_game_active(true);
+    match crate::game_launch::start(launch) {
+        Ok(game) => Ok(game),
+        Err(error) => {
+            crate::document_store::set_game_active(false);
+            Err(error)
+        }
+    }
+}
+
+fn text(env: &mut JNIEnv<'_>, value: &JString<'_>) -> Option<String> {
+    env.get_string(value).ok().map(Into::into)
+}
+
+fn reply(env: &mut JNIEnv<'_>, value: &str) -> jstring {
+    env.new_string(value)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Are the game files (downloaded from Mojang and prepared) already on the phone?
+#[unsafe(no_mangle)]
+extern "system" fn Java_dev_horizon_android_PlagBridge_nativeReady(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    home: JString<'_>,
+) -> jboolean {
+    let Some(home) = text(&mut env, &home) else {
+        return 0;
+    };
+    u8::from(horizon_client::official_install::ready(Path::new(&home)))
+}
+
+/// Downloads and prepares the game files; blocks until it ends. An empty answer means it worked.
+#[unsafe(no_mangle)]
+extern "system" fn Java_dev_horizon_android_PlagBridge_nativeInstall(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    home: JString<'_>,
+    cache: JString<'_>,
+) -> jstring {
+    let (Some(home), Some(cache)) = (text(&mut env, &home), text(&mut env, &cache)) else {
+        return reply(&mut env, "Caminho invalido.");
+    };
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        horizon_client::official_install::configure_download_cache_dir(PathBuf::from(&cache));
+        let home = PathBuf::from(&home);
+        if !home.join("engine-data.zip").is_file() {
+            return Err("O APK esta sem os dados do jogo.".to_string());
+        }
+        horizon_client::official_install::install_with_progress(&home, |update| {
+            STAGE.store(update.stage as u8, Ordering::Relaxed);
+            DONE.store(update.done, Ordering::Relaxed);
+            TOTAL.store(update.total, Ordering::Relaxed);
+        })
+        .map_err(|e| e.to_string())
+    }));
+    let message = match outcome {
+        Ok(Ok(())) => String::new(),
+        Ok(Err(error)) => error,
+        Err(_) => "A instalacao parou de repente.".to_string(),
+    };
+    reply(&mut env, &message)
+}
+
+/// "stage,done,total" of the installation in progress.
+#[unsafe(no_mangle)]
+extern "system" fn Java_dev_horizon_android_PlagBridge_nativeProgress(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+) -> jstring {
+    let line = format!(
+        "{},{},{}",
+        STAGE.load(Ordering::Relaxed),
+        DONE.load(Ordering::Relaxed),
+        TOTAL.load(Ordering::Relaxed)
+    );
+    reply(&mut env, &line)
+}
