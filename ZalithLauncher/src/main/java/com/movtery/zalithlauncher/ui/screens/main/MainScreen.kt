@@ -274,7 +274,10 @@ fun MainScreen(
                 //second home screen: Minecraft Rust Edition (its own rail and tabs)
                 PlagRustEditionScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    openLink = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) }
+                    openLink = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) },
+                    openAccounts = { menu ->
+                        screenBackStackModel.mainScreen.navigateTo(screenKey = NormalNavKey.AccountManager(menu))
+                    }
                 )
             } else {
             TokitoSideRail(

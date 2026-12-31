@@ -171,45 +171,60 @@ private fun installApk(context: Context, file: File): String? {
     }
 }
 
-private const val TORCH_PACKAGE = "com.torchclient.game"
+/** An app that runs Minecraft Rust Edition */
+private class RustApp(val pkg: String, val name: String)
 
-/** The version of Torch Client that is installed on the phone, or null when it is not installed */
-private fun installedTorchVersion(context: Context): String? = try {
-    context.packageManager.getPackageInfo(TORCH_PACKAGE, 0).versionName ?: "?"
-} catch (_: Exception) {
-    null
+/** The apps the launcher can open, in the order it tries them (the first one installed wins) */
+private val RUST_APPS = listOf(
+    RustApp("com.wanderstest3.pojarush", "Pojarush"),
+    RustApp("io.github.juanluci.starling", "Minecraft Rust Edition"),
+    RustApp("com.torchclient.game", "Torch Client")
+)
+
+/** The app of Minecraft Rust Edition that is installed on the phone and its version, or null when there is none */
+private fun installedRustApp(context: Context): Pair<RustApp, String>? {
+    for (app in RUST_APPS) {
+        try {
+            val version = context.packageManager.getPackageInfo(app.pkg, 0).versionName ?: "?"
+            return app to version
+        } catch (_: Exception) {
+        }
+    }
+    return null
 }
 
 /**
- * "Jogar" of the Rust Edition: opens Minecraft Rust Edition (Torch Client) from the launcher with one touch. When it is not
- * installed yet, the same button takes the player to the download. It is checked again every time the launcher comes back to
- * the front (after the Android installer closes).
+ * "Jogar" of the Rust Edition: opens Minecraft Rust Edition from the launcher with one touch. When it is not installed yet,
+ * the same button takes the player to the download. It is checked again every time the launcher comes back to the front
+ * (after the Android installer closes).
  */
 @Composable
 internal fun RustPlayButton(onNeedDownload: (() -> Unit)?) {
     val context = LocalContext.current
-    var version by remember { mutableStateOf(installedTorchVersion(context)) }
+    var found by remember { mutableStateOf(installedRustApp(context)) }
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(owner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) version = installedTorchVersion(context)
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) found = installedRustApp(context)
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     var note by remember { mutableStateOf<String?>(null) }
+    val current = found
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (version != null) {
-            Text("Minecraft Rust Edition instalado (versão $version).", fontSize = 12.sp)
+        if (current != null) {
+            val (app, version) = current
+            Text("Minecraft Rust Edition instalado (${app.name} $version).", fontSize = 12.sp)
             RustActionButton("Jogar Minecraft Rust Edition") {
-                val intent = context.packageManager.getLaunchIntentForPackage(TORCH_PACKAGE)
+                val intent = context.packageManager.getLaunchIntentForPackage(app.pkg)
                 if (intent == null) {
-                    note = "Não consegui abrir o Torch Client."
+                    note = "Não consegui abrir o ${app.name}."
                 } else {
                     try {
                         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     } catch (e: Exception) {
-                        note = "Não consegui abrir o Torch Client: ${e.message ?: "erro"}"
+                        note = "Não consegui abrir o ${app.name}: ${e.message ?: "erro"}"
                     }
                 }
             }

@@ -54,6 +54,9 @@ import com.movtery.zalithlauncher.path.DOWNLOAD_OKHTTP_CLIENT
 import com.movtery.zalithlauncher.path.createRequestBuilder
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.components.CartoonText
+import com.movtery.zalithlauncher.ui.components.PlagFireworks
+import com.movtery.zalithlauncher.game.account.AccountsManager
+import androidx.compose.runtime.collectAsState
 import com.movtery.zalithlauncher.ui.components.PlagNewYearBanner
 import com.movtery.zalithlauncher.ui.components.RustFacts
 import com.movtery.zalithlauncher.ui.theme.launcherButtonShape
@@ -82,11 +85,8 @@ object PlagEdition {
     }
 }
 
-private const val TORCH_PAGE = "https://f-droid.org/en/packages/com.torchclient.game/"
-private const val TORCH_API = "https://f-droid.org/api/v1/packages/com.torchclient.game"
-private const val TORCH_APK_BASE = "https://f-droid.org/repo/com.torchclient.game_"
-private const val HORIZON_PAGE = "https://github.com/Vasysik/horizon-android/releases"
-private const val HORIZON_API = "https://api.github.com/repos/Vasysik/horizon-android/releases?per_page=6"
+private const val ENGINE_PAGE = "https://github.com/starling-client/starling/releases"
+private const val ENGINE_API = "https://api.github.com/repos/starling-client/starling/releases?per_page=6"
 
 /**
  * The edition logo at the top left. Both edition logos are transparent PNG assets. Touching the logo changes edition.
@@ -159,13 +159,18 @@ fun PlagEditionBrand(modifier: Modifier = Modifier) {
 private enum class RustTab(val label: String, val icon: Int) {
     HOME("Início", R.drawable.ic_home_filled),
     DOWNLOAD("Baixar", R.drawable.ic_download_2_filled),
+    ACCOUNT("Contas", R.drawable.ic_person_filled),
     SETTINGS("Ajustes", R.drawable.ic_settings_filled),
     VERSIONS("Versão", R.drawable.ic_sports_esports_filled)
 }
 
 /** The whole Rust Edition screen: the rail on top (logo at the left corner) and the tab that is open */
 @Composable
-fun PlagRustEditionScreen(modifier: Modifier = Modifier, openLink: (String) -> Unit) {
+fun PlagRustEditionScreen(
+    modifier: Modifier = Modifier,
+    openLink: (String) -> Unit,
+    openAccounts: (com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu) -> Unit = {}
+) {
     var tab by remember { mutableStateOf(RustTab.HOME) }
     //the system back button leaves the Rust Edition (back to Java Edition)
     BackHandler(enabled = PlagEdition.showing()) {
@@ -195,8 +200,9 @@ fun PlagRustEditionScreen(modifier: Modifier = Modifier, openLink: (String) -> U
         Spacer(Modifier.height(6.dp))
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                RustTab.HOME -> RustHome(openLink, onDownload = { tab = RustTab.DOWNLOAD })
+                RustTab.HOME -> RustHome(openLink, onDownload = { tab = RustTab.DOWNLOAD }, onAccounts = { tab = RustTab.ACCOUNT })
                 RustTab.DOWNLOAD -> RustDownload(openLink)
+                RustTab.ACCOUNT -> RustAccounts(openAccounts)
                 RustTab.SETTINGS -> RustSettings()
                 RustTab.VERSIONS -> RustVersionsTab(openLink)
             }
@@ -251,43 +257,90 @@ internal fun RustActionButton(label: String, onClick: () -> Unit) {
     }
 }
 
-/** Início: the countdown, the two projects and, at the side, the picture of Minecraft Rust Edition */
+/** Início: same as the Java home (fireworks, countdown, cards), with the character in the middle and the Rust logo at the side */
 @Composable
-private fun RustHome(openLink: (String) -> Unit, onDownload: () -> Unit) {
+private fun RustHome(openLink: (String) -> Unit, onDownload: () -> Unit, onAccounts: () -> Unit) {
+    val account by AccountsManager.currentAccountFlow.collectAsState()
+    Box(modifier = Modifier.fillMaxSize()) {
+        PlagFireworks(modifier = Modifier.fillMaxSize(), active = true, alpha = 0.55f)
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PlagNewYearBanner(active = true)
+                RustPanelBox(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        RustPlayButton(onNeedDownload = onDownload)
+                        Text(
+                            "Minecraft escrito em Rust, sem Java. Versão do jogo: " + AllSettings.plagRustVersion.state +
+                                ". Celular de 64 bits, Android 9 ou mais novo.",
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+                RustPanelBox(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Conta", fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text(account?.username ?: "Nenhuma conta ainda", fontSize = 12.sp)
+                        RustActionButton("Contas: Microsoft, Offline, Ely.by", onAccounts)
+                    }
+                }
+                RustActionButton("Rust em Ano Novo: baixar", onDownload)
+                RustFacts()
+            }
+            //the character in the middle, with lights coming from below
+            PlagRustCharacter(Modifier.width(210.dp).fillMaxHeight())
+            Column(
+                modifier = Modifier.width(250.dp).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.plag_logo_rust_edition),
+                    contentDescription = "Minecraft Rust Edition",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.FillWidth
+                )
+            }
+        }
+    }
+}
+
+/** Baixar: like the Java "Baixar": the sections on the left, the list in the middle and the Rust Edition picture at the side */
+@Composable
+private fun RustDownload(openLink: (String) -> Unit) {
+    var section by remember { mutableStateOf(RustSection.GAME) }
+    val gameVersion = AllSettings.plagRustVersion.state
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(
+            modifier = Modifier.width(118.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            RustSection.entries.forEach { RustChip(it.label, section == it) { section = it } }
+        }
+        Column(
             modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PlagNewYearBanner(active = true)
-            RustPanelBox(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 15.sp)
-                    RustPlayButton(onNeedDownload = onDownload)
-                    Text(
-                        "Cliente de Minecraft escrito em Rust, sem Java. No Android o Torch Client é o que existe: celular de 64 bits, Android 9 ou mais novo. O botão leva ao Baixar, que baixa o APK do F-Droid aqui dentro e abre o instalador.",
-                        fontSize = 12.sp
-                    )
-                    RustActionButton("Baixar aqui", onDownload)
-                }
+            CartoonText(text = "Rust em Ano Novo", fontSize = 24.sp, color = androidx.compose.ui.graphics.Color(0xFFFFD54A), outlineWidth = 9f)
+            RustVersionPicker()
+            when (section) {
+                RustSection.GAME -> RustGameDownloads(gameVersion, openLink)
+                RustSection.MODS -> RustHmods()
+                RustSection.WORLDS -> RustWorlds(openLink)
+                else -> RustModrinthList(section, gameVersion, openLink)
             }
-            RustPanelBox(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Horizon", fontWeight = FontWeight.Black, fontSize = 15.sp)
-                    Text("Horizon Android, launcher de Minecraft de Vasysik. Os APKs ficam nas versões do GitHub dele.", fontSize = 12.sp)
-                    RustActionButton("Baixar aqui", onDownload)
-                }
-            }
-            RustActionButton("Rust em Ano Novo: tudo para baixar", onDownload)
-            RustFacts()
         }
-        //the character in the middle, with auras around it
-        PlagRustCharacter(Modifier.width(210.dp).fillMaxHeight())
         Column(
-            modifier = Modifier.width(250.dp).fillMaxHeight(),
+            modifier = Modifier.width(190.dp).fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -301,52 +354,29 @@ private fun RustHome(openLink: (String) -> Unit, onDownload: () -> Unit) {
     }
 }
 
-/** Baixar: "Rust em Ano Novo": the game version (26.3 / 26.4), the game downloads and the content from Modrinth */
-@Composable
-private fun RustDownload(openLink: (String) -> Unit) {
-    var section by remember { mutableStateOf(RustSection.GAME) }
-    val gameVersion = AllSettings.plagRustVersion.state
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CartoonText(text = "Rust em Ano Novo", fontSize = 24.sp, color = androidx.compose.ui.graphics.Color(0xFFFFD54A), outlineWidth = 9f)
-        Text("Minecraft Rust Edition e o Horizon", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        RustVersionPicker()
-        RustSectionRow(section) { section = it }
-        when (section) {
-            RustSection.GAME -> RustGameDownloads(gameVersion, openLink)
-            RustSection.WORLDS -> RustWorlds(openLink)
-            else -> RustModrinthList(section, gameVersion, openLink)
-        }
-    }
-}
-
 @Composable
 private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
     val versions by rememberRustVersions()
+    //the newest release that has the APK for 64-bit phones
+    val latest = versions?.firstOrNull { it.downloadUrl != null }
     RustPanelBox(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Minecraft Rust Edition (Torch Client)", fontWeight = FontWeight.Black, fontSize = 14.sp)
-            Text("Versão no F-Droid: " + (versions?.torch?.firstOrNull()?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."), fontSize = 12.sp)
+            Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 14.sp)
+            Text(
+                "Versão do jogo: $gameVersion • app: " + (latest?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."),
+                fontSize = 12.sp
+            )
             RustPlayButton(onNeedDownload = null)
-            Text("Android 9+, 64 bits. O APK vem direto do F-Droid, assinado por ele; o Android confere a assinatura ao instalar.", fontSize = 12.sp)
-            val torch = versions?.torch?.firstOrNull()
-            RustApkDownload("Baixar e instalar", torch?.downloadUrl, "torch-client-" + (torch?.title ?: "f-droid"))
-            RustActionButton("Página no F-Droid") { openLink(TORCH_PAGE) }
-        }
-    }
-    RustPanelBox(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Horizon", fontWeight = FontWeight.Black, fontSize = 14.sp)
-            val latest = versions?.horizon?.firstOrNull()
-            Text("Última versão: " + (latest?.title ?: versions?.let { "não consegui ler agora" } ?: "carregando..."), fontSize = 12.sp)
-            RustApkDownload("Baixar e instalar", latest?.downloadUrl, "horizon-" + (latest?.title ?: "github"))
-            RustActionButton("Todas as versões") { openLink(HORIZON_PAGE) }
+            RustApkDownload("Baixar Minecraft Rust Edition", latest?.downloadUrl, "minecraft-rust-edition-" + (latest?.title ?: "arm64"))
+            RustActionButton("Todas as versões") { openLink(ENGINE_PAGE) }
+            Text(
+                "O APK baixa aqui dentro, direto do GitHub do projeto (Starling, o motor Rust do Horizon), e abre o instalador do Android. Na primeira vez o Android pede para permitir instalar apps do Plag. O Android confere a assinatura do APK.",
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
     Text(
-        "A versão $gameVersion filtra Texturas, Horizon Mods, Shaders e Mundos. O jogo em si (Torch Client e Horizon) tem as versões que o F-Droid e o GitHub publicam. O APK baixa dentro do Plag e abre o instalador do Android (na primeira vez ele pede para permitir instalar apps).",
+        "A versão $gameVersion filtra Texturas, Shaders e Mundos. Horizon Mods são arquivos .hmods.",
         fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -387,6 +417,7 @@ private fun RustSettings() {
                 ) { AllSettings.plagRustSideTab.save(it) }
             }
         }
+        RustGameConfig()
         RustPanelBox(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Tema, fontes e sons seguem os Ajustes da Java Edition.", fontSize = 12.sp)
@@ -397,48 +428,34 @@ private fun RustSettings() {
 }
 
 private data class RustVersion(val title: String, val subtitle: String, val link: String?, val downloadUrl: String?)
-private data class RustVersions(val torch: List<RustVersion>, val horizon: List<RustVersion>)
 
-/** Reads the versions from F-Droid (Torch Client) and from GitHub (Horizon). Null while loading; empty lists if it fails */
+/** The releases of the Rust engine app on GitHub. Null while loading; an empty list if it fails */
 @Composable
-private fun rememberRustVersions() = produceState<RustVersions?>(initialValue = null) {
+private fun rememberRustVersions() = produceState<List<RustVersion>?>(initialValue = null) {
     value = withContext(Dispatchers.IO) {
-        fun get(url: String): String? = runCatching {
-            DOWNLOAD_OKHTTP_CLIENT.newCall(createRequestBuilder(url).build()).execute().use { r ->
+        runCatching {
+            val body = DOWNLOAD_OKHTTP_CLIENT.newCall(createRequestBuilder(ENGINE_API).build()).execute().use { r ->
                 if (r.isSuccessful) r.body?.string() else null
-            }
-        }.getOrNull()
-        val torch = runCatching {
-            val root = JSONObject(get(TORCH_API) ?: error("no data"))
-            val arr = root.getJSONArray("packages")
-            val suggested = root.optLong("suggestedVersionCode", -1L)
-            (0 until minOf(arr.length(), 6)).map {
-                val o = arr.getJSONObject(it)
-                val code = o.optLong("versionCode")
-                //the APK of every version of F-Droid is at /repo/<package>_<versionCode>.apk
-                RustVersion("${o.optString("versionName")} ($code)", "F-Droid", TORCH_PAGE, TORCH_APK_BASE + code + ".apk") to code
-            }.sortedByDescending { (_, code) -> code == suggested }.map { (v, _) -> v }
-        }.getOrDefault(emptyList())
-        val horizon = runCatching {
-            val arr = JSONArray(get(HORIZON_API) ?: error("no data"))
+            } ?: error("no data")
+            val arr = JSONArray(body)
             (0 until arr.length()).map {
                 val o = arr.getJSONObject(it)
                 val assets = o.optJSONArray("assets")
                 var apk: String? = null
                 if (assets != null) for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
-                    if (a.optString("name").endsWith(".apk", ignoreCase = true)) { apk = a.optString("browser_download_url"); break }
+                    //one APK per architecture: the one for 64-bit phones ends in arm64-v8a.apk
+                    if (a.optString("name").endsWith("arm64-v8a.apk", ignoreCase = true)) { apk = a.optString("browser_download_url"); break }
                 }
                 val name = o.optString("name").ifBlank { o.optString("tag_name") }
                 val pre = if (o.optBoolean("prerelease")) " • pré-lançamento" else ""
                 RustVersion(name, o.optString("published_at").take(10) + pre, o.optString("html_url"), apk)
             }
         }.getOrDefault(emptyList())
-        RustVersions(torch, horizon)
     }
 }
 
-/** Versão: what exists for Minecraft Rust Edition (Torch Client) and Horizon, read from the internet now */
+/** Versão: the game version to choose and the app versions that exist, read from the internet now */
 @Composable
 private fun RustVersionsTab(openLink: (String) -> Unit) {
     val versions by rememberRustVersions()
@@ -446,10 +463,10 @@ private fun RustVersionsTab(openLink: (String) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        RustVersionGroup("Minecraft Rust Edition (Torch Client)", versions?.torch, openLink)
-        RustVersionGroup("Horizon", versions?.horizon, openLink)
+        RustVersionPicker()
+        RustVersionGroup("Minecraft Rust Edition", versions, openLink)
         Text(
-            "Lista lida agora do F-Droid e do GitHub. Sem internet ela fica vazia.",
+            "Lista lida agora do GitHub. Sem internet ela fica vazia.",
             fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
