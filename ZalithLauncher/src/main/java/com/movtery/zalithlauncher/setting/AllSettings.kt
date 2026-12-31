@@ -275,7 +275,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 鼠标控制长按延迟
      */
-    val mouseLongPressDelay = intSetting("mouseLongPressDelay", 300, 100..1000)
+    val mouseLongPressDelay = intSetting("mouseLongPressDelay", 50, 25..100)
 
     /**
      * 是否开启虚拟鼠标点击操作
@@ -1376,6 +1376,9 @@ object AllSettings : SettingsRegistry() {
      * (unbuffered input dispatch of Android)
      */
     val perfZeroLatencyTouch = boolSetting("perfZeroLatencyTouch", true)
+
+    /** Plag: recognition window for a two-finger touchpad tap (right-click), in milliseconds. */
+    val perfClickDetectionMs = intSetting("perfClickDetectionMs", 50, 50..100)
 
     /**
      * Plag Launcher (Performance): sends the frame work of the game to the Android scheduler (ADPF, Android 12+)

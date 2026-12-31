@@ -152,6 +152,29 @@ fun PerformanceSettingsScreen(
                         .animated(ctx),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    GroupTitle(R.string.perf_group_input)
+                    SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Single,
+                            unit = AllSettings.perfClickDetectionMs,
+                            title = stringResource(R.string.perf_click_detection_title),
+                            summary = stringResource(R.string.perf_click_detection_summary),
+                            valueRange = 50f..100f,
+                            suffix = "ms",
+                            fineTuningControl = true
+                        )
+                    }
+                }
+            }
+
+            AnimatedItem { ctx ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animated(ctx),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     GroupTitle(R.string.perf_group_render)
                     PerformanceGraphicsCards()
                 }

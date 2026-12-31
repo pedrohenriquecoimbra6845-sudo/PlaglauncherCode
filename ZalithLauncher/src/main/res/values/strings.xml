@@ -3873,6 +3873,12 @@
     <string name="renderer_zink_classic_summary">The Vulkan renderer that the launcher always had. Slower than Kopper, but the most tried one.</string>
     <string name="settings_tab_performance">Performance</string>
     <string name="perf_title">Performance</string>
+
+    <string name="perf_group_input">Input and response</string>
+    <string name="perf_click_detection_title">Touchpad click detection window</string>
+    <string name="perf_click_detection_summary">Sets how long a two-finger touch may last and still count as a right-click: 50 to 100 ms. Lower values require a shorter tap. Normal screen touches continue to be dispatched immediately.</string>
+    <string name="mobilador_antighosting_title">Virtual-control anti-ghosting is active</string>
+    <string name="mobilador_antighosting_summary">Virtual controls can share the same key safely: releasing one button will not release the key while another button mapped to it remains pressed. Different keys still work together. Anti-ghosting on physical keyboards depends on the hardware.</string>
     <string name="perf_group_render">Graphics and frames</string>
     <string name="perf_group_experimental">Experimental</string>
     <string name="perf_group_engine">Engine tuning</string>

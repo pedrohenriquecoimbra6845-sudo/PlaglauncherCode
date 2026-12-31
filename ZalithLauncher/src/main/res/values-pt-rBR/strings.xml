@@ -2346,6 +2346,12 @@
     <string name="renderer_zink_classic_summary">O renderizador Vulkan que o launcher sempre teve. Mais lento que o Kopper, mas o mais testado.</string>
     <string name="settings_tab_performance">Performance</string>
     <string name="perf_title">Performance</string>
+
+    <string name="perf_group_input">Entrada e resposta</string>
+    <string name="perf_click_detection_title">Janela de detecção de clique do touchpad</string>
+    <string name="perf_click_detection_summary">Define por quanto tempo o toque com dois dedos pode durar para ser reconhecido como clique direito: de 50 a 100 ms. Um valor menor exige um toque mais curto. Os toques normais na tela continuam sendo enviados imediatamente.</string>
+    <string name="mobilador_antighosting_title">Anti-Ghosting dos controles virtuais ativo</string>
+    <string name="mobilador_antighosting_summary">Os controles virtuais compartilham corretamente a mesma tecla: soltar um botão não libera a tecla enquanto outro botão mapeado para ela continuar pressionado. Teclas diferentes continuam funcionando juntas. Em teclados físicos, o anti-ghosting depende do hardware.</string>
     <string name="perf_group_render">Gráficos e quadros</string>
     <string name="perf_group_experimental">Experimental</string>
     <string name="perf_group_engine">Ajustes do motor</string>

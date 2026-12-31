@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
+import com.movtery.zalithlauncher.setting.AllSettings
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
@@ -830,7 +831,7 @@ private class TouchpadTwoFingerGesture {
 
     /** 一根手指抬起：若仍满足点按条件，则判定为双指点按（只判定一次） */
     fun onFingerUp(event: MotionEvent): Boolean {
-        val isTap = active && tapCandidate && event.eventTime - downTime <= TAP_TIMEOUT_MS
+        val isTap = active && tapCandidate && event.eventTime - downTime <= AllSettings.perfClickDetectionMs.getValue().toLong()
         if (isTap) tapCandidate = false
         return isTap
     }
@@ -856,8 +857,6 @@ private class TouchpadTwoFingerGesture {
         private const val DEFAULT_TAP_SLOP = 12f
         /** 默认的每格滚轮对应的手指移动距离（板面尺寸不可知时） */
         private const val DEFAULT_SCROLL_NOTCH = 60f
-        /** 双指点按的最大时长 */
-        private const val TAP_TIMEOUT_MS = 300L
     }
 }
 

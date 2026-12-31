@@ -28,6 +28,13 @@ class EventHandler(
     private val handle: (event: ClickEvent, pressed: Boolean) -> Unit = { _, _ -> }
 ) {
     /**
+     * Counts active virtual controls mapped to each key. This prevents one button's release
+     * from releasing a key that another simultaneously pressed button is still holding.
+     * Different keys are tracked independently, preserving multi-key combinations.
+     */
+    private val activeKeyReferences = mutableMapOf<String, Int>()
+
+    /**
      * 普通的按钮按下事件
      * @param handle 决定是否处理该事件
      */
@@ -37,7 +44,34 @@ class EventHandler(
         handle: (ClickEvent) -> Boolean = { true }
     ) {
         for (event in clickEvents) {
-            if (handle(event)) handle(event, isPressed)
+            if (!handle(event)) continue
+
+            if (event.type != ClickEvent.Type.Key) {
+                handle(event, isPressed)
+                continue
+            }
+
+            val shouldDispatch = synchronized(activeKeyReferences) {
+                val references = activeKeyReferences[event.key] ?: 0
+                if (isPressed) {
+                    activeKeyReferences[event.key] = references + 1
+                    references == 0
+                } else {
+                    when {
+                        references <= 0 -> false
+                        references == 1 -> {
+                            activeKeyReferences.remove(event.key)
+                            true
+                        }
+                        else -> {
+                            activeKeyReferences[event.key] = references - 1
+                            false
+                        }
+                    }
+                }
+            }
+
+            if (shouldDispatch) handle(event, isPressed)
         }
     }
 

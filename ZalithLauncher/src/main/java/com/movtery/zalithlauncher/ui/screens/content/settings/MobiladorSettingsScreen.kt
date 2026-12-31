@@ -22,6 +22,7 @@ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
+import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.IntSliderSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCardColumn
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
@@ -65,6 +66,16 @@ fun MobiladorSettingsScreen(
                     title = stringResource(R.string.mobilador_zero_latency_title),
                     summary = stringResource(R.string.mobilador_zero_latency_summary)
                 )
+                IntSliderSettingsCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    position = CardPosition.Middle,
+                    unit = AllSettings.mouseLongPressDelay,
+                    title = stringResource(R.string.settings_control_mouse_long_press_delay_title),
+                    summary = stringResource(R.string.settings_control_mouse_long_press_delay_summary),
+                    valueRange = 25f..100f,
+                    suffix = "ms",
+                    fineTuningControl = true
+                )
                 SwitchSettingsCard(
                     modifier = Modifier.fillMaxWidth(),
                     position = CardPosition.Middle,
@@ -94,6 +105,18 @@ fun MobiladorSettingsScreen(
                     summary = stringResource(R.string.mobilador_fps_summary)
                 )
             }
+
+            Text(
+                text = stringResource(R.string.mobilador_antighosting_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp)
+            )
+            Text(
+                text = stringResource(R.string.mobilador_antighosting_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
         }
     }
 }
