@@ -110,6 +110,8 @@ internal object PlagRustGame {
                     syncEngineData(app)
                     val text: String? = PlagBridge.nativeInstall(home(app).absolutePath, app.cacheDir.absolutePath)
                     if (text.isNullOrEmpty()) null else text
+                } catch (e: UnsatisfiedLinkError) {
+                    "Este APK ainda tem o motor antigo do Minecraft Rust. Espere o APK novo, que sai quando o GitHub terminar de montar o motor."
                 } catch (e: Throwable) {
                     e.message ?: "A instalação falhou."
                 }
