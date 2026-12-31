@@ -2,22 +2,26 @@
 
 The Rust Edition's "Jogar" starts a Rust Minecraft client that is **inside Plag's own APK**; it does not open another app.
 
-- Engine: **Torch Client** (https://github.com/torch-client/torch-client), licensed **AGPL-3.0-or-later**, pinned at commit
-  `b0dccd008c7f7de7b391d7ef86b429a915ed865b`. It is built **unmodified** by `.github/workflows/rust-engine.yml` (same command
-  and flags as its own `tools/build_android.sh`: `cargo rustc --lib --crate-type cdylib --profile android --target
-  aarch64-linux-android --features mobile_ui,small_audio`, nightly-2026-11-17, NDK 27.1.12297006).
-- The library `libtorch_client.so` (arm64-v8a only) is kept in the GitHub release `rust-engine`. The `Build APK` workflow
-  downloads it into `ZalithLauncher/src/main/jniLibs/arm64-v8a/` before Gradle runs. Without it the APK builds as before and the
-  Rust Edition says the engine is not in the APK yet. When the engine workflow ends it starts `Build CI` by itself.
-- Java helpers the engine calls through JNI are copied unchanged from Torch Client's `android/java` into
-  `ZalithLauncher/src/main/java/com/torchclient/game/` (same package name: the engine looks them up by name; ProGuard keeps them).
-  `CrashReport.java` is not copied. They keep Torch Client's license (AGPL-3.0-or-later).
-- Manifest: `android.app.NativeActivity` (own process `:rust`, `lib_name` = `torch_client`), `FilePicker`, `ConnectionService`,
-  and the documents provider `${packageName}.documents`.
-- Torch Client does not distribute Mojang's files: the engine downloads the Minecraft assets by itself on first launch.
-- Versions the engine understands (its README): 26.3, 26.2, 26.1.1 and 1.21.11. It does **not** read Horizon's `.hmod` / `.hnmod`
-  mods or the `horizon-*.txt` config files; those are kept in `plag-rust/horizon/game` (26.4.1) and `game-26.3`, laid out like
-  Pojarush, for the Horizon engine.
+- Engine: **Horizon Android** (https://github.com/Vasysik/horizon-android), tag `v0.7.8`, commit
+  `68a2c4dd1b9a9e511ad3758a79ab772b6f9e5b29`, licensed **MIT** ("Copyright (c) 2026 Ludovic Marie and the Horizon contributors").
+  It is a Rust rewrite of Minecraft Java **26.3**. It has its own launcher: Microsoft, Ely.by and offline accounts, and it downloads
+  the original game resources from Mojang on the phone (the APK holds no Mojang files, only generated engine tables).
+- Later tags (v0.9.1 and newer, and the Pojarush/Starling engine that has 26.4.1) are under the PolyForm Shield licence with the
+  Sunrise/Starling Additional Terms, which do not allow free-only restrictions to be broken (no paid features in forks); they are
+  **not** used.
+- `.github/workflows/rust-engine.yml` builds it with the same steps as that tag's own CI: `tools/android_prepare.py` and
+  `tools/android_build.py --abi arm64-v8a --public --profile release` (Rust 1.95.0, NDK 28.2.13676358, JDK 25, Gradle 8.14).
+  From the resulting APK only `lib/arm64-v8a/libhorizon_android.so` and `assets/*` (`engine-data.zip`, `LICENSE.txt`,
+  `THIRD_PARTY_NOTICES.md`) are kept, as `horizon-engine.tar` in the GitHub release `rust-engine`.
+- The `Build APK` workflow downloads it for the `all` and `arm64` builds and unpacks it into `ZalithLauncher/src/main`
+  (`jniLibs/arm64-v8a/` and `assets/`). Without it the APK builds as before and the Rust Edition says the engine is not in the APK
+  yet. When the engine workflow ends it starts `Build CI` by itself.
+- The two Java files of the engine (`HorizonActivity`, `HorizonDocumentsProvider`) and its theme are copied unchanged from
+  `packaging/android` of that tag (MIT). The engine calls `HorizonActivity` by name through JNI; ProGuard keeps `dev.horizon.android.**`.
+- Manifest: `HorizonActivity` in its own process `:rust` (`lib_name` = `horizon_android`) and the documents provider
+  `${packageName}.documents`.
 - Needs Android 9 (API 28) or newer and an arm64 phone. Nothing of this has been run on a device yet: it is compiled by CI only.
+- It does not read `.hmod` / `.hnmod` mods or the Pojarush `horizon-*.txt` files; the Plag tabs for them keep the files in
+  `plag-rust/horizon/game` (26.4.1) and `game-26.3`, laid out like Pojarush, for a newer engine.
 
-Source of the engine: https://github.com/torch-client/torch-client/tree/b0dccd008c7f7de7b391d7ef86b429a915ed865b
+Source of the engine: https://github.com/Vasysik/horizon-android/tree/v0.7.8

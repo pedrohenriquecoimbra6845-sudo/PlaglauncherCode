@@ -358,15 +358,15 @@ private fun RustGameDownloads(gameVersion: String, openLink: (String) -> Unit) {
             Text("Minecraft Rust Edition", fontWeight = FontWeight.Black, fontSize = 14.sp)
             RustPlayButton()
             Text(
-                "O motor Rust (Torch Client) vem dentro do próprio Plag: o Jogar abre o jogo aqui, sem abrir outro app. " +
-                    "Os arquivos do Minecraft (texturas e sons) o motor baixa sozinho na primeira vez que abre, direto da Mojang.",
+                "O motor Rust (Horizon Android, licença MIT) vem dentro do próprio Plag: o Jogar abre o jogo aqui, sem abrir outro app. " +
+                    "Dentro dele você entra com Microsoft, Ely.by ou offline, e ele baixa os arquivos do Minecraft (texturas e sons) direto da Mojang na primeira vez.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "Versões que o motor entende: 26.3, 26.2, 26.1.1 e 1.21.11. A 26.4 ainda não existe nele.",
+                "Esta versão do motor roda o Minecraft 26.3. A 26.4.1 do Pojarush vem de um motor mais novo (Starling), cuja licença não deixa entrar num launcher com planos pagos.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            RustActionButton("Código do motor (AGPL-3.0)") { openLink(RUST_ENGINE_SOURCE) }
+            RustActionButton("Código do motor (MIT)") { openLink(RUST_ENGINE_SOURCE) }
         }
     }
     Text(
@@ -443,8 +443,8 @@ private fun RustVersionsTab(openLink: (String) -> Unit) {
         RustPanelBox(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Motor Rust dentro do Plag", fontWeight = FontWeight.Black, fontSize = 14.sp)
-                Text("Torch Client, commit " + RUST_ENGINE_COMMIT.take(8) + ". Entende 26.3, 26.2, 26.1.1 e 1.21.11.", fontSize = 12.sp)
-                RustActionButton("Código-fonte (AGPL-3.0)") { openLink(RUST_ENGINE_SOURCE) }
+                Text("Horizon Android v0.7.8, commit " + RUST_ENGINE_COMMIT.take(8) + ". Roda o Minecraft 26.3.", fontSize = 12.sp)
+                RustActionButton("Código-fonte (MIT)") { openLink(RUST_ENGINE_SOURCE) }
             }
         }
     }

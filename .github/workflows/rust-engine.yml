@@ -1,10 +1,11 @@
 name: Rust Engine
 
-# Builds the Rust engine of Minecraft Rust Edition (Torch Client, AGPL-3.0-or-later, https://github.com/torch-client/torch-client)
-# at a pinned commit, the same way its own tools/build_android.sh does: libtorch_client.so for arm64-v8a. The library is
-# published in the release "rust-engine" and the "Build APK" workflow puts it inside Plag's APK (jniLibs).
-# It is a long build (Bevy + wgpu): it runs when this file changes or by hand (Actions > Rust Engine > Run workflow),
-# and when it ends it starts the Plag build by itself.
+# Builds the Rust engine of Minecraft Rust Edition: Horizon Android (MIT, https://github.com/Vasysik/horizon-android) at the
+# pinned tag v0.7.8, with the same steps as its own CI (.github/workflows/android-dev.yml of that tag): tools/android_prepare.py,
+# then tools/android_build.py --public for arm64-v8a. From the APK that comes out, only libhorizon_android.so and the assets
+# (engine-data.zip, the licenses) are taken; they go in the release "rust-engine" as horizon-engine.tar, and the "Build APK"
+# workflow puts them inside Plag's APK. It is a long build (a whole Rust game engine): it runs when this file changes or by hand
+# (Actions > Rust Engine > Run workflow), and when it ends it starts the Plag build by itself.
 
 on:
   workflow_dispatch:
@@ -22,77 +23,98 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TORCH_REPO: https://github.com/torch-client/torch-client
-  TORCH_COMMIT: b0dccd008c7f7de7b391d7ef86b429a915ed865b
-  NDK_VERSION: 27.1.12297006
+  HORIZON_REPO: https://github.com/Vasysik/horizon-android
+  HORIZON_TAG: v0.7.8
+  HORIZON_COMMIT: 68a2c4dd1b9a9e511ad3758a79ab772b6f9e5b29
+  NDK_VERSION: 28.2.13676358
 
 jobs:
   engine:
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      HORIZON_TELEMETRY_URL: "off"
     steps:
-      - name: Torch Client source (pinned commit)
+      - name: Horizon Android source (pinned commit)
         run: |
-          git init torch
-          cd torch
-          git remote add origin "$TORCH_REPO"
-          git fetch --depth 1 origin "$TORCH_COMMIT"
+          git init horizon
+          cd horizon
+          git remote add origin "$HORIZON_REPO"
+          git fetch --depth 1 origin "$HORIZON_COMMIT"
           git checkout --detach FETCH_HEAD
           git log -1 --format='%H %s'
+          test "$(cat LICENSE | head -1)" = "MIT License"
 
-      - name: Rust nightly of the project and the Android target
-        run: |
-          cd torch
-          toolchain=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
-          echo "toolchain: $toolchain"
-          rustup toolchain install "$toolchain" --profile minimal -t aarch64-linux-android
-          rustup default "$toolchain"
-          rustc --version
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
 
-      - name: Android NDK ${{ env.NDK_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14"
+
+      - name: Android toolchain and the Rust of the project
         run: |
-          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
-            sdkmanager --install "ndk;$NDK_VERSION" > /dev/null
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)
           fi
-          test -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK_VERSION" > /dev/null
+          cd horizon
+          rustup show
+          rustup target add aarch64-linux-android
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
         with:
-          workspaces: torch -> target
-          shared-key: rust-engine
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            horizon/.local/ci-target
+          key: rust-engine-${{ runner.os }}-${{ hashFiles('.github/workflows/rust-engine.yml') }}
+          restore-keys: |
+            rust-engine-${{ runner.os }}-
 
-      - name: Build libtorch_client.so (arm64-v8a)
+      - name: Prepare the engine inputs from the official Mojang downloads
         run: |
-          cd torch
-          MIN_SDK=28
-          TOOLS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLS/aarch64-linux-android$MIN_SDK-clang"
-          export CC_aarch64_linux_android="$TOOLS/aarch64-linux-android$MIN_SDK-clang"
-          export CXX_aarch64_linux_android="$TOOLS/aarch64-linux-android$MIN_SDK-clang++"
-          export AR_aarch64_linux_android="$TOOLS/llvm-ar"
-          export RANLIB_aarch64_linux_android="$TOOLS/llvm-ranlib"
-          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384 -Clink-arg=-lc++abi"
-          export CARGO_PROFILE_ANDROID_TRIM_PATHS=all
-          cargo -Z trim-paths rustc --lib --crate-type cdylib --profile android --target aarch64-linux-android --features mobile_ui,small_audio
-          mkdir -p ../out
-          "$TOOLS/llvm-strip" --strip-all -o ../out/libtorch_client.so target/aarch64-linux-android/android/libtorch_client.so
-          ls -la ../out
+          cd horizon
+          python3 tools/android_prepare.py --java-home "$JAVA_HOME"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: libtorch_client-arm64-v8a
-          path: out/libtorch_client.so
+      - name: Build the public APK (arm64-v8a, release profile)
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/horizon/.local/ci-target
+        run: |
+          cd horizon
+          python3 tools/android_build.py --abi arm64-v8a --public --profile release \
+            --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle)" \
+            --ndk-version "$NDK_VERSION" --build-tools-version 35.0.0 \
+            --dev-build "plag.${GITHUB_RUN_NUMBER}" --dev-version-code "$((1000 + GITHUB_RUN_NUMBER))"
 
-      - name: Publish the library in the release "rust-engine"
+      - name: Take the engine out of the APK
+        run: |
+          apk=horizon/.local/android/apk/arm64-v8a/horizon-android-public.apk
+          ls -la "$apk"
+          mkdir -p unpack stage/jniLibs/arm64-v8a stage/assets
+          unzip -q "$apk" 'lib/arm64-v8a/*' 'assets/*' -d unpack
+          cp unpack/lib/arm64-v8a/*.so stage/jniLibs/arm64-v8a/
+          cp -r unpack/assets/. stage/assets/
+          test -f stage/jniLibs/arm64-v8a/libhorizon_android.so
+          test -f stage/assets/engine-data.zip
+          tar -C stage -cf horizon-engine.tar jniLibs assets
+          ls -la horizon-engine.tar
+          tar -tvf horizon-engine.tar
+
+      - name: Publish in the release "rust-engine"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Torch Client (AGPL-3.0-or-later) at $TORCH_COMMIT, built by .github/workflows/rust-engine.yml. Source: $TORCH_REPO/tree/$TORCH_COMMIT"
+          notes="Horizon Android $HORIZON_TAG (MIT) at $HORIZON_COMMIT, built by .github/workflows/rust-engine.yml. Source: $HORIZON_REPO/tree/$HORIZON_TAG"
           gh release view rust-engine --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
             || gh release create rust-engine --repo "$GITHUB_REPOSITORY" --prerelease --title "Rust engine" --notes "$notes"
           gh release edit rust-engine --repo "$GITHUB_REPOSITORY" --notes "$notes"
-          gh release upload rust-engine out/libtorch_client.so --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload rust-engine horizon-engine.tar --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Start the Plag build with the engine
         env:

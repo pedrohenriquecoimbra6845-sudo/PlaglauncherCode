@@ -260,7 +260,7 @@ internal fun RustGameConfig() {
     }
     Text(
         "Salvo em: " + File(rustGameDir(context, version), "horizon-*.txt").path +
-            "\nSão os mesmos arquivos e chaves do Pojarush/Horizon. O motor que roda dentro do Plag (Torch Client) tem as próprias opções dentro do jogo e não lê estes arquivos; eles valem para um app Horizon.",
+            "\nSão os mesmos arquivos e chaves do Pojarush/Horizon. O motor que roda dentro do Plag (Horizon Android v0.7.8) tem as próprias opções dentro do jogo e guarda os dados dele sozinho; estes arquivos são os do Pojarush e valem para o app dele.",
         fontSize = 10.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -341,7 +341,7 @@ internal fun RustHmods() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Horizon Mods (.hmod)", fontWeight = FontWeight.Black, fontSize = 14.sp)
             Text(
-                "Os mods do Horizon são arquivos .hmod (os nativos, .hnmod) e ficam na pasta mods da versão (horizon/game, ou horizon/game-26.3). Escolha um arquivo do celular ou cole o link direto de um mod para o Plag baixar. O motor embutido (Torch Client) ainda não carrega esses mods; eles ficam guardados para o motor Horizon.",
+                "Os mods do Horizon são arquivos .hmod (os nativos, .hnmod) e ficam na pasta mods da versão (horizon/game, ou horizon/game-26.3). Escolha um arquivo do celular ou cole o link direto de um mod para o Plag baixar. O motor embutido (v0.7.8) ainda não carrega mods .hmod; eles ficam guardados aqui para um motor mais novo.",
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             RustActionButton("Escolher arquivo .hmod") { picker.launch(arrayOf("*/*")) }

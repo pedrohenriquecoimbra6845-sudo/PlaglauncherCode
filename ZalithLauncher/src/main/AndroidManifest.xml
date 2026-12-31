@@ -245,41 +245,26 @@
                 android:resource="@xml/provider_paths" />
         </provider>
 
-        <!-- Plag Launcher, Rust Edition: the Rust engine (Torch Client, AGPL-3.0-or-later) runs inside Plag, in its own process.
-             Its library (libtorch_client.so) is built by the "Rust Engine" workflow and joins the APK when it exists. -->
+        <!-- Plag Launcher, Rust Edition: the Rust engine (Horizon Android, MIT) runs inside Plag, in its own process.
+             Its library (libhorizon_android.so) and engine-data.zip are built by the "Rust Engine" workflow and join the APK when they exist. -->
         <activity
-            android:name="android.app.NativeActivity"
+            android:name="dev.horizon.android.HorizonActivity"
             android:process=":rust"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:theme="@style/HorizonGameTheme"
             android:exported="false"
-            android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
-            android:resizeableActivity="false"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|touchscreen">
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation|density|screenLayout">
             <meta-data
                 android:name="android.app.lib_name"
-                android:value="torch_client" />
+                android:value="horizon_android" />
         </activity>
-        <activity
-            android:name="com.torchclient.game.FilePicker"
-            android:process=":rust"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|touchscreen" />
-        <service
-            android:name="com.torchclient.game.ConnectionService"
-            android:process=":rust"
-            android:exported="false"
-            android:stopWithTask="true"
-            android:foregroundServiceType="specialUse" />
         <provider
-            android:name="com.torchclient.game.GameFiles"
+            android:name="dev.horizon.android.HorizonDocumentsProvider"
             android:authorities="${packageName}.documents"
             android:exported="true"
             android:grantUriPermissions="true"
-            android:permission="android.permission.MANAGE_DOCUMENTS"
-            android:process=":documents">
+            android:permission="android.permission.MANAGE_DOCUMENTS">
             <intent-filter>
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>

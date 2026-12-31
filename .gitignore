@@ -34,3 +34,9 @@ LWJGL/*/build/
 
 
 __pycache__/
+
+# Rust Edition engine: fetched by CI from the release "rust-engine", never committed
+ZalithLauncher/src/main/jniLibs/arm64-v8a/libhorizon_android.so
+ZalithLauncher/src/main/assets/engine-data.zip
+ZalithLauncher/src/main/assets/THIRD_PARTY_NOTICES.md
+ZalithLauncher/src/main/assets/LICENSE.txt

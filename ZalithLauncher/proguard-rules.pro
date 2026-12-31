@@ -59,5 +59,5 @@
 
 # SoraEditor language-textmate
 -keep class org.jcodings.** { *; }
-# Rust Edition: the Rust engine (Torch Client) finds these Java helpers by name through JNI
--keep class com.torchclient.game.** { *; }
+# Rust Edition: the Rust engine (Horizon Android) calls these Java classes by name through JNI
+-keep class dev.horizon.android.** { *; }
