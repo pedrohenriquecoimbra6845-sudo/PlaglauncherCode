@@ -25,17 +25,28 @@ public final class HorizonDocumentsProvider extends DocumentsProvider {
     private static native int nativeOpen(String home, String id, String mode)
             throws FileNotFoundException;
 
+    // Plag Launcher: this provider is created when the app starts. When the Rust engine is not
+    // inside the APK the library is missing; the launcher must still open, so the provider stays empty.
+    private static volatile boolean loaded;
+
     @Override public boolean onCreate() {
-        System.loadLibrary("horizon_android");
+        try {
+            System.loadLibrary("horizon_android");
+            loaded = true;
+        } catch (UnsatisfiedLinkError error) {
+            loaded = false;
+        }
         return true;
     }
     private String call(String operation, String id, String arg) throws FileNotFoundException {
+        if (!loaded) throw new FileNotFoundException("Minecraft Rust Edition is not in this APK");
         return nativeCall(getContext().getFilesDir().getAbsolutePath(), operation, id, arg);
     }
     private Cursor query(String operation, String id, String[] projection, String[] defaults)
             throws FileNotFoundException {
         String[] columns = projection == null ? defaults : projection;
         MatrixCursor cursor = new MatrixCursor(columns);
+        if (!loaded) return cursor;
         try {
             JSONArray rows = new JSONArray(call(operation, id, ""));
             for (int i = 0; i < rows.length(); i++) {
@@ -94,6 +105,7 @@ public final class HorizonDocumentsProvider extends DocumentsProvider {
     @Override public ParcelFileDescriptor openDocument(String id, String mode, CancellationSignal signal)
             throws FileNotFoundException {
         if (signal != null) signal.throwIfCanceled();
+        if (!loaded) throw new FileNotFoundException("Minecraft Rust Edition is not in this APK");
         return ParcelFileDescriptor.adoptFd(nativeOpen(
                 getContext().getFilesDir().getAbsolutePath(), id, mode));
     }
