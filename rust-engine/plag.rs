@@ -38,23 +38,51 @@ fn play(home: &Path) -> horizon_client::Result<Box<dyn ApplicationHandler>> {
     let bytes = std::fs::read(&file).map_err(|_| "Abra o Minecraft Rust Edition pelo Plag.")?;
     let _ = std::fs::remove_file(&file);
     let request: Request = serde_json::from_slice(&bytes)?;
-    if !horizon_client::official_install::ready(home) {
+    let home_buf: PathBuf = home.to_path_buf();
+    if !horizon_client::official_install::ready(&home_buf) {
         return Err("O Minecraft Rust ainda nao foi baixado. Baixe no Plag e tente de novo.".into());
     }
-    let config = crate::catalog::Config::load(home);
+    // The same preparation the engine's own launcher did before it opened the game, so that every
+    // setting chosen in Plag takes effect (resolution, interface size, screen, touch controls...).
+    horizon_client::android_runtime::graphics_startup::configure(home_buf.clone());
+    let mut config = crate::catalog::Config::load(&home_buf);
+    if horizon_client::android_runtime::graphics_startup::recover(&home_buf) {
+        config.renderer = crate::catalog::RendererMode::VulkanCompatibility;
+        let _ = config.save(&home_buf);
+    }
     horizon_client::android_runtime::configure_worker_limit(config.worker_limit);
     horizon_client::android_runtime::configure_cache_budget(config.cache_budget_mib);
     crate::configure_input_mode(config.input_host);
     crate::device_runtime::configure(config.device);
+    crate::platform::set_orientation(config.orientation);
+    crate::native_ime::configure_screen(config.screen.immersive, config.screen.avoid_cutout);
+    winit::platform::android::set_native_content_aspect(config.screen.aspect.ratio());
+    horizon_client::ui_theme::set_android_dpi(crate::platform::display_density());
+    horizon_client::ui_theme::set_ui_scale_percent(config.ui_scale_percent);
+    crate::display::set_scale(config.render_scale);
     horizon_client::android_resources::repair_structure_transforms(
         &home.join("engine-data.zip"),
         &home
             .join(".local/horizon-client")
             .join(horizon_core::VANILLA_VERSION),
     )?;
-    config.apply_experimental_to_game(home);
-    let game_home = config.game_home(home);
+    config.apply_experimental_to_game(&home_buf);
+    let game_home = config.game_home(&home_buf);
     std::fs::create_dir_all(&game_home)?;
+    // First run: the touch controls need their storage and the factory layout.
+    horizon_client::touch::Settings::ensure_system_storage(
+        &game_home,
+        horizon_client::touch::ControlStyle::Mcpe,
+    );
+    horizon_client::touch::Settings::ensure_system_storage(
+        &game_home,
+        horizon_client::touch::ControlStyle::GoyControl,
+    );
+    let touch_file = game_home.join("horizon-touch.json");
+    if !touch_file.exists() {
+        let touch = horizon_client::touch::Settings::default_mcpe();
+        let _ = touch.save_to(&touch_file);
+    }
     let session_file = request
         .session
         .as_deref()
@@ -67,6 +95,9 @@ fn play(home: &Path) -> horizon_client::Result<Box<dyn ApplicationHandler>> {
     };
     let name = crate::catalog::truncate_player_name(wanted);
     horizon_client::android_runtime::clear_gamepads();
+    // Plag talks to the running game through this local channel (options changed live from Plag's menu).
+    let control = home.join("control.json");
+    let _ = std::fs::remove_file(&control);
     let launch = crate::game_launch::LaunchRequest {
         resources: home
             .join(".local/horizon-client")
@@ -75,7 +106,7 @@ fn play(home: &Path) -> horizon_client::Result<Box<dyn ApplicationHandler>> {
         session_file,
         offline_name: if name.is_empty() { "Player".into() } else { name },
         server: request.server,
-        control_socket: None,
+        control_socket: Some(control),
         extra_arguments: Vec::new(),
         open_gl: config.renderer == crate::catalog::RendererMode::OpenGl,
         gpu_batching: config.renderer == crate::catalog::RendererMode::Vulkan,

@@ -1,7 +1,7 @@
 /*
  * Plag Launcher - unofficial modified version of Zalith Launcher 2 (GPL-3.0).
  *
- * Rust Edition: the settings of the game, by category (Vídeo, Desempenho, Controles, Plag). They are saved in the game's own
+ * Rust Edition: the settings of the game, by category (Vídeo, Desempenho, Som, Controles, Plag). The engine ones are saved in the
  * settings file (files/android-launcher.json) and read by the game when it opens; nothing here limits the FPS.
  */
 
@@ -43,7 +43,7 @@ internal object PlagRustConfig {
     fun write(context: Context, edit: JSONObject.() -> Unit) {
         val json = read(context)
         json.edit()
-        val part = File(context.filesDir, "android-launcher.partial")
+        val part = File(context.filesDir, "android-launcher.plag")
         part.writeText(json.toString(2))
         file(context).delete()
         part.renameTo(file(context))
@@ -53,12 +53,13 @@ internal object PlagRustConfig {
 private enum class RustConfigCategory(val label: String) {
     VIDEO("Vídeo"),
     PERFORMANCE("Desempenho"),
+    SOUND("Som"),
     CONTROLS("Controles"),
     PLAG("Plag")
 }
 
 @Composable
-private fun ChoiceRow(title: String, summary: String, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
+internal fun ChoiceRow(title: String, summary: String, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Text(summary, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -80,6 +81,11 @@ internal fun RustSettingsScreen() {
     fun change(edit: JSONObject.() -> Unit) {
         PlagRustConfig.write(context, edit)
         config = PlagRustConfig.read(context)
+    }
+    var options by remember { mutableStateOf(PlagRustOptions.toApply(context)) }
+    val setOption: (RustOptionSpec, String) -> Unit = { spec, value ->
+        PlagRustOptions.save(context, spec.key, value)
+        options = PlagRustOptions.toApply(context)
     }
 
     Column(
@@ -120,6 +126,7 @@ internal fun RustSettingsScreen() {
                             "Sem animações no jogo", "Desliga texturas animadas e movimentos de câmera para pesar menos.",
                             config.optBoolean("disable_game_animations", false)
                         ) { v -> change { put("disable_game_animations", v) } }
+                        RustOptionControls(RustOptionSpecs.video, options, setOption)
                     }
                     RustConfigCategory.PERFORMANCE -> {
                         SwitchRow(
@@ -148,6 +155,10 @@ internal fun RustSettingsScreen() {
                             listOf("0" to "Automático", "128" to "128 MB", "256" to "256 MB", "512" to "512 MB"),
                             config.optInt("cache_budget_mib", 0).toString()
                         ) { v -> change { put("cache_budget_mib", v.toInt()) } }
+                        RustOptionControls(RustOptionSpecs.performance, options, setOption)
+                    }
+                    RustConfigCategory.SOUND -> {
+                        RustOptionControls(RustOptionSpecs.sound, options, setOption)
                     }
                     RustConfigCategory.CONTROLS -> {
                         ChoiceRow(
@@ -155,10 +166,7 @@ internal fun RustSettingsScreen() {
                             listOf("auto" to "Automático", "touch" to "Toque", "keyboard-mouse" to "Teclado e mouse", "controller" to "Controle"),
                             config.optString("input_host", "auto")
                         ) { v -> change { put("input_host", v) } }
-                        SwitchRow(
-                            "Toque sem atraso", "Responde ao toque na hora, sem esperar para ver se é um gesto.",
-                            config.optBoolean("zero_latency_touch", true)
-                        ) { v -> change { put("zero_latency_touch", v) } }
+                        RustOptionControls(RustOptionSpecs.controls, options, setOption)
                     }
                     RustConfigCategory.PLAG -> {
                         SwitchRow(
@@ -178,7 +186,7 @@ internal fun RustSettingsScreen() {
             }
         }
         Text(
-            "As mudanças valem na próxima vez que você abrir o jogo.",
+            "Estas escolhas entram quando você abre o jogo. Com o jogo aberto, o botão redondo do Plag abre o menu que muda as opções na hora.",
             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
