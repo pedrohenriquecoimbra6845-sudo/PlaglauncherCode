@@ -72,6 +72,8 @@ import com.movtery.zalithlauncher.tokito.PlagStats
 import com.movtery.zalithlauncher.ui.components.FloatingBall
 import com.movtery.zalithlauncher.ui.components.FpsColoredText
 import com.movtery.zalithlauncher.ui.components.FpsRed
+import com.movtery.zalithlauncher.ui.screens.game.PlagBallFace
+import com.movtery.zalithlauncher.ui.screens.game.PlagMenuPrefs
 import com.movtery.zalithlauncher.ui.theme.FpsLight
 import com.movtery.zalithlauncher.ui.theme.NeonHexagon
 import com.movtery.zalithlauncher.ui.theme.NeonLight
@@ -250,6 +252,7 @@ private val StarPixels = listOf(
  * The menu ball and the FPS in one piece. The ball is a pixel block in the style of the game's buttons (grey stone, dark
  * outline, light top edge, dark bottom edge; it looks pressed while the menu is open). The star in the middle has the color of
  * the FPS (red, orange, yellow, green, cyan, and a rainbow from 100 FPS). The FPS is written on its right, stuck to it.
+ * The player can choose another look of the button in the game menu.
  */
 @Composable
 private fun PlagBallContent(
@@ -268,7 +271,11 @@ private fun PlagBallContent(
         modifier = Modifier.padding(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PixelBall(opened = opened, size = ball, fps = fps)
+        if (PlagMenuPrefs.ball == 0) {
+            PixelBall(opened = opened, size = ball, fps = fps)
+        } else {
+            PlagBallFace(PlagMenuPrefs.ball, opened, ball, fps)
+        }
         if (showFps && !opened) {
             if (chart) {
                 FpsChart(
